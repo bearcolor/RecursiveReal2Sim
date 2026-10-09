@@ -71,6 +71,9 @@ def facade(name, a, b, kind, floor=-0.21, glass_top=None, blinds=True):
     glass_top = glass_top if glass_top is not None else (2.3 if kind == "partition" else 2.95)
     bar(name + "_header", a + Vector((0, 0, (glass_top + top) / 2)), b + Vector((0, 0, (glass_top + top) / 2)),
         0.2, top - glass_top, "wall")
+    if kind == "partition":
+        bar(name + "_upper_infill", a + Vector((0,0,(top+3.42)/2)), b + Vector((0,0,(top+3.42)/2)),
+            .16,3.42-top,"ceiling")
     count = round(length / (1.55 if kind == "partition" else 1.4))
     for i in range(count + 1):
         p = a + direction * (length * i / count)

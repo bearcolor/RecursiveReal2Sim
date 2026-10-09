@@ -87,6 +87,16 @@ bash examples/collection-site-1/rebuild/run_scene.sh outputs/collection-site-1/r
 
 `rectangular_shower` 参考已解码检查的 `sliding_door/tprpvb:j_movingpart` 线性关节，重设轴和 0.43 m 行程。滑动机制由重叠玻璃推断，仍需核实真实五金，不能宣称已精确恢复。`wire_shelf` 建立五层开放黑色钢丝架，各根杆有独立碰撞；尺寸来自 seed 6103 view_005 的可见杆件深度。两项都保留待对照项；第五版数值不能作为第六版成绩。
 
+第六版已完成 seed 6105 的十张逐图审查，RGB / SAM 3 均为 0/10。18 项初始关节状态、三个本轮淋浴门关节通过；独立 Isaac Sim 也完成旧 seed 6104 的十视角回归渲染和落地检查。回归不抵消新随机批次，床宽、书柜、浴室镜子和邻室结构仍有明显错误。
+
+## 第七版洗衣区
+
+`model_furniture.py --kind mini_washer|top_washer|laundry_sink` 分别生成 `custom_assets/mini_washer_v7`、`top_washer_v7`、`laundry_sink_v7`。将 [laundry_revision_seven_materials.json](laundry_revision_seven_materials.json) 复制到各目录后执行作者脚本。小滚筒机参考已检查的 `washer/ynwamu:j_door`，顶开门参考 `washer/zgzvcv:j_link_0`；局部朝向、枢轴及行程按新尺寸设置。柜体沿用 `bbjuqu` 门铰链参照，保留水槽内腔及洗衣机空位。质量分别估计为 18、35、28 kg；门、顶盖与柜门均有独立刚体和碰撞。
+
+建筑配方增加玻璃隔断上方的不透明填充，避免原型留下的天空缝隙；从原测量重新生成 `architecture_v7`。运行 `prepare_revision_seven.py --previous .../reconstruction_v6 --rebuild .../rebuild --output .../reconstruction_v7`，重新转换建筑和三个洗衣区物体，并检查全部 69 项资产。玻璃颜色仅设置已核查的原生 `OmniGlass` 参数，没有采样参考画面生成材质。
+
+第七版实测：20 项声明初始状态、四个新关节的物理开合全部通过；seed 6106 的十张同相机配对图已逐张审查，RGB / 阶段 2 粗粒度 SAM 3 仍为 0/10。另在无数据集/key、无 OmniGibson 导入的独立 Isaac Sim 中完成三张浴室诊断配对和落地检查。新洗衣柜和小机器的占位、轮廓更接近，但金属响应、台面圆角、控件和周围小件仍不符；整场景未验收。
+
 ## 原生材质调色试验
 
 `build_scene.py` 加载后会保存 `material_catalog.json`，列出真实材质槽及绑定几何。若清单含 `"material_overrides": "material_overrides.json"`，会调用 skill 的 `tune_materials.py` 应用配置，并保存参数前后值与未选中物体隔离检查到 `material_changes.json`。

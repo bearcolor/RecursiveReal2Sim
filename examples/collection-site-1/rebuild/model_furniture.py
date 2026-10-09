@@ -336,10 +336,106 @@ def wire_shelf():
         tube(f"rear_brace_{low}",(-.44,.15,low),(.44,.15,high),.004,"metal_black")
 
 
+def annulus_segments(name, radius, outer, y_front, y_back, z_center, material, square=False, link=None, origin=None):
+    for index in range(32):
+        angles = [2*math.pi*index/32,2*math.pi*(index+1)/32]
+        vertices = []
+        for y in [y_front,y_back]:
+            for r in [radius,outer]:
+                for angle in angles:
+                    length = r/max(abs(math.cos(angle)),abs(math.sin(angle))) if square and r==outer else r
+                    vertices.append((length*math.cos(angle),y,z_center+length*math.sin(angle)))
+        faces = [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)]
+        mesh = bpy.data.meshes.new(name);mesh.from_pydata(vertices,[],faces);mesh.update()
+        obj = bpy.data.objects.new(f"{name}_{index}",mesh);bpy.context.collection.objects.link(obj);finish(obj,obj.name,material)
+        if link:
+            obj["link"],obj["link_origin"] = link,origin
+
+
+def mini_washer():
+    """Small appliance measured below the east sink; real front opening and hinged glass door."""
+    for x in [-.22,.22]:
+        box(f"side_{x}",(x,0,.31),(.02,.47,.62),"paint_white",.009)
+    box("rear",(0,.228,.31),(.44,.018,.62),"paint_white",.008)
+    box("base",(0,0,.022),(.44,.46,.044),"paint_white",.008)
+    box("top",(0,0,.608),(.45,.47,.024),"paint_white",.010)
+    annulus_segments("front_opening",.183,.23,-.25,-.224,.29,"paint_white",square=True)
+    box("control_panel",(0,-.237,.568),(.46,.032,.10),"paint_white",.008)
+    box("bottom_front",(0,-.236,.035),(.46,.03,.045),"paint_white",.008)
+    annulus_segments("drum",.177,.181,-.22,.14,.29,"steel")
+    tube("drum_back",(0,.14,.29),(0,.15,.29),.179,"steel")
+    origin = [-.198,-.268,.29]
+    annulus_segments("door_frame",.17,.195,-.278,-.256,.29,"metal_black",link="door",origin=origin)
+    glass = tube("door_glass",(0,-.270,.29),(0,-.276,.29),.174,"dark_glass")
+    glass["link"],glass["link_origin"] = "door",origin
+    handle = box("door_handle",(.185,-.292,.30),(.035,.03,.12),"paint_white",.012)
+    handle["link"],handle["link_origin"] = "door",origin
+    tube("control_dial",(.155,-.251,.57),(.155,-.262,.57),.027,"paint_white")
+    box("display",(-.03,-.257,.568),(.080,.005,.027),"metal_black",.002)
+    return [{"name":"door_hinge","body0":"base_link","body1":"door","origin":origin,"axis":"Z",
+             "type":"revolute","limits":[-115,0],"reference":"washer/ynwamu:j_door; native vertical hinge, front/local frames resized"}]
+
+
+def top_washer():
+    for x in [-.268,.268]:
+        box(f"side_{x}",(x,0,.435),(.022,.53,.85),"appliance_gray",.012)
+    box("front",(0,-.255,.42),(.54,.024,.82),"appliance_gray",.024)
+    box("rear",(0,.255,.43),(.54,.024,.84),"appliance_gray",.01)
+    box("bottom",(0,0,.032),(.54,.53,.064),"appliance_gray",.01)
+    for x in [-.247,.247]:
+        box(f"top_side_{x}",(x,0,.845),(.048,.53,.025),"appliance_gray",.012)
+    box("control_strip",(0,-.235,.853),(.46,.060,.027),"metal_black",.008)
+    for index in range(6):
+        tube(f"button_{index}",(-.04+index*.042,-.235,.867),(-.04+index*.042,-.235,.871),.008,"paint_white")
+    origin = [0,.236,.862]
+    lid = box("glass_lid",(0,.016,.862),(.44,.435,.006),"blue_glass",.002)
+    lid["link"],lid["link_origin"] = "lid",origin
+    for x in [-.224,.224]:
+        edge = box(f"lid_edge_{x}",(x,.018,.862),(.014,.445,.014),"appliance_gray",.004)
+        edge["link"],edge["link_origin"] = "lid",origin
+    for y in [-.205,.239]:
+        edge = box(f"lid_end_{y}",(0,y,.862),(.45,.014,.014),"appliance_gray",.004)
+        edge["link"],edge["link_origin"] = "lid",origin
+    return [{"name":"lid_hinge","body0":"base_link","body1":"lid","origin":origin,"axis":"X",
+             "type":"revolute","limits":[-85,0],"reference":"washer/zgzvcv:j_link_0; horizontal lid hinge, local axis/frame resized"}]
+
+
+def laundry_sink():
+    for x in [-.588,0,.588]:
+        box(f"support_panel_{x}",(x,0,.445),(.024,.58,.85),"appliance_gray",.004)
+    box("cabinet_back",(-.30,.278,.445),(.58,.025,.85),"appliance_gray",.004)
+    box("cabinet_bottom",(-.30,0,.047),(.58,.56,.035),"appliance_gray",.004)
+    for y in [-.276,.276]:
+        box(f"counter_rim_{y}",(0,y,.888),(1.20,.05,.025),"steel",.006)
+    box("counter_left",(-.575,0,.888),(.05,.52,.025),"steel",.005)
+    box("counter_worktop",(.305,0,.888),(.59,.52,.025),"steel",.006)
+    box("counter_bridge",(-.022,0,.888),(.065,.52,.025),"steel",.005)
+    box("sink_bottom",(-.295,0,.713),(.49,.48,.02),"steel",.025)
+    for x in [-.538,-.052]:
+        box(f"basin_side_{x}",(x,0,.80),(.014,.48,.18),"steel",.005)
+    for y in [-.239,.239]:
+        box(f"basin_end_{y}",(-.295,y,.80),(.49,.014,.18),"steel",.005)
+    box("apron",(-.30,-.291,.735),(.57,.022,.26),"appliance_gray",.004)
+    tube("faucet_upright",(-.30,.255,.90),(-.30,.255,1.16),.015,"steel")
+    tube("faucet_spout",(-.30,.255,1.16),(-.30,.10,1.16),.014,"steel")
+    tube("faucet_outlet",(-.30,.10,1.16),(-.30,.10,1.13),.014,"steel")
+    joints = []
+    for i,x in enumerate([-.445,-.152]):
+        origin = [x+(-.136 if i==0 else .136),-.296,.33]
+        door = box(f"cabinet_door_{i}",(x,-.296,.33),(.285,.02,.55),"appliance_gray",.004)
+        door["link"],door["link_origin"] = f"door_{i}",origin
+        handle = box(f"door_pull_{i}",(x,-.312,.58),(.20,.014,.013),"steel",.004)
+        handle["link"],handle["link_origin"] = f"door_{i}",origin
+        joints.append({"name":f"hinge_{i}","body0":"base_link","body1":f"door_{i}","origin":origin,"axis":"Z",
+                       "type":"revolute","limits":[-105,0] if i==0 else [0,105],
+                       "reference":"metal_bottom_cabinet/bbjuqu: paired vertical hinges, resized for laundry cabinet"})
+    return joints
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     kinds = ["bunk", "clothes_rail", "metal_counter", "sink_counter", "reception_desk", "return_desk", "shower_cabin",
-             "upholstered_bed", "floating_vanity", "wire_shelf", "rectangular_shower"]
+             "upholstered_bed", "floating_vanity", "wire_shelf", "rectangular_shower", "mini_washer", "top_washer", "laundry_sink"]
     parser.add_argument("--kind", choices=kinds, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
@@ -348,7 +444,8 @@ def main():
     joints = {"bunk": bunk, "clothes_rail": clothes_rail, "metal_counter": metal_counter,
               "sink_counter": lambda: metal_counter(True), "reception_desk": lambda: office_desk(True),
               "return_desk": office_desk, "shower_cabin": shower_cabin, "upholstered_bed": upholstered_bed,
-              "floating_vanity": floating_vanity, "wire_shelf": wire_shelf, "rectangular_shower": rectangular_shower}[args.kind]()
+              "floating_vanity": floating_vanity, "wire_shelf": wire_shelf, "rectangular_shower": rectangular_shower,
+              "mini_washer":mini_washer,"top_washer":top_washer,"laundry_sink":laundry_sink}[args.kind]()
     parts = []
     for obj in bpy.context.scene.objects:
         if obj.type != "MESH":

@@ -39,10 +39,13 @@ def main():
             shader.CreateInput("diffuse_tint", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*source["diffuse_tint"]))
         if "albedo_add" in source:
             shader.CreateInput("albedo_add", Sdf.ValueTypeNames.Float).Set(source["albedo_add"])
-        if "frosting_roughness" in source:
+        if "frosting_roughness" in source or "glass_color" in source:
             if shader.GetSourceAssetSubIdentifier("mdl") != "OmniGlass":
-                raise ValueError(f"Frosting requires a native OmniGlass material: {key}")
+                raise ValueError(f"Glass parameters require a native OmniGlass material: {key}")
+        if "frosting_roughness" in source:
             shader.CreateInput("frosting_roughness", Sdf.ValueTypeNames.Float).Set(source["frosting_roughness"])
+        if "glass_color" in source:
+            shader.CreateInput("glass_color", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*source["glass_color"]))
         materials[key] = mat
     parts = json.loads((args.model/"geometry.json").read_text())
     links = {part.get("link", "base_link"): part.get("link_origin", [0,0,0]) for part in parts}
