@@ -1,0 +1,73 @@
+{
+  "case": "CollectionSite_1",
+  "status": "stage_2_in_progress",
+  "reconstruction_method_pass": true,
+  "acceptance_pass": false,
+  "checkpoint": "outputs/collection-site-1/rebuild/reconstruction_v5_positionfix",
+  "method": "Independent Blender geometry, checked native OmniGibson materials; PLY only measurement and comparison",
+  "asset_admission": {
+    "count": 67,
+    "all_structural_checks_pass": true,
+    "certification_claimed": false
+  },
+  "runtime": {
+    "floor_contact_pass": true,
+    "declared_initial_joint_states_passed": 19,
+    "east_shower_retest": {
+      "tested": 2,
+      "passed": 2,
+      "report": "joint_physics_check.json"
+    },
+    "other_joint_evidence": {
+      "cabinet_doors_v4": 8,
+      "washer_and_vanity_and_north_shower_v5_controlfix": 5,
+      "note": "Historical per-object evidence; not a full-scene interaction pass"
+    },
+    "full_navigation_pass": false,
+    "full_interaction_pass": false
+  },
+  "evaluation": {
+    "seed": 6104,
+    "new_random_views": 10,
+    "all_pairs_reviewed": true,
+    "rgb_passed_views": 0,
+    "sam3_granularity": "coarse",
+    "sam3_stage": 2,
+    "sam3_passed_views": 0,
+    "review": "review_6104",
+    "visual_findings": "visual_review_6104.json"
+  },
+  "standalone_isaac": {
+    "views": 3,
+    "cameras": "bathroom_diagnostics_v5/cameras.json",
+    "review": "diagnostic_review",
+    "omnigibson_imported": false,
+    "dataset_and_key_mounted": false,
+    "floor_contact": {
+      "probe_center_z": -0.19138213992118835,
+      "pass": true
+    },
+    "all_scene_interactions_verified": false
+  },
+  "next_checkpoint": {
+    "path": "outputs/collection-site-1/rebuild/reconstruction_v6",
+    "seed": 6105,
+    "status": "physical_tests_and_render_pending",
+    "admitted_assets": 68,
+    "changes": [
+      "blue padded bed with rigid geometric bedding",
+      "33 analytic floor-tape segments with geometric stripes",
+      "east shower glass normals and pale rear panels",
+      "north rectangular shower with inferred sliding leaf",
+      "laundry black wire shelf"
+    ]
+  },
+  "remaining": [
+    "North shower mechanism and fine dimensions need additional evidence",
+    "Missing bath mirrors and correct vanities",
+    "Laundry sink unit missing and mini washer oversize",
+    "Several beds and wardrobes still wrong",
+    "Dense small objects and equipment in adjacent glass rooms absent",
+    "Ceiling/partition gaps and lighting/material differences"
+  ]
+}

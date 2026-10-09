@@ -1,0 +1,40 @@
+{
+  "yellow": {
+    "source_usd": "../../bed_candidates_v2/bed_jpuihb.usd",
+    "source_material": "/jpuihb/Looks/OmniGibsonVRayMtl",
+    "uv_patch_center": [
+      0.4248046875,
+      0.2099609375
+    ],
+    "uv_patch_half_extent": [
+      0.059050304627177835,
+      0.059050304627177835
+    ],
+    "diffuse_tint": [
+      1,
+      0.83,
+      0.035
+    ],
+    "albedo_add": 0,
+    "provenance": "Unchanged native bed material; atlas patch selected from native asset only, no scan colors sampled"
+  },
+  "black": {
+    "source_usd": "../../bed_candidates_v2/bed_jpuihb.usd",
+    "source_material": "/jpuihb/Looks/OmniGibsonVRayMtl",
+    "uv_patch_center": [
+      0.4248046875,
+      0.2099609375
+    ],
+    "uv_patch_half_extent": [
+      0.059050304627177835,
+      0.059050304627177835
+    ],
+    "diffuse_tint": [
+      0.018,
+      0.018,
+      0.018
+    ],
+    "albedo_add": 0,
+    "provenance": "Unchanged native bed material; atlas patch selected from native asset only, no scan colors sampled"
+  }
+}

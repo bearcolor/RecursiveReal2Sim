@@ -102,22 +102,264 @@ def clothes_rail():
     tube("lower_tie", (-.61,0,.13), (.61,0,.13), .012, "metal_black")
 
 
+def metal_counter(sink=False):
+    # Local X is the long edge, -Y is the operating side. Back panels are fixed, not drawers.
+    width, depth, height = 1.64, .48, .80
+    for x in [-width/2+.016, width/2-.016]:
+        for y in [-depth/2+.02, depth/2-.02]:
+            tube(f"leg_{x}_{y}", (x,y,.015), (x,y,height-.03), .012, "steel")
+        box(f"end_{x}", (x,0,.44), (.018,depth-.04,.68), "gray")
+    box("bottom", (0,0,.095), (width-.04,depth-.04,.018), "gray")
+    box("kickplate", (0,-depth/2+.04,.052), (width-.04,.016,.075), "steel")
+    for index in range(3):
+        box(f"back_panel_{index}", (0,depth/2-.008,.21+index*.22), (width-.04,.014,.214), "gray")
+    box("back_wood_edge", (0,depth/2,.765), (width,.022,.038), "trim")
+    if not sink:
+        box("steel_worktop", (0,0,.785), (width+.012,depth+.016,.03), "steel")
+    else:
+        # Open basin at +X. Four rim strips leave a true opening; separate walls preserve the cavity.
+        cx, opening_w, opening_d = .51, .48, .34
+        left = cx-opening_w/2
+        box("worktop_left", ((-width/2+left)/2,0,.785), (left+width/2,depth+.016,.03), "steel")
+        right = cx+opening_w/2
+        box("worktop_right", ((right+width/2)/2,0,.785), (width/2-right,depth+.016,.03), "steel")
+        for side in [-1,1]:
+            box(f"rim_{side}", (cx,side*(depth+opening_d)/4,.785), (opening_w,(depth-opening_d)/2+.008,.03), "steel")
+            box(f"basin_x_{side}", (cx+side*(opening_w/2-.009),0,.70), (.018,opening_d,.17), "steel", .008)
+            box(f"basin_y_{side}", (cx,side*(opening_d/2-.009),.70), (opening_w-.035,.018,.17), "steel", .008)
+        box("basin_bottom", (cx,0,.622), (opening_w-.035,opening_d-.035,.018), "steel", .008)
+        tube("tap_riser", (cx,.211,.8), (cx,.211,1.04), .013, "steel")
+        tube("tap_spout", (cx,.211,1.04), (cx,.075,1.04), .013, "steel")
+        tube("tap_nozzle", (cx,.075,1.04), (cx,.075,1.008), .014, "steel")
+    joints = []
+    door_width = (width-.04)/4
+    for index in range(4):
+        center = -width/2+.02+(index+.5)*door_width
+        hinge_left = index % 2 == 0
+        origin = [center+(-1 if hinge_left else 1)*(door_width/2-.003), -depth/2-.006, .43]
+        link = f"door_{index}"
+        door = box(link, (center,-depth/2-.006,.435), (door_width-.008,.018,.652), "blue" if sink else "gray", .003)
+        grip = box(f"grip_{index}", (center,-depth/2-.019,.753), (door_width-.035,.025,.016), "metal_black", .003)
+        for obj in [door, grip]:
+            obj["link"] = link
+            obj["link_origin"] = origin
+        joints.append({"name": f"hinge_{index}", "body0": "base_link", "body1": link, "origin": origin, "axis": "Z",
+                       "type": "revolute", "limits": [-100,0] if hinge_left else [0,100],
+                       "reference": "metal_bottom_cabinet/bbjuqu:j_leftdoor,j_rightdoor; vertical hinge, frames resized"})
+    return joints
+
+
+def office_desk(reception=False):
+    width, depth, height = (1.58,.58,.80) if reception else (1.42,.48,.70)
+    box("top", (0,0,height-.016), (width,depth,.032), "dark_wood")
+    for side in [-1,1]:
+        box(f"side_{side}", (side*(width/2-.024),0,(height-.032)/2), (.034,depth-.02,height-.032), "dark_wood")
+    if reception:
+        box("modesty_panel", (0,depth/2-.026,.365), (width-.065,.028,.69), "dark_wood")
+    else:
+        box("back_stretcher", (0,depth/2-.026,.50), (width-.065,.025,.18), "dark_wood")
+
+
+def shower_cabin():
+    # Quarter-round enclosure: the two curved leaves rotate around the curved track's center.
+    # This is an equivalent one-DOF track mechanism, with separate inner/outer radii to retain clearance.
+    corner = Vector((-.45,.45,0))
+
+    def point(radius, angle, z):
+        angle = math.radians(angle)
+        return corner+Vector((radius*math.cos(angle),radius*math.sin(angle),z))
+
+    def panel(name, start, end, radius, link=None):
+        for index in range(8):
+            a, b = start+(end-start)*index/8, start+(end-start)*(index+1)/8
+            vertices = [point(r,t,z) for r in [radius-.003,radius+.003] for t in [a,b] for z in [.15,1.98]]
+            faces = [(1,3,2,0),(6,7,5,4),(4,5,1,0),(3,7,6,2),(2,6,4,0),(5,7,3,1)]
+            mesh = bpy.data.meshes.new(name)
+            mesh.from_pydata(vertices,[],faces)
+            mesh.update()
+            obj = bpy.data.objects.new(f"{name}_{index}",mesh)
+            bpy.context.collection.objects.link(obj)
+            finish(obj,obj.name,"glass")
+            if link:
+                obj["link"], obj["link_origin"] = link, list(corner)
+
+    # Independent tray mesh, not an enclosure-sized convex collider.
+    outline = [corner]+[point(.91,-90+90*i/32,0) for i in range(33)]
+    vertices = [list(p+Vector((0,0,z))) for z in [.015,.14] for p in outline]
+    count = len(outline)
+    faces = [tuple(reversed(range(count))),tuple(range(count,count*2))]
+    faces += [(i,(i+1)%count,(i+1)%count+count,i+count) for i in range(count)]
+    mesh = bpy.data.meshes.new("tray"); mesh.from_pydata(vertices,[],faces); mesh.update()
+    obj = bpy.data.objects.new("tray",mesh); bpy.context.collection.objects.link(obj); finish(obj,"tray","paint_white")
+    for z in [.15,2.0]:
+        for i in range(24):
+            tube(f"curved_track_{z}_{i}",point(.90,-90+90*i/24,z),point(.90,-90+90*(i+1)/24,z),.015,"steel")
+    for angle in [-90,0]:
+        tube(f"corner_post_{angle}",point(.90,angle,.14),point(.90,angle,2.0),.018,"steel")
+    box("rear_wall",(0,.438,1.06),(.90,.012,1.84),"panel_pale")
+    box("side_wall",(-.438,0,1.06),(.012,.90,1.84),"panel_pale")
+    panel("fixed_left",-90,-63,.90)
+    panel("fixed_right",-27,0,.90)
+    joints = []
+    for name,start,end,limits in [("sliding_left",-65,-45,[-24,0]),("sliding_right",-45,-25,[0,24])]:
+        panel(name,start,end,.875,name)
+        angle = end-2 if name.endswith("left") else start+2
+        handle = tube(name+"_handle",point(.84,angle,.91),point(.84,angle,1.20),.009,"steel")
+        handle["link"], handle["link_origin"] = name,list(corner)
+        joints.append({"name": name+"_track", "body0": "base_link", "body1": name, "origin": list(corner), "axis": "Z",
+                       "type": "revolute", "limits": limits,
+                       "reference": "shower_stall/gqxmqf:j_door; vertical revolute API, redesigned as curved-track equivalent"})
+    tube("shower_bar",(-.41,.35,.65),(-.41,.35,1.76),.012,"steel")
+    tube("shower_head",(-.41,.35,1.76),(-.27,.21,1.76),.04,"steel")
+    return joints
+
+
+def rectangular_shower():
+    """North enclosure is rectangular; its sliding leaf uses the native tprpvb prismatic joint structure."""
+    box("tray",(0,0,.075),(1.08,.90,.15),"paint_white",.012)
+    box("rear_panel",(0,.442,1.10),(1.05,.014,1.90),"panel_pale",.002)
+    box("left_panel",(-.532,0,1.10),(.014,.88,1.90),"panel_pale",.002)
+    box("right_panel",(.532,0,1.10),(.012,.88,1.90),"glass",.002)
+    for x in [-.535,.535]:
+        for y in [-.445,.445]:
+            box(f"post_{x}_{y}",(x,y,1.10),(.022,.022,1.94),"metal_black",.003)
+    for z in [.15,2.06]:
+        for y in [-.445,.445]:
+            box(f"rail_{z}_{y}",(0,y,z),(1.09,.025,.026),"metal_black",.003)
+        for x in [-.535,.535]:
+            box(f"side_rail_{z}_{x}",(x,0,z),(.025,.91,.026),"metal_black",.003)
+    box("fixed_front_glass",(.283,-.422,1.10),(.49,.006,1.88),"glass",.001)
+    origin = [-.23,-.452,1.10]
+    door = box("sliding_frosted_glass",origin,(.60,.006,1.88),"frosted_glass",.001)
+    door["link"],door["link_origin"] = "sliding_leaf",origin
+    for x in [-.526,.066]:
+        frame = box(f"door_edge_{x}",(x,-.452,1.10),(.015,.014,1.91),"metal_black",.002)
+        frame["link"],frame["link_origin"] = "sliding_leaf",origin
+    handle = tube("door_handle",(.033,-.48,.84),(.033,-.48,1.06),.008,"metal_black")
+    handle["link"],handle["link_origin"] = "sliding_leaf",origin
+    tube("shower_bar",(.22,.418,1.04),(.22,.418,1.70),.012,"metal_black")
+    tube("hand_shower",(.22,.385,1.64),(.22,.34,1.74),.035,"metal_black")
+    for i in range(20):
+        a,b = math.pi*i/20,math.pi*(i+1)/20
+        tube(f"hose_{i}",(.07+.15*math.cos(a),.39,1.04-.40*math.sin(a)),
+             (.07+.15*math.cos(b),.39,1.04-.40*math.sin(b)),.006,"metal_black")
+    tube("hose_rise",(-.08,.39,1.04),(-.08,.39,1.57),.006,"metal_black")
+    return [{"name":"door_slide","body0":"base_link","body1":"sliding_leaf","origin":origin,"axis":"X",
+             "type":"prismatic","limits":[0,.43],
+             "reference":"sliding_door/tprpvb:j_movingpart; linear joint, frames/axis/travel resized; mechanism inferred from overlap"}]
+
+
+def upholstered_bed():
+    """Measured narrow blue bed: independent padded frame and geometric folds, no scan-derived surface."""
+    for x in [-.88,.88]:
+        for y in [-.43,.43]:
+            box(f"foot_{x}_{y}",(x,y,.07),(.07,.07,.14),"dark_wood",.008)
+    box("padded_base",(0,0,.255),(1.98,1.04,.27),"blue_fabric",.045)
+    box("mattress",(0,0,.425),(1.96,1.01,.15),"white_fabric",.045)
+    outline = [(-.52,.22),(.52,.22),(.52,.91),(.48,1.015),(.30,1.055),(.15,1.13),(0,1.15),
+               (-.15,1.13),(-.30,1.055),(-.48,1.015),(-.52,.91)]
+    for name,x,thickness,scale,material in [("head_border",-1.01,.11,1,"blue_fabric"),
+                                          ("head_padding",-.95,.04,.90,"white_fabric")]:
+        points = [(y*scale,.22+(z-.22)*scale) for y,z in outline]
+        vertices = [(x+dx,y,z) for dx in [-thickness/2,thickness/2] for y,z in points]
+        count = len(points)
+        faces = [tuple(reversed(range(count))),tuple(range(count,count*2))]
+        faces += [(i,(i+1)%count,(i+1)%count+count,i+count) for i in range(count)]
+        mesh = bpy.data.meshes.new(name); mesh.from_pydata(vertices,[],faces); mesh.update()
+        obj = bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj); finish(obj,name,material,.022)
+    # Blanket is a rigid bedding approximation for stage 2; cloth manipulation remains unimplemented.
+    vertices, faces = [],[]
+    nx,ny = 64,48
+    for i in range(nx+1):
+        x = -.77+1.9*i/nx
+        for j in range(ny+1):
+            y = -.65+1.30*j/ny
+            z = .515-max(abs(y)-.495,0)*1.5-max(x-.99,0)*1.65
+            z += .010*math.sin(27*x+4*math.sin(8*y))+.005*math.cos(40*y-7*x)
+            vertices.append((x,y,z))
+    for i in range(nx):
+        for j in range(ny):
+            a = i*(ny+1)+j
+            faces.append((a,a+ny+1,a+ny+2,a+1))
+    mesh = bpy.data.meshes.new("blanket"); mesh.from_pydata(vertices,[],faces); mesh.update()
+    obj = bpy.data.objects.new("blanket",mesh); bpy.context.collection.objects.link(obj); finish(obj,"blanket","quilt")
+    bpy.context.view_layer.objects.active = obj
+    modifier = obj.modifiers.new("cloth_thickness","SOLIDIFY"); modifier.thickness = .008
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    box("pillow",(-.70,0,.55),(.34,.60,.105),"white_fabric",.045)
+
+
+def floating_vanity():
+    width,depth = .70,.43
+    for side in [-1,1]:
+        box(f"side_{side}",(side*(width/2-.009),0,.18),(.018,depth,.36),"gray")
+    box("back",(0,depth/2-.009,.18),(width-.035,.018,.36),"gray")
+    box("bottom",(0,0,.009),(width-.035,depth-.018,.018),"gray")
+    for side in [-1,1]:
+        box(f"basin_rim_x_{side}",(side*.30,0,.395),(.10,depth+.01,.05),"paint_white")
+        box(f"basin_rim_y_{side}",(0,side*.177,.395),(.50,.085,.05),"paint_white")
+        box(f"basin_wall_x_{side}",(side*.241,0,.344),(.018,.27,.10),"paint_white")
+        box(f"basin_wall_y_{side}",(0,side*.126,.344),(.47,.018,.10),"paint_white")
+    box("basin_bottom",(0,0,.301),(.47,.24,.016),"paint_white",.008)
+    tube("faucet",(0,.185,.42),(0,.185,.57),.015,"steel")
+    tube("spout",(0,.185,.555),(0,.06,.555),.013,"steel")
+    joints = []
+    for i,side in enumerate([-1,1]):
+        origin = [side*(width/2-.023),-depth/2-.009,.18]
+        link = f"door_{i}"
+        door = box(link,(side*width/4,-depth/2-.009,.18),(width/2-.025,.018,.342),"gray",.003)
+        grip = box(f"grip_{i}",(side*width/4,-depth/2-.02,.355),(width/2-.065,.017,.013),"metal_black",.002)
+        for obj in [door,grip]:
+            obj["link"], obj["link_origin"] = link,origin
+        joints.append({"name": f"hinge_{i}", "body0": "base_link", "body1": link, "origin": origin, "axis": "Z",
+                       "type": "revolute", "limits": [-100,0] if side<0 else [0,100],
+                       "reference": "metal_bottom_cabinet/bbjuqu: paired vertical hinges, resized for measured vanity"})
+    return joints
+
+
+def wire_shelf():
+    """Open five-tier rack measured in seed 6103 view_005; individual wire colliders preserve the openings."""
+    for x in [-.44,.44]:
+        for y in [-.15,.15]:
+            tube(f"upright_{x}_{y}",(x,y,.02),(x,y,1.65),.011,"metal_black")
+            box(f"foot_{x}_{y}",(x,y,.012),(.032,.032,.024),"metal_black",.004)
+    for level,z in enumerate([.10,.46,.82,1.18,1.57]):
+        for y in [-.15,.15]:
+            tube(f"shelf_{level}_edge_{y}",(-.44,y,z),(.44,y,z),.010,"metal_black")
+            tube(f"shelf_{level}_lip_{y}",(-.44,y,z+.035),(.44,y,z+.035),.005,"metal_black")
+        for x in [-.44,.44]:
+            tube(f"shelf_{level}_end_{x}",(x,-.15,z),(x,.15,z),.010,"metal_black")
+        for index in range(23):
+            x = -.42+.84*index/22
+            tube(f"shelf_{level}_wire_{index}",(x,-.15,z),(x,.15,z),.0025,"metal_black")
+    for low,high in [(.46,1.18),(1.18,1.57)]:
+        tube(f"rear_brace_{low}",(-.44,.15,low),(.44,.15,high),.004,"metal_black")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--kind", choices=["bunk", "clothes_rail"], required=True)
+    kinds = ["bunk", "clothes_rail", "metal_counter", "sink_counter", "reception_desk", "return_desk", "shower_cabin",
+             "upholstered_bed", "floating_vanity", "wire_shelf", "rectangular_shower"]
+    parser.add_argument("--kind", choices=kinds, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
     args.output.mkdir(parents=True, exist_ok=False)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    {"bunk": bunk, "clothes_rail": clothes_rail}[args.kind]()
+    joints = {"bunk": bunk, "clothes_rail": clothes_rail, "metal_counter": metal_counter,
+              "sink_counter": lambda: metal_counter(True), "reception_desk": lambda: office_desk(True),
+              "return_desk": office_desk, "shower_cabin": shower_cabin, "upholstered_bed": upholstered_bed,
+              "floating_vanity": floating_vanity, "wire_shelf": wire_shelf, "rectangular_shower": rectangular_shower}[args.kind]()
     parts = []
     for obj in bpy.context.scene.objects:
         if obj.type != "MESH":
             continue
         parts.append({"name": obj.name, "material": obj["material_key"], "collision": True,
+                      "link": obj.get("link", "base_link"), "link_origin": list(obj.get("link_origin", [0,0,0])),
                       "vertices": [list(obj.matrix_world @ v.co) for v in obj.data.vertices],
                       "faces": [list(p.vertices) for p in obj.data.polygons]})
     (args.output/"geometry.json").write_text(json.dumps(parts)+"\n")
+    if joints:
+        (args.output/"joints.json").write_text(json.dumps(joints, indent=2)+"\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(args.output/"model.blend"))
     print(f"Created {len(parts)} independent {args.kind} components")
 

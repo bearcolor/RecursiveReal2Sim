@@ -24,8 +24,10 @@ def main():
     stage.SetDefaultPrim(root.GetPrim())
     UsdGeom.SetStageUpAxis(stage, "Z")
     UsdGeom.SetStageMetersPerUnit(stage, 1)
-    body = UsdGeom.Xform.Define(stage, "/furniture/base_link")
-    UsdPhysics.RigidBodyAPI.Apply(body.GetPrim()).CreateKinematicEnabledAttr(True)
+    joint_file = args.model/"joints.json"
+    joints = json.loads(joint_file.read_text()) if joint_file.exists() else []
+    if joints:
+        UsdPhysics.ArticulationRootAPI.Apply(root.GetPrim())
     sources = json.loads(args.materials.read_text())
     materials = {}
     for key, source in sources.items():
@@ -33,14 +35,26 @@ def main():
         donor = (args.materials.parent/source["source_usd"]).resolve()
         mat.GetPrim().GetReferences().AddReference(os.path.relpath(donor, args.model.resolve()), source["source_material"])
         shader = UsdShade.Shader(stage.GetPrimAtPath(str(mat.GetPath())+"/Shader"))
-        shader.CreateInput("diffuse_tint", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*source["diffuse_tint"]))
-        shader.CreateInput("albedo_add", Sdf.ValueTypeNames.Float).Set(source["albedo_add"])
+        if source.get("diffuse_tint") is not None:
+            shader.CreateInput("diffuse_tint", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*source["diffuse_tint"]))
+        if "albedo_add" in source:
+            shader.CreateInput("albedo_add", Sdf.ValueTypeNames.Float).Set(source["albedo_add"])
+        if "frosting_roughness" in source:
+            if shader.GetSourceAssetSubIdentifier("mdl") != "OmniGlass":
+                raise ValueError(f"Frosting requires a native OmniGlass material: {key}")
+            shader.CreateInput("frosting_roughness", Sdf.ValueTypeNames.Float).Set(source["frosting_roughness"])
         materials[key] = mat
     parts = json.loads((args.model/"geometry.json").read_text())
+    links = {part.get("link", "base_link"): part.get("link_origin", [0,0,0]) for part in parts}
+    for name, origin in links.items():
+        body = UsdGeom.Xform.Define(stage, f"/furniture/{name}")
+        body.AddTranslateOp().Set(Gf.Vec3d(*origin))
+        UsdPhysics.RigidBodyAPI.Apply(body.GetPrim()).CreateKinematicEnabledAttr(not bool(joints))
     for part in parts:
         name = Tf.MakeValidIdentifier(part["name"])
-        vertices, faces = np.asarray(part["vertices"]), part["faces"]
-        visual = mesh(stage, f"/furniture/base_link/visuals/{name}", vertices, faces)
+        link = part.get("link", "base_link")
+        vertices, faces = np.asarray(part["vertices"])-np.asarray(links[link]), part["faces"]
+        visual = mesh(stage, f"/furniture/{link}/visuals/{name}", vertices, faces)
         source = sources[part["material"]]
         center, extent = np.array(source["uv_patch_center"]), np.array(source["uv_patch_half_extent"])
         uv = []
@@ -54,10 +68,23 @@ def main():
             Vt.Vec2fArray.FromNumpy(np.asarray(uv, dtype=np.float32)))
         UsdShade.MaterialBindingAPI.Apply(visual.GetPrim()).Bind(materials[part["material"]])
         if part["collision"]:
-            collider = mesh(stage, f"/furniture/base_link/collisions/{name}", vertices, faces)
+            collider = mesh(stage, f"/furniture/{link}/collisions/{name}", vertices, faces)
             collider.CreateVisibilityAttr("invisible")
             UsdPhysics.CollisionAPI.Apply(collider.GetPrim())
             UsdPhysics.MeshCollisionAPI.Apply(collider.GetPrim()).CreateApproximationAttr("convexHull")
+    for entry in joints:
+        joint_type = {"revolute": UsdPhysics.RevoluteJoint, "prismatic": UsdPhysics.PrismaticJoint}[entry["type"]]
+        joint = joint_type.Define(stage, f"/furniture/joints/{entry['name']}")
+        joint.CreateBody0Rel().SetTargets([f"/furniture/{entry['body0']}"])
+        joint.CreateBody1Rel().SetTargets([f"/furniture/{entry['body1']}"])
+        joint.CreateLocalPos0Attr(Gf.Vec3f(*(np.asarray(entry["origin"], dtype=float)-links[entry["body0"]])))
+        joint.CreateLocalPos1Attr(Gf.Vec3f(*(np.asarray(entry["origin"], dtype=float)-links[entry["body1"]])))
+        joint.CreateLocalRot0Attr(Gf.Quatf(1))
+        joint.CreateLocalRot1Attr(Gf.Quatf(1))
+        joint.CreateAxisAttr(entry["axis"])
+        joint.CreateLowerLimitAttr(entry["limits"][0])
+        joint.CreateUpperLimitAttr(entry["limits"][1])
+        joint.CreateCollisionEnabledAttr(False)
     stage.GetRootLayer().Save()
     print(f"Authored {len(parts)} parts and {len(materials)} native material instances: {path}")
 
