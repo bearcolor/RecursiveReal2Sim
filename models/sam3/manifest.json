@@ -1,0 +1,27 @@
+{
+  "file": "sam3.pt",
+  "size": 3450062241,
+  "sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+  "parts": [
+    {
+      "file": "sam3.pt.part-000",
+      "size": 1000000000,
+      "sha256": "2838622e9321d37c3185e65719ea9b08f64bc62adb8a720c068df905c7eb50f6"
+    },
+    {
+      "file": "sam3.pt.part-001",
+      "size": 1000000000,
+      "sha256": "61dc5b03b9c3384bd20a09cc7f537992a0666de67b5c5e67317d1b61152aecb1"
+    },
+    {
+      "file": "sam3.pt.part-002",
+      "size": 1000000000,
+      "sha256": "311bf09e12e1384941808eb8e2ae75437ae5dafc97a371344a3decb5534e22b7"
+    },
+    {
+      "file": "sam3.pt.part-003",
+      "size": 450062241,
+      "sha256": "f5617e4a2bd6b357e7ecc50a669b83c6966c4daa7b263881466a0202cc041d9c"
+    }
+  ]
+}

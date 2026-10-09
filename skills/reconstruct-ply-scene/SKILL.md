@@ -1,6 +1,6 @@
 ---
 name: reconstruct-ply-scene
-description: 根据 PLY 点云或 3D Gaussian 场景重建可交互的 OmniGibson 场景。先复用已有模型打开初版，再对照决定是否 Blender 重建，补小件并持续修补。所有审查画面必须成对展示同一相机下的 PLY 与 OmniGibson；复用原生材质与关节，禁止扫描贴图替代重建，每轮随机 10 视角。
+description: 根据 PLY 点云或 3D Gaussian 场景重建可交互的 OmniGibson 场景，可用 SAM 3 辅助分割与测量。先复用已有模型打开初版，再对照决定是否 Blender 重建，补小件并持续修补。所有审查画面必须成对展示同一相机下的 PLY 与 OmniGibson；复用原生材质与关节，禁止扫描贴图替代重建，每轮随机 10 视角。
 ---
 
 # PLY 场景重建
@@ -68,6 +68,13 @@ description: 根据 PLY 点云或 3D Gaussian 场景重建可交互的 OmniGibso
 ## 各阶段共用的资产检索与设计
 
 工具用法见 [references/assets.md](references/assets.md)。索引脚本只读本地元数据，不启动模拟器、不需要 key。
+
+有本地 SAM 3 权重时，按 [references/segmentation.md](references/segmentation.md) 运行 `segment_ply_views.py`：从 PLY 参考图提取逐物体 mask，结合参考深度和共用相机生成可见表面范围、朝向轴及跨视角关联候选，辅助清点和资产检索。先用大件类别，再随阶段添加小件提示；分割不阻止阶段 1 先打开初版。
+
+- 每个候选保留来源视角、提示词、置信度、mask 和深度证据。检查同相机配对图后再确认类别、数量及关联；SAM 3 的漏检、重复分割和跨视角关联不能直接变成场景物体清单。
+- 可见范围不是完整物体尺寸，朝向轴也不确定正反；尤其不能用遮挡后的短边直接筛选严格复用资产。结合其他视角核实尺寸和朝向，再使用资产索引。类别映射只是检索建议，用 `asset_index.py categories` 核实库中真实类别。
+- mask、提取的扫描点和颜色只作测量证据，禁止转成重建几何、贴图或背景。分割置信度不表示重建相似度，不改变原有图像评分或交互验收标准。
+- 分割标注也只以左 PLY / 右 OmniGibson 的同相机配对图审查；另保留两侧未经标注的原图配对，供视觉比较与评分。只安装 skill 不包含权重，传入本地路径，或从仓库 Git LFS 分片校验还原。
 
 1. 使用 `asset_index.py categories` 确认真实类别名，再用 `search --purpose reuse --category ... --size X Y Z` 检索。默认尺寸误差每轴不超过 15%，只允许绕 Z 转 90°，不缩放；尺寸测量的不确定性应单独记录。
 2. 尺寸通过只代表候选：还要查看模型/渲染，比较轮廓、门/抽屉数量、材质、颜色、把手和开合方式。`link_count` 不是可动关节数。形状明显不符不能最终验收；初版可使用明确标记的近似占位，不能为命中资产而改测量结果或非均匀拉伸。

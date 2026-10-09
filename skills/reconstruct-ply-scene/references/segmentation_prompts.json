@@ -1,0 +1,5 @@
+{
+  "bed": {"text": "bed", "asset_categories": ["bed", "bunk_bed"]},
+  "cabinet": {"text": "cabinet", "asset_categories": ["wardrobe", "bottom_cabinet", "top_cabinet", "bookcase"]},
+  "washer": {"text": "washing machine", "asset_categories": ["washer", "clothes_dryer"]}
+}
