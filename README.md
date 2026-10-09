@@ -41,7 +41,7 @@
 
 入口：[SKILL.md](skills/reconstruct-ply-scene/SKILL.md)。详细用法：[资产索引](skills/reconstruct-ply-scene/references/assets.md)、[SAM 3 分割与测量](skills/reconstruct-ply-scene/references/segmentation.md)、[关节设计](skills/reconstruct-ply-scene/references/articulation.md)、[随机视角与评分](skills/reconstruct-ply-scene/references/evaluation.md)。
 
-[采集场首轮失败记录](examples/collection-site-1/README.md)保留历史实验的测量、脚本和评分。该实验使用扫描背景与 PLY 颜色烘焙，**重建方式已被否决，不符合本 skill 要求**，不能沿用为新场景的重建流程；两个门的物理测试也不能使整场景合格。
+[采集场复用初版](examples/collection-site-1/rebuild/README.md)提供当前独立建筑、原生材质、家具占位、场景加载和渲染脚本；已能打开，仍在修补，尚未验收。[采集场首轮失败记录](examples/collection-site-1/README.md)保留更早的历史实验。旧实验使用扫描背景与 PLY 颜色烘焙，**重建方式已被否决，不符合本 skill 要求**；其门的物理测试也不能使整场景合格。
 
 ## 工具与运行环境
 
