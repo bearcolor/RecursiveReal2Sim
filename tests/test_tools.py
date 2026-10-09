@@ -60,6 +60,24 @@ class IndexTests(unittest.TestCase):
         result = self.search(size=[1.1, .55, 1.1], tolerance=.01, max_scale_change=.11)
         self.assertAlmostEqual(result["candidates"][0]["uniform_scale"], 1.1)
 
+    def test_prototype_cli_returns_ranked_placeholders_without_relaxing_reuse(self):
+        command = [sys.executable, str(SCRIPTS / "asset_index.py"), "--index", str(self.index), "search",
+                   "--category", "cabinet", "--size", "12", "12", "12"]
+        reuse = json.loads(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
+        self.assertEqual(reuse["status"], "no_match")
+        prototype = json.loads(subprocess.run(command + ["--purpose", "prototype"], check=True, capture_output=True, text=True).stdout)
+        self.assertEqual(prototype["status"], "prototype_only")
+        self.assertEqual(prototype["tolerance"], reuse["tolerance"])
+        self.assertEqual([x["model"] for x in prototype["candidates"]], ["too_large", "correct"])
+        for candidate in prototype["candidates"]:
+            self.assertEqual(candidate["purpose"], "prototype")
+            self.assertFalse(candidate["size_compatible"])
+            self.assertEqual(candidate["dataset_object"]["scale"], 1)
+            self.assertEqual(candidate["dataset_object"]["model"], candidate["model"])
+        self.assertEqual(self.search(purpose="prototype")["status"], "prototype_only")
+        self.assertTrue(self.search(purpose="prototype")["candidates"][0]["size_compatible"])
+        self.assertEqual(self.search(category=["absent"], purpose="prototype")["status"], "no_match")
+
 
 class CameraTests(unittest.TestCase):
     def test_seed_clearance_and_camera_coordinate_conventions(self):

@@ -1,4 +1,4 @@
 interface:
   display_name: "PLY 场景重建"
-  short_description: "按硬装修、大件、小件、持续修补四阶段重建 OmniGibson 场景"
-  default_prompt: "使用 $reconstruct-ply-scene，按硬装修、大件家具、小件、持续比较修补四阶段重建 PLY 场景，复用相似 OmniGibson 资产与材质，缺失物体用 Blender 独立建模，未达标继续修补。"
+  short_description: "先复用模型打开 OmniGibson 初版，再对照决定重建并持续修补"
+  default_prompt: "使用 $reconstruct-ply-scene，先搭基本硬装修并复用已有 OmniGibson 模型，打开可查看的 PLY 重建初版，再对照决定是否 Blender 重建，之后补小件并持续修补直到达标。"

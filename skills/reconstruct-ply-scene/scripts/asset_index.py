@@ -102,7 +102,7 @@ def search(args):
         if args.purpose == "design-reference":
             del matches[-1]["dataset_object"]
     matches.sort(key=lambda row: (row["max_relative_error"], row["category"], row["model"]))
-    status = "needs_visual_review" if args.purpose == "reuse" else "design_reference_only"
+    status = {"reuse": "needs_visual_review", "prototype": "prototype_only", "design-reference": "design_reference_only"}[args.purpose]
     return {"status": status if matches else "no_match", "target_size_xyz_m": args.size,
             "tolerance": args.tolerance, "max_scale_change": args.max_scale_change, "category_models": len(rows),
             "total_matches": len(matches), "candidates": matches[:args.limit]}
@@ -118,15 +118,15 @@ def main():
     list_parser = commands.add_parser("categories", help="List exact category identifiers; --contains is a substring filter")
     list_parser.add_argument("--contains", default="")
     list_parser.set_defaults(run=categories)
-    search_parser = commands.add_parser("search", help="Return only candidates that pass every dimension's size tolerance")
+    search_parser = commands.add_parser("search", help="Search assets for size-compatible reuse, prototype placement, or design references")
     search_parser.add_argument("--category", action="append", required=True, help="Exact category; repeat for alternatives")
     search_parser.add_argument("--size", nargs=3, type=float, required=True, metavar=("X", "Y", "Z"))
     search_parser.add_argument("--tolerance", type=float, default=0.15, help="Maximum per-axis relative error (default: 0.15)")
     search_parser.add_argument("--max-scale-change", type=float, default=0, help="Optional uniform scaling allowance; default: none")
     search_parser.add_argument("--no-yaw-swap", action="store_true", help="Disable the additional 90-degree upright orientation")
     search_parser.add_argument("--limit", type=int, default=8)
-    search_parser.add_argument("--purpose", choices=["reuse", "design-reference"], default="reuse",
-                               help="Design references may fail size checks and must not be used as accepted replacements")
+    search_parser.add_argument("--purpose", choices=["reuse", "prototype", "design-reference"], default="reuse",
+                               help="Reuse requires size fit; prototypes allow temporary mismatches; design references are structural only")
     search_parser.add_argument("--min-links", type=int, default=1, help="Metadata shortlist only; inspect USD to verify movable joints")
     search_parser.set_defaults(run=search)
     show_parser = commands.add_parser("show", help="Inspect one indexed asset's paths and dimensions")

@@ -10,18 +10,31 @@ python "$SKILL_DIR/scripts/asset_index.py" search \
 python "$SKILL_DIR/scripts/asset_index.py" show --category washer --model ziomqg
 ```
 
-`--size` 是目标物体自身坐标系的 XYZ 尺寸（米），不是随意视角下的世界 AABB。返回的 `yaw_offset_deg` 需与物体在场景中的 yaw 相加。默认只评估原尺寸；有明确依据时才用 `--max-scale-change 0.1` 允许 ±10% **均匀**缩放。每轴误差 `abs(candidate-target)/target` 必须全部 ≤ `--tolerance`。
+`--size` 是目标物体自身坐标系的 XYZ 尺寸（米），不是随意视角下的世界 AABB。返回的 `yaw_offset_deg` 需与物体在场景中的 yaw 相加。默认只评估原尺寸；有明确依据时才用 `--max-scale-change 0.1` 允许 ±10% **均匀**缩放。默认 `--purpose reuse` 要求每轴误差 `abs(candidate-target)/target` 全部 ≤ `--tolerance`。
 
 返回 `no_match` 是正常结果，不能自动调大容差。零厚度的平面资产仍被索引，但不参与三维尺寸筛选。`needs_visual_review` 要继续核对外观与交互，不能直接视作最终复用决定。
 
-无匹配时检索设计参照：
+## 初版临时占位与后续建模参照
+
+初版没有精确匹配时，先检索可放入场景的近似模型：
+
+```bash
+python "$SKILL_DIR/scripts/asset_index.py" search \
+  --category bottom_cabinet --size 0.8 1.8 1.0 --purpose prototype
+```
+
+`prototype_only` 按尺寸误差排序返回候选及 `dataset_object` 加载配置，允许尺寸超差。它保留原容差、`size_compatible` 和每轴误差，默认不缩放；不会判断外观、实际通道或碰撞是否合适。结合预览挑选最相似且能放入空间的资产，不直接选排序第一项。即使尺寸通过，此模式的结果仍是初版候选，不能自动升级为最终复用。
+
+在 `scene_manifest.json` 为临时对象记录 `decision: prototype_placeholder`、category/model、目标与实际尺寸、位姿、尺寸误差、外观/交互差异及 `next_action`。缺少近似资产时使用基础几何占位并记录几何来源；不为了填补初版缺口立即建模。保存可打开的初版后，在下一阶段根据配对图决定保留、调整、换资产或重建。转为正式复用必须重新满足严格尺寸、外观和交互检查，不能只删除占位标记。
+
+只有后续对照确认需要自建时，再检索关节和部件设计参照：
 
 ```bash
 python "$SKILL_DIR/scripts/asset_index.py" search \
   --category bottom_cabinet --size 0.8 1.8 1.0 --min-links 2 --purpose design-reference
 ```
 
-`design_reference_only` 中的模型可以尺寸不符，只借鉴部件和关节结构。多 link 也可能只有固定关节，需要检查 USD 才能确认。
+`design_reference_only` 中的模型可以尺寸不符，只借鉴部件和关节结构，不返回 `dataset_object` 加载配置。它与允许临时摆放的 `prototype` 用途不同；两者都不是最终验收。多 link 也可能只有固定关节，需要检查 USD 才能确认。
 
 ## 按需解码
 
@@ -38,7 +51,7 @@ uv run "$SKILL_DIR/scripts/decode_asset.py" \
 
 ## 选择和复用原生材质
 
-物体几何与材质分别选取。尺寸或形状不合格的候选仍可提供相似材质，但不能因此把它当成可复用物体。
+物体几何与材质分别选取。尺寸或形状不合格的候选仍可提供相似材质，但不能因此把它当成最终合格的复用物体。初版优先保留候选的原生材质，细致的材质比较和调整放在打开后的迭代中。
 
 1. 从同类或相似表面资产中寻找候选，如柜子的木板、设备的烤漆金属、把手的金属、玻璃和塑料。比较颜色、表面纹理尺度、光泽、粗糙度、金属感与透明性，选择最接近参考的原生材质。
 2. 现有 `asset_index.py` 索引的是物体元数据，不是独立材质库。先检索物体，再按需解码或加载候选，检查实际材质绑定和 shader；不要宣称尺寸搜索已经完成材质匹配。
