@@ -1,0 +1,37 @@
+{
+  "purpose": "Whole furniture versus component prompt diagnosis, not scene acceptance",
+  "source_checkpoint": "reconstruction_v7",
+  "seed": 6106,
+  "views": 10,
+  "stage": 2,
+  "granularity": "coarse",
+  "prompts_tested": {
+    "shelf": "shelf",
+    "bookcase": "bookcase",
+    "shelving_unit": "freestanding shelving unit"
+  },
+  "view_004_counts": {
+    "shelf": {
+      "reference": 27,
+      "candidate": 13
+    },
+    "bookcase": {
+      "reference": 5,
+      "candidate": 3
+    },
+    "shelving_unit": {
+      "reference": 5,
+      "candidate": 3
+    }
+  },
+  "paired_masks_reviewed": "view_004 for all three prompts; other views retained for further coverage audit",
+  "finding": "shelf masks cover individual boards; both bookcase and freestanding shelving unit cover full units in inspected pair",
+  "change": "Use freestanding shelving unit for existing coarse shelf category; keep all-granularity shelf_board",
+  "thresholds_changed": false,
+  "scene_acceptance_pass": false,
+  "limitations": [
+    "Correct prompt scope does not imply correct reconstruction",
+    "Counts may still contain detector errors and need per-view visual audit",
+    "Scores from old and corrected prompts are not directly comparable"
+  ]
+}

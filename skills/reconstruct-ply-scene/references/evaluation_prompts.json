@@ -3,7 +3,7 @@
   "cabinet": {"text":"cabinet","min_granularity":"coarse"},
   "table": {"text":"table","min_granularity":"coarse"},
   "chair": {"text":"chair","min_granularity":"coarse"},
-  "shelf": {"text":"shelf","min_granularity":"coarse"},
+  "shelf": {"text":"freestanding shelving unit","min_granularity":"coarse"},
   "sofa": {"text":"sofa","min_granularity":"coarse"},
   "washer": {"text":"washing machine","min_granularity":"coarse"},
   "dryer": {"text":"clothes dryer","min_granularity":"coarse"},
