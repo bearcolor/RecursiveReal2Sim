@@ -6,6 +6,9 @@ __pycache__/
 .ruff_cache/
 outputs/
 artifacts/
+# Scene projects remain local; this repository publishes the reusable skill.
+/examples/
+/scenes/
 *.sqlite
 *.key
 *.encrypted.usd

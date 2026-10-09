@@ -60,7 +60,7 @@ Blender 导入导出可能丢失原生 MDL 与关节。必须用源 USD/原生�
 }
 ```
 
-运行 `python scripts/admit_scene.py --manifest scene_manifest.json`，或加载器在创建物体前调用 `preflight(manifest_path)`，**只加载返回的已检查 USD**，不能检查转换副本却再加载原始 `DatasetObject`。它复查 USD 与合同、核对报告指纹及完整对象覆盖；编辑几何、关节、外部纹理或合同后旧报告失效。采集场 `build_scene.py` 已接入此门槛；旧检查点没有报告会被拒绝，须先迁移，不会自动追认合格。
+运行 `python scripts/admit_scene.py --manifest scene_manifest.json`，或加载器在创建物体前调用 `preflight(manifest_path)`，**只加载返回的已检查 USD**，不能检查转换副本却再加载原始 `DatasetObject`。它复查 USD 与合同、核对报告指纹及完整对象覆盖；编辑几何、关节、外部纹理或合同后旧报告失效。项目加载器必须接入此门槛；旧检查点没有报告会被拒绝，须先迁移，不会自动追认合格。
 
 预飞检查不包括运行时创建的不可见诊断球/相机，它们不是待重建物体。材质调色与场景摆放在已检查资产实例上进行；改变几何、碰撞、质量或关节须重新检查，场景实例的运行物理仍需测试。指纹使用原始 USD 层及实际资产依赖的内容，避免不同 USD 版本重新序列化造成误报；内置 OmniGlass/OmniPBR 等模块由渲染器安装提供，版本兼容性通过真实运行验证。
 
