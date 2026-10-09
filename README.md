@@ -18,6 +18,7 @@
 - 材质优先复用 OmniGibson 库中最相似的原生材质，包括其自带贴图；禁止把 PLY 颜色或参考画面烘焙、投射为场景贴图，也禁止整体扫描背景替代逐物体重建。
 - 按需使用本地 `omnigibson.key` 解码选中资产，检查关节类型、轴、局部坐标、限位和父子 link。
 - 每轮随机 10 视角；原始 PLY 与重建共用相机，逐张比较 PSNR、SSIM、LPIPS、局部差异，输出差分图。
+- **所有供审查的视角都提供同相机对比图**：左 PLY、右 OmniGibson，位姿、内参和分辨率一致。初版、进度更新、局部检查及最终报告均使用配对图，不单独提供重建截图。
 - 最终在 OmniGibson 重新渲染，用新随机批次复验，并检查导航和真实关节交互。
 
 这是 Codex 驱动的测量、检索、建模和验证工作流，不是运行一次便自动把任意 PLY 转成完整交互场景的模型。尚未证明能把整个采集场重建到“人眼无法分辨”；工具通过测试与场景达到质量目标是两回事。
@@ -34,6 +35,7 @@
 下一阶段再对照 PLY，决定哪些要调整、换资产或用 Blender 重建；不要一上来就定制建模。
 之后补小件，持续比较修补直到达标；材质优先复用 OmniGibson 原生材质。
 每轮随机 10 个视角比较，柜门和抽屉需要真实关节；未达标继续修补。
+供我审查的每个视角都同时展示同一相机下的 PLY 和 OmniGibson 画面。
 ```
 
 入口：[SKILL.md](skills/reconstruct-ply-scene/SKILL.md)。详细用法：[资产索引](skills/reconstruct-ply-scene/references/assets.md)、[关节设计](skills/reconstruct-ply-scene/references/articulation.md)、[随机视角与评分](skills/reconstruct-ply-scene/references/evaluation.md)。
@@ -51,6 +53,7 @@
 | `render_ply_views.py` | 3DGS 配对参考图、alpha、深度 | 已配置 CUDA 的 torch + gsplat + plyfile |
 | `render_blender_views.py` | Blender 建模预览 | Blender 的 Python |
 | `render_og_views.py` | OmniGibson 最终配对渲染 | 当前项目 OmniGibson 环境 |
+| `make_review_pairs.py` | 核对相机与来源，生成左 PLY / 右 OmniGibson 的审查图 | `uv run` / Pillow |
 | `compare_views.py` | 逐张严格评分和对照图 | `uv run` / torch + torchvision + LPIPS + scikit-image |
 
 渲染脚本不会替用户安装或重配 CUDA / OmniGibson。LPIPS 首次使用可能下载 torchvision 的 AlexNet 权重。没有 Blender skill 时可以直接使用本机 Blender CLI。
@@ -65,7 +68,7 @@
 python -m unittest discover -s tests -v
 ```
 
-测试使用合成夹具，检查尺寸与方向匹配、禁止强行缩放、临时占位与严格复用/设计参照分离、随机相机复现、相机坐标系、相同图像通过、单视角局部缺陷被拒绝，以及相机不一致被拒绝。不需要原始数据集或 key。
+测试使用合成夹具，检查尺寸与方向匹配、禁止强行缩放、临时占位与严格复用/设计参照分离、随机相机复现、相机坐标系、审查图两侧像素与来源、相同图像通过、单视角局部缺陷被拒绝，以及相机不一致被拒绝。不需要原始数据集或 key。
 
 已在本地验证 8,635 个资产的索引、单个授权资产的解码与关节检查，以及 3DGS、Blender、OmniGibson 三个后端各 10 帧的渲染。OmniGibson 渲染验证使用简单物理场景及实际内参检查，不代表采集场已完成重建。
 

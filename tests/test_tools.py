@@ -103,6 +103,51 @@ class CameraTests(unittest.TestCase):
                 np.testing.assert_allclose(rotation, pose[:3, :3] @ np.diag([1, -1, -1]), atol=1e-7)
 
 
+class ReviewPairTests(unittest.TestCase):
+    def test_lossless_single_view_pair_and_reject_mismatched_sources(self):
+        from make_review_pairs import make_pairs
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            reference, candidate = root / "reference", root / "candidate"
+            reference.mkdir()
+            candidate.mkdir()
+            cameras = {"width": 96, "height": 64, "views": [{"id": "view_000", "position": [1, 2, 3]}]}
+            (root / "cameras.json").write_text(json.dumps(cameras))
+            rng = np.random.default_rng(4)
+            pixels = [rng.integers(0, 256, (64, 96, 3), dtype=np.uint8) for _ in range(2)]
+            for target, array in zip((reference, candidate), pixels):
+                shutil.copy(root / "cameras.json", target / "cameras.json")
+                Image.fromarray(array).save(target / "view_000.png")
+            (reference / "render_info.json").write_text(json.dumps({"backend": "gsplat", "source": "/data/scene.ply"}))
+            (candidate / "render_info.json").write_text(json.dumps({"backend": "OmniGibson"}))
+            args = argparse.Namespace(cameras=root / "cameras.json", reference=reference, candidate=candidate, output=root / "review")
+            make_pairs(args)
+            panel = np.asarray(Image.open(args.output / "view_000_pair.png"))
+            np.testing.assert_array_equal(panel[28:, :96], pixels[0])
+            np.testing.assert_array_equal(panel[28:, 96:], pixels[1])
+            report = json.loads((args.output / "review_manifest.json").read_text())
+            self.assertEqual(report["layout"], ["PLY", "OmniGibson"])
+            self.assertEqual(report["views"], [{"id": "view_000", "image": "view_000_pair.png"}])
+            self.assertEqual((args.output / "cameras.json").read_bytes(), args.cameras.read_bytes())
+            args.output = root / "wrong_camera"
+            (candidate / "cameras.json").write_text(json.dumps({**cameras, "views": [{"id": "view_000", "position": [9, 2, 3]}]}))
+            with self.assertRaisesRegex(ValueError, "Camera manifest differs"):
+                make_pairs(args)
+            shutil.copy(args.cameras, candidate / "cameras.json")
+            (candidate / "render_info.json").write_text(json.dumps({"backend": "Blender Cycles"}))
+            with self.assertRaisesRegex(ValueError, "rendered in OmniGibson"):
+                make_pairs(args)
+            (candidate / "render_info.json").write_text(json.dumps({"backend": "OmniGibson"}))
+            (candidate / "view_000.png").unlink()
+            args.output = root / "missing_side"
+            with self.assertRaises(FileNotFoundError):
+                make_pairs(args)
+            Image.new("RGB", (48, 32)).save(candidate / "view_000.png")
+            args.output = root / "wrong_size"
+            with self.assertRaisesRegex(ValueError, "unchanged RGB 96x64"):
+                make_pairs(args)
+
+
 class ComparisonTests(unittest.TestCase):
     def test_identical_images_pass_but_one_local_defect_fails_the_batch(self):
         from compare_views import DEFAULT_PROFILE, compare

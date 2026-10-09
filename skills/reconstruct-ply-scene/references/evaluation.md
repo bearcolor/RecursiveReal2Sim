@@ -10,7 +10,7 @@
 
 按 [SKILL.md](../SKILL.md) 的复用初版、对照决策、小件、持续修补四阶段推进：
 
-- 阶段 1 先建立基本硬装修并放入已有大件模型，实际打开 OmniGibson，检查相机查看/移动、物理稳定、主要碰撞及通道，保存启动命令和画面。`prototype_opened: true` 只表示已实际加载并查看，附运行检查结果；不能据此宣称视觉、机器人导航或全部交互已通过。保存 USD 或仅有 Blender 预览不满足“初版已打开”。
+- 阶段 1 先建立基本硬装修并放入已有大件模型，实际打开 OmniGibson，检查相机查看/移动、物理稳定、主要碰撞及通道，保存启动命令和同相机 PLY / OmniGibson 对比图。`prototype_opened: true` 只表示已实际加载并查看，附运行检查结果；不能据此宣称视觉、机器人导航或全部交互已通过。保存 USD 或仅有 Blender 预览不满足“初版已打开”。
 - 阶段 2 才用初版的随机 10 视角配对图和逐物体差异决定是否重新建模。记录保留、调整、换资产或 Blender 重建的依据及优先级，执行一组改动后重新打开和比较。不能因严格检索 `no_match` 或图像低分直接批量定制建模。
 - 阶段 3 补小件也先复用、后对照，每轮保存完整图像和原阈值分数。占位差异与尚未补齐的对象列入待修清单；全图低分不妨碍当前阶段的运行与布局检查通过后继续迭代。
 
@@ -52,7 +52,7 @@ blender --background /work/scene.blend --python "$SKILL_DIR/scripts/render_blend
   --cameras /work/evaluation/batch_6101/cameras.json --output /work/evaluation/batch_6101/blender
 ```
 
-最终 OmniGibson 渲染：在当前项目可工作的 OmniGibson 环境/容器内执行。
+供用户审查的初版、迭代及最终场景均使用 OmniGibson 渲染；Blender 仅用于内部建模调试，不能替代审查图中的 OmniGibson 一侧。在当前项目可工作的 OmniGibson 环境/容器内执行：
 
 ```bash
 OMNIGIBSON_HEADLESS=1 python "$SKILL_DIR/scripts/render_og_views.py" \
@@ -63,6 +63,25 @@ OMNIGIBSON_HEADLESS=1 python "$SKILL_DIR/scripts/render_og_views.py" \
 `build_scene.py` 提供 `build_scene()`，负责导入/配置对象、设置状态和物理稳定，返回 `og.Environment`；禁止在模块顶层启动无限 UI 循环。捕获器只渲染，不在相机间推进物理，以免比较不同物体状态。它会核对模拟器实际内参。曝光、背景、白平衡、色彩空间和光照应在场景/渲染器中校准并记录；不要在比较时自动修改图像。
 
 所有渲染输出为原分辨率 RGB PNG（`view_000.png` 等）。参考额外提供 `view_000.alpha.npy`，表示观测覆盖率，而非为低分区域制作的忽略 mask。3DGS 工具还保存 expected camera-Z 深度，可用于定位几何误差，不能直接当作 Euclidean range。
+
+## 对外审查只提供配对图
+
+初版、局部检查、进度消息和最终报告中的每个场景视角都遵守相同流程：用共享相机清单分别渲染 PLY 与当前 OmniGibson 场景，两侧完成后一起生成审查图。不要求两个后端在同一时刻占用 GPU，但必须使用同一组相机与本轮记录的输入；不能把“看起来角度差不多”的图片拼在一起。
+
+```bash
+uv run "$SKILL_DIR/scripts/make_review_pairs.py" \
+  --cameras /work/evaluation/batch_6101/cameras.json \
+  --reference /work/evaluation/batch_6101/reference --candidate /work/evaluation/batch_6101/omnigibson \
+  --output /work/evaluation/batch_6101/review
+```
+
+脚本仅依赖 Pillow，核对两侧 `cameras.json` 与输入逐字节一致、RGB 分辨率一致，并要求候选 `render_info.json` 的 `backend` 为 `OmniGibson`、参考记录的 `source` 为原始 `.ply`。原始 3DGS 后端已提供这些文件；自建普通 PLY 参考渲染器也须写入同样的来源记录。来源记录用于追溯，不能代替实际渲染及相机校准。
+
+输出 `view_000_pair.png` 等无损双栏图：左 PLY、右 OmniGibson，标题注明同一视角 ID，不改变两侧像素。`review_manifest.json` 保存两侧来源、渲染记录、相机 hash 与完整配对列表，输出目录同时保留原始 `cameras.json`。脚本不评分；生成对比图不表示验收通过。
+
+支持任意正数个视角，单视角初版或专项诊断无需等待 LPIPS 评分即可展示，但不能替代随机 10 视角及最终验收批次。单视角也必须先在同一份单视角清单下渲染两侧。缺图、缺来源或相机不一致会报错，补齐前不向用户提供单侧图片。
+
+消息、报告、图片链接和总览中的审查入口统一指向配对图；不链接原始单侧截图让用户自行比较。评分工具的三联图可作为补充，固定顺序为 PLY、OmniGibson、误差；保留完整两侧，不能只展示误差热图。缩略总览仅用于索引，细节审查须提供原分辨率配对图。
 
 ## 比较与验收
 
