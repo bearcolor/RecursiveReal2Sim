@@ -1,0 +1,41 @@
+# 按 OmniGibson 结构设计可交互物体
+
+适用于复用资产的交互检查，以及资产缺失时在 Blender 自建柜子、抽屉、洗衣机门等。以本机 OmniGibson 加载器和相似资产为可执行参照；不同版本的 API 可能变化。
+
+## 先看参照，再设计
+
+1. 按类别、部件数、开合方式筛选设计参照。尺寸不符的资产可以作为参照，但不因此成为可复用替代品。柜门优先参考柜门铰链，抽屉优先参考抽屉滑轨。
+2. 用 `decode_asset.py` 查看原模型和 `.inspection.json`，或对已有 USD 运行：
+
+   ```bash
+   uv run "$SKILL_DIR/scripts/inspect_articulation.py" \
+     --usd /work/reference/cabinet.usda --output /work/reference/cabinet_joints.json
+   ```
+
+3. 记录参考 category/model 和具体 joint 路径，读取：
+   - `PhysicsRevoluteJoint` / `PhysicsPrismaticJoint`、body0/body1 及父子 link。
+   - `physics:axis`、`localPos0/1`、`localRot0/1`、上下限、drive、阻尼、摩擦和关节碰撞设置（有 authored 属性时）。
+   - 两侧 link 的变换和实际几何；轴是 **关节局部坐标系**的轴，不能只看 `axis=Z` 就判定它在世界中竖直。
+   - USD 转动限位采用度，移动限位采用 stage 长度单位；OmniGibson 控制接口通常使用弧度/米。检查转换链，避免混用。
+
+## Blender 与 USD / URDF
+
+- 物体拆成 base、各门、各抽屉等刚性 link；把手并入相应移动 link 或固定连接，不能留在柜体上。
+- 闭合姿态、枢轴和部件局部原点明确。铰链放在门边，抽屉轴沿滑轨。根据新物体真实尺寸重新计算两侧局部 joint frames，不能照搬参照资产的位置数值。
+- 旋转/平移限位应保证可达、无穿透，并符合实际开合。用正向和反向小位移验证轴符号。箱体壁厚、门缝和把手留出合理空间。
+- 保留视觉网格、UV、材质；为各 link 单独生成碰撞几何、质量与惯量。容器和柜体必须保留内部空腔，避免整体凸包封死入口或把抽屉焊到柜身。
+- 使用当前 OmniGibson 的 URDF 转换流程或显式 USD Physics articulation。Blender 层级、普通 USD 导出、动画关键帧都不能自动代替运行时关节。检查 rigid body、碰撞、articulation root、固定基座与质量属性。
+- 要支持 `Open`、`Inside`、开关等状态时，对照原资产的能力、类别和 metadata links，以及相应状态类要求。能转动不等于已兼容全部 BEHAVIOR 谓词。
+
+## 动态验证
+
+在 OmniGibson 中加载后，对每个可动关节记录闭合、中间、接近上限、返回闭合的状态和图像，并实际推进物理。验证：
+
+- 关节驱动/施力能够移动，坐标变化与门或抽屉实际运动一致，固定柜体没有漂移或爆炸。
+- 门与把手一起移动；各 link 不产生不应有的穿透；限位和碰撞阻挡有效。只调用 teleport 设置关节位置不能证明动态交互可用。
+- 打开后内部空间可接近，碰撞体没有堵住放置/抓取路径；关闭后稳定。
+- 如声明支持 OmniGibson `Open` / `Inside` 等状态，实际查询并验证相应状态；不支持的能力明确保留为未完成。
+
+最终图片比较前将交互物体恢复到 PLY 采集时的姿态。图像指标和交互检查分别报告，两者不能互相替代。
+
+参考官方实现：[DatasetObject](https://github.com/StanfordVL/BEHAVIOR-1K/blob/main/OmniGibson/omnigibson/objects/dataset_object.py)、[资产转换工具](https://github.com/StanfordVL/BEHAVIOR-1K/blob/main/OmniGibson/omnigibson/utils/asset_conversion_utils.py)、[物体状态](https://behavior.stanford.edu/omnigibson/object_states.html)。

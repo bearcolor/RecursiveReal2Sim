@@ -1,0 +1,75 @@
+# 随机视角与严格比较
+
+## 相机与空间合同
+
+`sample_views.py` 读取事先测量的 free-space PNG：纯白像素代表已知可用相机位置，黑色为障碍/未知区域。图像第 0 行对应最大 Y；`--origin X_MIN Y_MIN` 是图像左下角在世界中的坐标，`--resolution` 单位米/像素。地图不仅应考虑地面占用，还应避开所选相机高度范围内的柜体、悬挂物和未扫描空间。
+
+脚本在 clearance 内缩后的可用像素上随机选择位置、yaw、pitch 和高度。它不执行三维碰撞检查；生成后须在参考几何和重建中确认相机没有穿墙/置于物体内部。无效批次记录原因后整批重采样，不从评分差的相机中择优删除。需要覆盖独立房间或关键物体时可额外增加专项批次，不能用它们替代随机批次。
+
+```bash
+uv run "$SKILL_DIR/scripts/sample_views.py" \
+  --free-space /work/free_space.png --origin -8 -5 --resolution 0.05 \
+  --floor-z -0.19 --height 1.2 1.6 --clearance 0.35 --count 10 --seed 6101 \
+  --output /work/evaluation/batch_6101/cameras.json
+```
+
+输出保存 Z-up/米制约定、原始内参 K、OpenCV camera-to-world 矩阵（右/下/前）和相应 OpenGL 相机旋转 xyzw（右/上/后）。Blender 和 USD 相机使用后者。所有渲染后端都读取同一文件，并原样复制到输出目录的 `cameras.json`；比较器会核对文件一致性。
+
+## 三个渲染后端
+
+原始 3DGS 参考：在已经支持当前 GPU 的 torch/gsplat 环境中执行，不为运行这个脚本重装用户的 CUDA 栈。
+
+```bash
+python "$SKILL_DIR/scripts/render_ply_views.py" \
+  --ply /data/scene.ply --cameras /work/evaluation/batch_6101/cameras.json \
+  --output /work/evaluation/batch_6101/reference
+```
+
+支持原始 3DGS 的 DC/高阶 SH、log-scale、logit-opacity 和 wxyz 旋转。普通 RGB PLY 不满足此接口，会明确失败；普通点云需要建立固定的 surfel/mesh 参考渲染后端并提供相同输出合同。稀疏扫描不足以证明未观测区域的照片级一致，不得用大片空白通过验收。
+
+Blender 建模预览（保留 `.blend` 的光照/色彩设置）：
+
+```bash
+blender --background /work/scene.blend --python "$SKILL_DIR/scripts/render_blender_views.py" -- \
+  --cameras /work/evaluation/batch_6101/cameras.json --output /work/evaluation/batch_6101/blender
+```
+
+最终 OmniGibson 渲染：在当前项目可工作的 OmniGibson 环境/容器内执行。
+
+```bash
+OMNIGIBSON_HEADLESS=1 python "$SKILL_DIR/scripts/render_og_views.py" \
+  --scene-builder /work/build_scene.py --cameras /work/evaluation/batch_6101/cameras.json \
+  --output /work/evaluation/batch_6101/omnigibson
+```
+
+`build_scene.py` 提供 `build_scene()`，负责导入/配置对象、设置状态和物理稳定，返回 `og.Environment`；禁止在模块顶层启动无限 UI 循环。捕获器只渲染，不在相机间推进物理，以免比较不同物体状态。它会核对模拟器实际内参。曝光、背景、白平衡、色彩空间和光照应在场景/渲染器中校准并记录；不要在比较时自动修改图像。
+
+所有渲染输出为原分辨率 RGB PNG（`view_000.png` 等）。参考额外提供 `view_000.alpha.npy`，表示观测覆盖率，而非为低分区域制作的忽略 mask。3DGS 工具还保存 expected camera-Z 深度，可用于定位几何误差，不能直接当作 Euclidean range。
+
+## 比较与验收
+
+```bash
+uv run "$SKILL_DIR/scripts/compare_views.py" \
+  --cameras /work/evaluation/batch_6101/cameras.json \
+  --reference /work/evaluation/batch_6101/reference --candidate /work/evaluation/batch_6101/omnigibson \
+  --output /work/evaluation/batch_6101/comparison --device cpu
+```
+
+已有匹配依赖时直接 `python`；LPIPS 首次使用可能下载官方 torchvision AlexNet 权重。没有权重/依赖时让错误显式出现，不能替换成未训练网络或跳过 LPIPS。
+
+默认 [acceptance.json](acceptance.json) 是此 skill 的严格工程验收配置，**不是“人眼无法分辨”的公认定理**：
+
+| 条件（每张图） | 默认阈值 |
+|---|---|
+| 原参考 alpha ≥ 0.95 的像素比例 | ≥ 95% |
+| PSNR | ≥ 35 dB |
+| SSIM | ≥ 0.98 |
+| LPIPS / AlexNet | ≤ 0.03 |
+| RGB 绝对误差第 95 百分位（0–1） | ≤ 0.05 |
+| 4×4 局部块的最低 PSNR / SSIM | ≥ 28 dB / ≥ 0.93 |
+
+10 张图的每一项都通过才给出 `metric_pass: true`。数值相同图像的 PSNR 记录为 100 dB，避免 JSON 的 Infinity。脚本不缩放、重排、配准或裁剪；PNG 模式/尺寸、相机或数量不一致会直接报错。
+
+产物：`report.json`、每张三联图（参考/重建/放大 5 倍的误差）和 `contact_sheet.jpg`。退出码 0 表示该批次数字指标通过，1 表示未达标；异常也是非零退出并带 traceback。自动流程应读取 report 判断指标未通过与执行错误，不能把非零退出吞掉。
+
+记录每轮具体改动、最差视角、几何/材质原因和分数变化。通过后冻结模型，以新 seed 采样另一组 10 视角，同样渲染并比较。最终逐张查看两批对照图，并完成导航和关节动态验证；报告明确引用两份评分、视觉检查与交互测试。`--profile` 仅用于用户明确修改验收标准的情况，输出记录 profile 内容与 hash，不能悄悄降低门槛。

@@ -1,0 +1,4 @@
+interface:
+  display_name: "PLY 场景重建"
+  short_description: "按点云布局和尺寸检索 OmniGibson 资产，按需解码并重建场景"
+  default_prompt: "使用 $reconstruct-ply-scene，根据 PLY 参考重建 OmniGibson 场景，只复用类别、尺寸和外观合适的资产。"

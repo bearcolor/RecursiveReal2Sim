@@ -1,0 +1,11 @@
+{
+  "required_views": 10,
+  "min_reference_coverage": 0.95,
+  "min_psnr_db": 35.0,
+  "min_ssim": 0.98,
+  "max_lpips": 0.03,
+  "max_rgb_error_p95": 0.05,
+  "tile_grid": 4,
+  "min_tile_psnr_db": 28.0,
+  "min_tile_ssim": 0.93
+}

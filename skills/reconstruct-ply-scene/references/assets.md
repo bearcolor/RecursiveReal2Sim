@@ -1,0 +1,45 @@
+# 本地资产索引
+
+设 `SKILL_DIR` 为当前 skill 的目录。`asset_index.py` 只依赖 Python 标准库，默认数据库位于 `~/.cache/reconstruct-ply-scene/assets.sqlite`（遵守 `XDG_CACHE_HOME`）。多个数据集可用 `--index` 分别管理，参数放在子命令之前。
+
+```bash
+python "$SKILL_DIR/scripts/asset_index.py" build --dataset /data/behavior-1k-assets
+python "$SKILL_DIR/scripts/asset_index.py" categories --contains cabinet
+python "$SKILL_DIR/scripts/asset_index.py" search \
+  --category bottom_cabinet --category metal_bottom_cabinet --size 0.6 1.2 0.9
+python "$SKILL_DIR/scripts/asset_index.py" show --category washer --model ziomqg
+```
+
+`--size` 是目标物体自身坐标系的 XYZ 尺寸（米），不是随意视角下的世界 AABB。返回的 `yaw_offset_deg` 需与物体在场景中的 yaw 相加。默认只评估原尺寸；有明确依据时才用 `--max-scale-change 0.1` 允许 ±10% **均匀**缩放。每轴误差 `abs(candidate-target)/target` 必须全部 ≤ `--tolerance`。
+
+返回 `no_match` 是正常结果，不能自动调大容差。零厚度的平面资产仍被索引，但不参与三维尺寸筛选。`needs_visual_review` 要继续核对外观与交互，不能直接视作最终复用决定。
+
+无匹配时检索设计参照：
+
+```bash
+python "$SKILL_DIR/scripts/asset_index.py" search \
+  --category bottom_cabinet --size 0.8 1.8 1.0 --min-links 2 --purpose design-reference
+```
+
+`design_reference_only` 中的模型可以尺寸不符，只借鉴部件和关节结构。多 link 也可能只有固定关节，需要检查 USD 才能确认。
+
+## 按需解码
+
+OmniGibson 内直接加载 `DatasetObject(category=..., model=...)` 会使用原数据，不要求我们批量导出。需要在 Blender 参考几何或检查 USD 时：
+
+```bash
+uv run "$SKILL_DIR/scripts/decode_asset.py" \
+  --category washer --model ziomqg --key /data/omnigibson.key --output /work/reference/washer.usda
+```
+
+脚本使用与 OmniGibson 相同的 Fernet 读取流程，生成 USD 和同名 `.inspection.json`，记录关节和模型尺寸。`--key` 接收文件路径，不接收 key 内容。新输出不得覆盖已有文件。模型材质仍引用本机数据集文件；这不是可移植的独立资产包。不要将这些解码文件、素材或 key 随 skill 发布。
+
+`decode_asset.py` / `inspect_articulation.py` 可用支持 PEP 723 的 `uv run` 自动准备小型依赖；已具备依赖时直接 `python` 执行即可。脚本不安装 OmniGibson。
+
+## 放置资产
+
+优先保留原资产类别与材质，将选择记录为 category/model/scale。物体原点常不在包围盒中心；在本机 OmniGibson API 支持的情况下使用 `set_bbox_center_position_orientation`，不要把测得的包围盒中心直接传给基座位姿接口。
+
+OmniGibson 的配置和旋转四元数通常是 xyzw，USD 的关节局部旋转通常是 wxyz。以当前安装源码为准。加载后重新测量世界包围盒，确认落地高度、朝向、碰撞和通道宽度。视觉尺寸检索不能替代这些检查。
+
+本机索引重建测试使用过 8,635 个模型；这只是被验证过的数据集快照，不把数量写入逻辑或要求未来数据集相同。
