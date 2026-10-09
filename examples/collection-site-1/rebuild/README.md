@@ -107,6 +107,16 @@ bash examples/collection-site-1/rebuild/run_scene.sh outputs/collection-site-1/r
 
 独立 Isaac Sim 已完成 seed 6106 的十视角回归和落地检查。对照 view_003 / view_008 后发现原镜子的根节点旋转在 `USDObject` 设置位姿时被覆盖，运行时仍是竖向。准备脚本现改为在物理 link 下分别旋转原生视觉与碰撞组；USD 包围盒在重置根位姿后保持约 `0.011 × 0.998 × 0.511 m`，修正后的运行时画面仍需下一检查点验证。旧版不能据资产静态检查宣称镜子已正确放置。
 
+## 第九版西侧房间与玻璃门
+
+早期建筑测量裁掉了西侧远处点云，房间深度只能粗估。`measure_west_rooms.py --ply ... --base .../stage1_v4/architecture.json --output .../west_measurements_v9/architecture.json` 从完整 PLY 的明确种子区域拟合后墙、侧墙和隔墙；低透明度观测保留过滤依据，后墙残差约 9–12 cm。房间深度修正为约 8.2–8.7 m，并用局部洞口替代错误的整面后墙玻璃。内侧门窗分格、灯光、设备及部分洞口类型仍待核实，不能将拟合平面视为整间房已完成。
+
+使用新的测量文件重新运行 `model_architecture.py`，再运行 `author_scene.py --model .../architecture_v9_doorfix --donors .../donors`。`prepare_revision_nine.py --previous .../reconstruction_v8 --architecture .../architecture_v9_doorfix --mirror-donor .../mirror_qqniad_v8/mirror_qqniad.usd --seed 6108 --output .../reconstruction_v9_doorfix` 重新转换建筑和横向镜子，并复查全部 70 项资产。镜子的旋转位于视觉及碰撞子组，避免被物体根位姿覆盖。
+
+玻璃门先前被横跨门洞的隔断底轨挡住；当前几何在实测门洞两侧截断底轨，保留其余碰撞。失败的 `reconstruction_v9_mirrorfix` 检查点未继续渲染。修正后 23 项初始关节状态通过，玻璃门以物理施力完成四个目标位置，包括返回 0.55 rad 初始开角，未禁用接触或放宽容差。
+
+seed 6108 的新随机十视角已逐张审查，RGB / 阶段 2 粗粒度 SAM 3 仍为 0/10。本轮 SAM 的 `shelf` 提示改为整件独立置物架，修正将层板当成整架的歧义；这是新的范围基线，不能把跨提示词得分差异称为重建改善。独立 Isaac Sim 完成旧 seed 6106 的十视角回归和落地检查，针对五张西侧/浴室配对图的检查确认镜子仍为横向；房间设备、门框、家具和小件等仍明显不符。
+
 ## 原生材质调色试验
 
 `build_scene.py` 加载后会保存 `material_catalog.json`，列出真实材质槽及绑定几何。若清单含 `"material_overrides": "material_overrides.json"`，会调用 skill 的 `tune_materials.py` 应用配置，并保存参数前后值与未选中物体隔离检查到 `material_changes.json`。

@@ -59,7 +59,7 @@ def slab(name, polygon, plane, thickness, material):
     return record(obj, material)
 
 
-def facade(name, a, b, kind, floor=-0.21, glass_top=None, blinds=True):
+def facade(name, a, b, kind, floor=-0.21, glass_top=None, blinds=True, seam_width=.055):
     a, b = Vector((*a, 0)), Vector((*b, 0))
     length = (b - a).length
     direction = (b - a).normalized()
@@ -78,7 +78,8 @@ def facade(name, a, b, kind, floor=-0.21, glass_top=None, blinds=True):
     for i in range(count + 1):
         p = a + direction * (length * i / count)
         bar(f"{name}_mullion_{i}", p + Vector((0, 0, (floor + glass_top) / 2)),
-            p + direction * 0.055 + Vector((0, 0, (floor + glass_top) / 2)), 0.065, glass_top - floor, "metal")
+            p + direction * seam_width + Vector((0, 0, (floor + glass_top) / 2)),
+            .012 if seam_width < .02 else .065, glass_top - floor, "metal")
         if i == count:
             continue
         q = a + direction * (length * (i + 1) / count)
@@ -102,7 +103,12 @@ def facade(name, a, b, kind, floor=-0.21, glass_top=None, blinds=True):
                     bar(f"{name}_stripe_{i}_{j}_{int(z*100)}", first + Vector((0, 0, z)),
                         last + Vector((0, 0, z)), 0.011, 0.025, "frost", False)
     for z in [floor, 1.85 if kind == "window" else glass_top]:
-        bar(name + f"_horizontal_{int(z*100)}", a + Vector((0, 0, z)), b + Vector((0, 0, z)), 0.075, 0.065, "metal")
+        spans = [(a,b)]
+        if name == "facade_0" and z == floor:
+            # The glazed partition has a real doorway; a continuous bottom rail blocks the moving glass leaf.
+            spans = [(a,a.lerp(b,(2.82-a.y)/(b.y-a.y))),(a.lerp(b,(3.70-a.y)/(b.y-a.y)),b)]
+        for i,(first,last) in enumerate(spans):
+            bar(name + f"_horizontal_{int(z*100)}_{i}",first+Vector((0,0,z)),last+Vector((0,0,z)),.075,.065,"metal")
     if kind == "window" and floor < 0:
         inward = Vector((direction.y, -direction.x, 0)) * 0.15
         for z in [0.03, 0.92]:
@@ -110,6 +116,66 @@ def facade(name, a, b, kind, floor=-0.21, glass_top=None, blinds=True):
         for i in range(round(length / 0.16)):
             p = a + direction * (i * 0.16) + inward
             pipe(name + f"_rail_post_{i}", p + Vector((0, 0, 0.03)), p + Vector((0, 0, 0.92)), 0.011, "metal")
+
+
+def measured_west_rooms(data):
+    """Build separate walls and observed openings from fitted planes; rear-window details remain provisional."""
+    west = data["west_rooms"]
+    angle = math.radians(west["aligned_yaw_deg"])
+    c,s = math.cos(angle),math.sin(angle)
+    planes = {name:value["slope_intercept"] for name,value in west["planes"].items()}
+
+    def world(x,y,z=0):
+        return [c*x-s*y,s*x+c*y,z]
+
+    def cross(vertical,horizontal):
+        a,b = planes[vertical]
+        d,e = planes[horizontal]
+        x = (a*e+b)/(1-a*d)
+        return [x,d*x+e]
+
+    def along(vertical,y,z=0):
+        a,b = planes[vertical]
+        return world(a*y+b,y,z)
+
+    def wall(name,a,b,low=-.21,high=2.85):
+        center = (low+high)/2
+        bar(name,[*a[:2],center],[*b[:2],center],.15,high-low,"wall")
+
+    near = data["footprint_xy"][:2]
+    inner_low,inner_high = cross("inner","south"),cross("inner","north")
+    inner = [world(*inner_low)[:2],world(*inner_high)[:2]]
+    slab("corridor_floor",[near[0],near[1],inner[1],inner[0]],data["floor"]["z_equals_ax_by_c"],.08,"wall")
+    slab("corridor_ceiling",[near[0],near[1],inner[1],inner[0]],[0,0,2.65],-.08,"wall")
+    facade("corridor_inner",inner[0],inner[1],"partition")
+    for name,lower,upper in [("south","south","divider_south"),("middle","divider_south","divider_north"),
+                             ("north","divider_north","north")]:
+        rear = "rear_"+name
+        corners = [cross("inner",lower),cross("inner",upper),cross(rear,upper),cross(rear,lower)]
+        polygon = [world(*point)[:2] for point in corners]
+        slab(f"west_{name}_floor",polygon,data["floor"]["z_equals_ax_by_c"],.08,"wood")
+        slab(f"west_{name}_ceiling",polygon,[0,0,2.85],-.08,"ceiling")
+        wall(f"west_{name}_side",polygon[0],polygon[3])
+        if name == "north":
+            wall("west_north_end",polygon[1],polygon[2])
+        opening = next(item for item in west["openings"] if item["room"]==name)
+        y0,y1 = opening["aligned_y_range"]
+        bottom,top = opening["bottom"],opening["top"]
+        wall(f"west_{name}_rear_left",along(rear,corners[3][1]),along(rear,y0))
+        wall(f"west_{name}_rear_right",along(rear,y1),along(rear,corners[2][1]))
+        wall(f"west_{name}_lintel",along(rear,y0),along(rear,y1),top,2.85)
+        if bottom > -.19:
+            wall(f"west_{name}_sill_wall",along(rear,y0),along(rear,y1),-.21,bottom)
+        bar(f"west_{name}_glass",along(rear,y0,(bottom+top)/2),along(rear,y1,(bottom+top)/2),.008,top-bottom,"glass")
+        for y in [y0,(y0+y1)/2,y1]:
+            box(f"west_{name}_window_vertical_{y}",along(rear,y,(bottom+top)/2),(.07,.05,top-bottom),"metal",4.4)
+        for z in [bottom,top,1.65 if name=="south" else 1.95]:
+            bar(f"west_{name}_window_horizontal_{z}",along(rear,y0,z),along(rear,y1,z),.07,.05,"metal")
+        if name == "south":
+            a,b = planes[rear]
+            for y in [y0+(y1-y0)*i/15 for i in range(16)]:
+                pipe(f"west_south_rail_{y}",world(a*y+b+.12,y,-.14),world(a*y+b+.12,y,.90),.011,"metal")
+            pipe("west_south_rail_top",world(a*y0+b+.12,y0,.90),world(a*y1+b+.12,y1,.90),.022,"metal")
 
 
 def main():
@@ -144,7 +210,8 @@ def main():
     mesh = bpy.data.meshes.new("floor_boards"); mesh.from_pydata(vertices, [], faces); mesh.update()
     obj = bpy.data.objects.new("floor_boards", mesh); bpy.context.collection.objects.link(obj); record(obj, "wood", False)
     for i, kind in [(0, "partition"), (3, "wall"), (4, "window"), (5, "wall")]:
-        facade(f"facade_{i}", polygon[i], polygon[(i + 1) % len(polygon)], kind, blinds=(i != 4))
+        facade(f"facade_{i}", polygon[i], polygon[(i + 1) % len(polygon)], kind, blinds=(i != 4),
+               seam_width=.008 if i==0 and "west_rooms" in data else .055)
     north_a, north_b = Vector(polygon[1]), Vector(polygon[2])
     split = north_a.lerp(north_b, (2.25 - north_a.x) / (north_b.x - north_a.x))
     facade("north_window", north_a, split, "window")
@@ -156,19 +223,21 @@ def main():
     facade("east_window", top, bottom, "window", floor=0.8, glass_top=2.9)
     bar("east_window_spandrel", [*top, 0.3], [*bottom, 0.3], 0.16, 1.0, "wall")
     facade("east_middle_wall", bottom, east_b, "wall")
-    # Visible corridor behind the glass. Its unobserved rooms stay explicitly unresolved.
-    p0, p1 = polygon[:2]
-    back = [[p0[0] - 2.3, p0[1]], [p1[0] - 2.3, p1[1]]]
-    slab("corridor_floor", [p0, p1, back[1], back[0]], data["floor"]["z_equals_ax_by_c"], 0.08, "wall")
-    slab("corridor_ceiling", [p0, p1, back[1], back[0]], [0, 0, 2.65], -0.08, "wall")
-    facade("corridor_inner", back[0], back[1], "partition")
-    # Room partitions visible through the corridor glazing, measured in the west-side point distribution.
-    outer = [[back[0][0] - 4.5, back[0][1]], [back[1][0] - 4.5, back[1][1]]]
-    slab("west_rooms_floor", [back[0], back[1], outer[1], outer[0]], data["floor"]["z_equals_ax_by_c"], 0.08, "wood")
-    slab("west_rooms_ceiling", [back[0], back[1], outer[1], outer[0]], [0, 0, 2.85], -0.08, "ceiling")
-    facade("west_rooms_outer", outer[0], outer[1], "window", blinds=False)
-    for i, y in enumerate([0.45, 6.05, 11.2]):
-        bar(f"west_room_divider_{i}", [-12.6, y - 0.25, 1.25], [-7.6, y + 0.13, 1.25], 0.15, 2.9, "wall")
+    if "west_rooms" in data:
+        measured_west_rooms(data)
+    else:
+        # Historical prototype retained for reproducibility; later measurements replace these approximate rooms.
+        p0, p1 = polygon[:2]
+        back = [[p0[0] - 2.3, p0[1]], [p1[0] - 2.3, p1[1]]]
+        slab("corridor_floor", [p0, p1, back[1], back[0]], data["floor"]["z_equals_ax_by_c"], 0.08, "wall")
+        slab("corridor_ceiling", [p0, p1, back[1], back[0]], [0, 0, 2.65], -0.08, "wall")
+        facade("corridor_inner", back[0], back[1], "partition")
+        outer = [[back[0][0] - 4.5, back[0][1]], [back[1][0] - 4.5, back[1][1]]]
+        slab("west_rooms_floor", [back[0], back[1], outer[1], outer[0]], data["floor"]["z_equals_ax_by_c"], 0.08, "wood")
+        slab("west_rooms_ceiling", [back[0], back[1], outer[1], outer[0]], [0, 0, 2.85], -0.08, "ceiling")
+        facade("west_rooms_outer", outer[0], outer[1], "window", blinds=False)
+        for i, y in enumerate([0.45, 6.05, 11.2]):
+            bar(f"west_room_divider_{i}", [-12.6, y - 0.25, 1.25], [-7.6, y + 0.13, 1.25], 0.15, 2.9, "wall")
     for i, (x, y, sx, sy) in enumerate([(0.0, 3.8, 0.8, 0.82), (0.4, -4.0, 0.75, 0.65),
                                       (-0.8, 11.8, 0.76, 0.74), (8.0, -3.5, 0.74, 0.72), (7.9, 4.3, 0.65, 0.7)]):
         box(f"column_{i}", [x, y, 1.38], [sx, sy, 3.18], "wall", 4.4)
