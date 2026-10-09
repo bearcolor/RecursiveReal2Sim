@@ -2,6 +2,17 @@
 
 用于 Codex 的 `reconstruct-ply-scene` skill：以 PLY / 3DGS 为参考，逐物体重建可交互的 OmniGibson 场景，并通过随机视角比较反复修正。
 
+按四个阶段执行，阶段检查通过后自动推进：
+
+1. **硬装修**：先把墙体、地面、天花板、柱梁和门窗洞口画对，核对尺寸与空间结构。
+2. **大件家具**：先摆放相似的 OmniGibson 资产；没有合适资产就用 Blender 以物体为单位建模。
+3. **小件**：逐区域补齐物件、细节、支撑关系和遮挡。
+4. **持续比较修补**：每轮随机 10 视角，定位差异并修复，直到完整视觉、导航和交互验收通过；不以一轮测试或“大致相似”收尾。
+
+前三阶段保存诊断分数，按当前阶段的结构与物体检查推进；尚未添加的后续物体不会被掩盖，也不要求空房间提前通过整场景图像阈值。最后一阶段完成严格验收，并用全新随机批次复验。
+
+工具与约束：
+
 - 索引本地 BEHAVIOR 资产，按类别、尺寸筛选；原尺寸不合适时不会强行拉伸复用。
 - 找不到合适资产时，用 Blender 建模，检索相似物体作为关节设计参照。
 - 材质优先复用 OmniGibson 库中最相似的原生材质，包括其自带贴图；禁止把 PLY 颜色或参考画面烘焙、投射为场景贴图，也禁止整体扫描背景替代逐物体重建。
@@ -19,8 +30,9 @@
 
 ```text
 使用 $reconstruct-ply-scene，把这个 PLY 重建成 OmniGibson 场景。
-先索引本地物体库，类别、尺寸和外观匹配才复用；其余用 Blender 建模。
-每轮随机 10 个视角比较，柜门和抽屉需要真实关节。
+先画对硬装修，再放大件家具，之后补小件，最后持续比较修补直到达标。
+资产和材质优先复用 OmniGibson，找不到合适物体就用 Blender 独立建模。
+每轮随机 10 个视角比较，柜门和抽屉需要真实关节；未达标继续修补。
 ```
 
 入口：[SKILL.md](skills/reconstruct-ply-scene/SKILL.md)。详细用法：[资产索引](skills/reconstruct-ply-scene/references/assets.md)、[关节设计](skills/reconstruct-ply-scene/references/articulation.md)、[随机视角与评分](skills/reconstruct-ply-scene/references/evaluation.md)。
