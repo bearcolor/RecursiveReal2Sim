@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 from pathlib import Path
 import shutil
 
@@ -19,6 +20,27 @@ def set_exported_pose(prim, matrix):
     # PhysX writes float quaternions during simulation. Remove stale double-precision ops.
     xf.AddOrientOp().Set(Gf.Quatf(transform.GetRotation().GetQuat()))
     xf.AddScaleOp().Set(Gf.Vec3f(transform.GetScale()))
+
+
+def set_exported_joint_state(prim, position, velocity):
+    """Persist live SI joint state; PhysX articulation initialization otherwise resets joints to zero."""
+    from pxr import Sdf, UsdPhysics
+
+    if prim.IsA(UsdPhysics.RevoluteJoint):
+        axis, factor, units = "angular", 180 / math.pi, "degrees"
+    elif prim.IsA(UsdPhysics.PrismaticJoint):
+        axis, factor, units = "linear", 1, "meters"
+    else:
+        raise ValueError(f"Joint state export requires a revolute or prismatic joint: {prim.GetPath()}")
+    # PhysicsJointStateAPI is the schema token for PhysxSchema.JointStateAPI, also writable using usd-core.
+    prim.AddAppliedSchema(f"PhysicsJointStateAPI:{axis}")
+    prim.CreateAttribute(f"state:{axis}:physics:position", Sdf.ValueTypeNames.Float, custom=False).Set(position * factor)
+    prim.CreateAttribute(f"state:{axis}:physics:velocity", Sdf.ValueTypeNames.Float, custom=False).Set(velocity * factor)
+    low = prim.GetAttribute("physics:lowerLimit").Get()
+    high = prim.GetAttribute("physics:upperLimit").Get()
+    tolerance = .02 * (high - low) if math.isfinite(low) and math.isfinite(high) else (1 if axis == "angular" else .01)
+    return {"path": str(prim.GetPath()), "axis": axis, "position": position * factor, "velocity": velocity * factor,
+            "units": units, "settling_tolerance": tolerance}
 
 
 def export_scene(env, output):
@@ -43,6 +65,7 @@ def export_scene(env, output):
     UsdGeom.SetStageUpAxis(stage, "Z")
     UsdGeom.SetStageMetersPerUnit(stage, 1)
     objects = []
+    joint_states = []
     floor_probe = None
     for obj in env.scene.objects:
         if obj.name == "floor_contact_probe":
@@ -58,6 +81,9 @@ def export_scene(env, output):
         for item in [obj, *obj.links.values()]:
             matrix = get_local_pose_with_scale(item.prim_path).T.cpu().numpy().tolist()
             set_exported_pose(stage.GetPrimAtPath(item.prim_path), matrix)
+        for joint in obj.joints.values():
+            position, velocity, _ = joint.get_state()
+            joint_states.append(set_exported_joint_state(stage.GetPrimAtPath(joint.prim_path), float(position[0]), float(velocity[0])))
         low, high = obj.aabb
         objects.append({"name": obj.name, "path": obj.prim_path, "aabb_min": low.tolist(), "aabb_max": high.tolist(),
                         "joint_count": len(obj.joints)})
@@ -93,9 +119,9 @@ def export_scene(env, output):
             "/rtx/raytracing/fractionalCutoutOpacity", "/rtx/reflections/enabled", "/rtx/indirectDiffuse/enabled",
             "/rtx/post/dlss/execMode", "/rtx/ambientOcclusion/enabled", "/rtx/directLighting/sampledLighting/enabled",
             "/rtx/raytracing/showLights", "/rtx/sceneDb/ambientLightIntensity", "/rtx/post/tonemap/op"]
-    report = {"format": "standalone-isaac-scene-v1", "source_builder": "OmniGibson", "runtime_requires_omnigibson": False,
+    report = {"format": "standalone-isaac-scene-v2", "source_builder": "OmniGibson", "runtime_requires_omnigibson": False,
               "scene": "scene.usd", "mdl_search_path": "materials", "builtin_mdl": sorted(builtin_mdl),
-              "resources": list(copied.values()), "objects": objects,
+              "resources": list(copied.values()), "objects": objects, "joint_states": joint_states,
               "floor_probe": floor_probe,
               "physics_scenes": [str(p.GetPath()) for p in stage.Traverse() if p.IsA(UsdPhysics.Scene)],
               "render_settings": {key: settings.get(key) for key in keys if settings.get(key) is not None},

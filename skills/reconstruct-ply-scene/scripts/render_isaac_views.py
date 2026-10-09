@@ -20,6 +20,8 @@ def main():
     if args.output.exists():
         raise FileExistsError(args.output)
     package = json.loads((args.scene_dir / "scene_package.json").read_text())
+    if package["format"] != "standalone-isaac-scene-v2":
+        raise ValueError("Re-export this scene with joint initial states before standalone validation")
     cameras = json.loads(args.cameras.read_text())
     os.environ["MDL_USER_PATH"] = str((args.scene_dir / package["mdl_search_path"]).resolve())
     from isaacsim import SimulationApp
@@ -68,6 +70,16 @@ def main():
     z = float(UsdGeom.XformCache().GetLocalToWorldTransform(probe.GetPrim()).ExtractTranslation()[2])
     if abs(z-check["expected_center_z"]) > check["tolerance_m"]:
         raise RuntimeError(f"Standalone physical floor contact failed: probe z={z}")
+    joint_checks = []
+    for state in package["joint_states"]:
+        prim = stage.GetPrimAtPath(state["path"])
+        actual = prim.GetAttribute(f"state:{state['axis']}:physics:position").Get()
+        passed = actual is not None and abs(actual - state["position"]) <= state["settling_tolerance"]
+        joint_checks.append({**state, "actual_position": actual, "pass": passed})
+    if any(not check["pass"] for check in joint_checks):
+        args.output.mkdir(parents=True)
+        (args.output / "joint_initialization_check.json").write_text(json.dumps(joint_checks, indent=2) + "\n")
+        raise RuntimeError("Standalone joint state changed during initialization; inspect joint_initialization_check.json")
     sim.pause()
     product = rep.create.render_product(cam.GetPath(), (cameras["width"], cameras["height"]))
     rgb = rep.AnnotatorRegistry.get_annotator("rgb")
@@ -77,6 +89,7 @@ def main():
         settings.set(key, value)
     args.output.mkdir(parents=True)
     (args.output / "cameras.json").write_bytes(args.cameras.read_bytes())
+    (args.output / "joint_initialization_check.json").write_text(json.dumps(joint_checks, indent=2) + "\n")
     for view in cameras["views"]:
         q = view["orientation_xyzw_opengl"]
         translate.Set(Gf.Vec3d(*view["position"]))
@@ -102,6 +115,7 @@ def main():
             "actual_intrinsics": actual_k.tolist(), "warmup_render_frames": args.warmup,
             "physics_stepped_during_capture": False, "floor_contact": {"probe_center_z": z, "pass": True},
             "scene_objects": len(package["objects"]),
+            "joint_initialization_pass": True, "joint_initialization_count": len(joint_checks),
             "actual_render_settings": {key: settings.get(key) for key in package["render_settings"]}}
     (args.output / "render_info.json").write_text(json.dumps(info, indent=2) + "\n")
     rgb.detach([product.path])
