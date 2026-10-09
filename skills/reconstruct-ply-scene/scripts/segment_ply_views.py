@@ -13,8 +13,9 @@ from scipy.ndimage import binary_erosion
 from scipy.spatial import cKDTree
 
 from make_review_pairs import make_pairs
+from segmentation_scope import GRANULARITIES, select_prompts
 
-DEFAULT_PROMPTS = Path(__file__).resolve().parents[1] / "references/segmentation_prompts.json"
+DEFAULT_PROMPTS = Path(__file__).resolve().parents[1] / "references/evaluation_prompts.json"
 
 
 def lift_mask(mask, depth, alpha, intrinsics, pose, alpha_min=.95):
@@ -136,7 +137,7 @@ def segment(args):
     source_info = json.loads((args.reference / "render_info.json").read_text())
     if source_info["depth"] != "Expected camera-space Z, meters":
         raise ValueError("Expected camera-Z depth; Euclidean range requires a different unprojection")
-    prompts = json.loads(args.prompts.read_text())
+    prompts, scope = select_prompts(json.loads(args.prompts.read_text()), args.stage, args.granularity)
     args.output.mkdir(parents=True, exist_ok=False)
     make_pairs(argparse.Namespace(cameras=args.cameras, reference=args.reference, candidate=args.candidate, output=args.output / "review"))
     (args.output / "masks").mkdir()
@@ -166,7 +167,7 @@ def segment(args):
                     Image.fromarray(mask.astype(np.uint8) * 255).save(args.output / "masks" / f"{identifier}.png")
                     np.savez_compressed(args.output / "surfaces" / f"{identifier}.npz", points_world=points)
                     observations.append({"id": identifier, "view_id": name, "category": category, "prompt": prompt["text"],
-                                         "asset_categories": prompt["asset_categories"], "score": float(score), "box_xyxy": box.tolist(),
+                                         "asset_categories": prompt.get("asset_categories", []), "score": float(score), "box_xyxy": box.tolist(),
                                          "mask_pixels": int(mask.sum()), "surface_samples": len(points),
                                          "mask": f"masks/{identifier}.png", "surface": f"surfaces/{identifier}.npz",
                                          "geometry": visible_geometry(points) if len(points) >= 32 else None,
@@ -194,7 +195,8 @@ def segment(args):
         annotated_pair(args.reference / f"{name}.png", args.candidate / f"{name}.png", detections,
                        args.output / "annotated_review" / f"{name}_segmented_pair.png")
     report = {"checkpoint_sha256": checkpoint_hash, "sam3_version": importlib.metadata.version("sam3"),
-              "camera_sha256": hashlib.sha256(args.cameras.read_bytes()).hexdigest(), "prompts": prompts,
+              "camera_sha256": hashlib.sha256(args.cameras.read_bytes()).hexdigest(), "prompts": prompts, "scope": scope,
+              "prompt_catalog_sha256": hashlib.sha256(args.prompts.read_bytes()).hexdigest(),
               "score_threshold": args.score, "alpha_threshold": .95, "merge_distance_m": args.merge_distance,
               "merge_overlap": args.merge_overlap, "observations": observations, "objects": objects, "association_conflicts": conflicts,
               "review": "review/review_manifest.json", "geometry_use": "measurement_reference_only",
@@ -213,6 +215,8 @@ def main():
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--prompts", type=Path, default=DEFAULT_PROMPTS)
+    parser.add_argument("--stage", type=int, choices=(1, 2, 3, 4), default=1)
+    parser.add_argument("--granularity", choices=GRANULARITIES, help="Cumulative prompt scope; default follows the stage")
     parser.add_argument("--score", type=float, default=.5)
     parser.add_argument("--merge-distance", type=float, default=.12)
     parser.add_argument("--merge-overlap", type=float, default=.2)

@@ -18,6 +18,7 @@
 - 材质优先复用 OmniGibson 库中最相似的原生材质，包括其自带贴图；禁止把 PLY 颜色或参考画面烘焙、投射为场景贴图，也禁止整体扫描背景替代逐物体重建。
 - 按需使用本地 `omnigibson.key` 解码选中资产，检查关节类型、轴、局部坐标、限位和父子 link。
 - 使用本地 SAM 3 权重分割 PLY 视角，结合深度生成可见尺寸、朝向轴及跨视角关联候选，辅助物体清点和资产检索；人工核实遮挡和完整尺寸后再使用。
+- 每轮用 SAM 3 分别分割 PLY 和 OmniGibson 的同相机画面，逐物体比较数量、IoU、边界、位置和面积，输出修补清单；扩展并核实所有可见类别的覆盖，未通过持续修改和复测。
 - 每轮随机 10 视角；原始 PLY 与重建共用相机，逐张比较 PSNR、SSIM、LPIPS、局部差异，输出差分图。
 - **所有供审查的视角都提供同相机对比图**：左 PLY、右 OmniGibson，位姿、内参和分辨率一致。初版、进度更新、局部检查及最终报告均使用配对图，不单独提供重建截图。
 - 最终在 OmniGibson 重新渲染，用新随机批次复验，并检查导航和真实关节交互。
@@ -56,12 +57,15 @@
 | `render_og_views.py` | OmniGibson 最终配对渲染 | 当前项目 OmniGibson 环境 |
 | `make_review_pairs.py` | 核对相机与来源，生成左 PLY / 右 OmniGibson 的审查图 | `uv run` / Pillow |
 | `segment_ply_views.py` | SAM 3 分割、深度测量、跨视角关联候选和配对标注图 | 独立 Python 3.12 / CUDA / SAM 3，见分割说明 |
+| `evaluate_sam3_views.py` | 两侧独立分割、一对一匹配、实例评分、修补清单和覆盖核对 | 同一 SAM 3 环境，见[评估用法](skills/reconstruct-ply-scene/references/segmentation_evaluation.md) |
 | `checkpoint_parts.py` | 无损拆分 / 校验还原 Git LFS checkpoint 分片 | Python 标准库 |
 | `compare_views.py` | 逐张严格评分和对照图 | `uv run` / torch + torchvision + LPIPS + scikit-image |
 
 渲染脚本不会替用户安装或重配 CUDA / OmniGibson。LPIPS 首次使用可能下载 torchvision 的 AlexNet 权重。没有 Blender skill 时可以直接使用本机 Blender CLI。
 
 默认验收标准是每张 PSNR ≥ 35 dB、SSIM ≥ 0.98、LPIPS ≤ 0.03，外加局部误差和参考覆盖率门槛。它们是严格工程阈值，不是人眼不可分辨的数学保证；还需要人工逐图检查和冻结后的新视角复验。未通过不得自行降低门槛。
+
+新增的分割门槛是逐实例 IoU ≥ 0.90、边界 F1 ≥ 0.90、中心偏移 ≤ 图像对角线 1%、可见面积误差 ≤ 10%，没有未匹配实例。`--stage` 默认控制粒度：阶段 1/2 为 `coarse`（22 类建筑和大件），阶段 3 为 `fine`（49 类，加入小件），阶段 4 为 `all`（77 类，加入细小物体和部件）；也可用 `--granularity` 显式指定。细粒度保留粗粒度类别，最终须按场景扩充到全部可见对象。只有阶段 4 + `all`、10 视角逐一通过且全物体覆盖核对完成才记为 `segmentation_pass`，早期只记录阶段通过。两边都漏检不计满分；分割指标与 RGB 指标共同驱动修补，均不代替导航或交互验证。
 
 ## 测试
 
@@ -75,6 +79,8 @@ python -m unittest discover -s tests -v
 
 已在本地验证 8,635 个资产的索引、单个授权资产的解码与关节检查，以及 3DGS、Blender、OmniGibson 三个后端各 10 帧的渲染。OmniGibson 渲染验证使用简单物理场景及实际内参检查，不代表采集场已完成重建。
 
-SAM 3 已用采集场当前复用初版的同相机 10 视角实测：[运行记录](examples/collection-site-1/sam3_trial.json)。默认提示得到 15 条床、19 条柜子观测，洗衣机未命中；产生的 24 组跨视角候选不是已确认的物体数量，存在漏检和上下铺重复分割。已核验全部原始配对图的两侧像素，以及全部标注图中未修改的 OmniGibson 一侧。模型可运行不代表分割完整或场景达标；本地渲染、mask 和提取点不入库。
+SAM 3 已用采集场当前复用初版的同相机 10 视角实测：[初次三类测量记录](examples/collection-site-1/sam3_trial.json)。当时使用床、柜子、洗衣机三类提示，得到 15 条床、19 条柜子观测，洗衣机未命中；产生的 24 组跨视角候选不是已确认的物体数量，存在漏检和上下铺重复分割。已核验全部原始配对图的两侧像素，以及全部标注图中未修改的 OmniGibson 一侧。
+
+[双侧分割评估实测](examples/collection-site-1/sam3_evaluation_trial.json)分别运行了阶段 2 / `coarse` 与阶段 4 / `all` 的完整 10 视角。当前原型两批均为 0/10，通过差异清单可以定位衣架缺失、椅子偏移及柜门/把手轮廓差异；同时仍有 SAM 3 漏检和重复分割。模型可运行不代表分割完整或场景达标；本地渲染、mask 和提取点不入库。
 
 仓库包含 skill、脚本、测试，以及通过 **Git LFS** 管理的 SAM 3 权重无损分片；[权重来源、许可与还原方法](models/sam3/README.md)。原始 PLY、BEHAVIOR 资产、解码文件和密钥不入库。使用资产时沿用相应项目的许可与既有授权。

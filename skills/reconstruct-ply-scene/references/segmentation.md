@@ -2,6 +2,8 @@
 
 这个工具只从参考视角提供待核对的物体信息，不自动生成模型，也不判断场景已重建完成。先按重建阶段选择提示词，用同一批相机的 PLY 和 OmniGibson 渲染建立审查证据，再核实物体清单与尺寸、检索原生资产。
 
+需要量化两侧重建差异时，运行 [SAM 3 双侧实例分割评估器](segmentation_evaluation.md)。它在两侧独立推理并进行一对一匹配、逐实例评分与覆盖核对；下文的单侧测量不提供这些评估结果。
+
 ## 安装与本地权重
 
 在仓库根目录创建独立 Python 3.12 环境，避免修改 OmniGibson 的 torch / NumPy 环境：
@@ -30,16 +32,16 @@ git lfs pull --include='models/sam3/sam3.pt.part-*'
   --reference outputs/round_01/reference \
   --candidate outputs/round_01/omnigibson \
   --output outputs/round_01/segmentation \
-  --prompts skills/reconstruct-ply-scene/references/segmentation_prompts.json
+  --stage 2 --granularity coarse
 ```
 
-输出目录必须不存在。默认提示是 `bed`、`cabinet`、`washing machine`，可按场景增加 `chair`、`table`、`shelf` 等；小件在对应阶段另做提示，不把默认三类当成完整场景覆盖。提示文件为 JSON：
+输出目录必须不存在。与评估器共用 [evaluation_prompts.json](evaluation_prompts.json) 和 `--stage` / `--granularity`：测量工具默认阶段 1 / `coarse`（22 类），阶段 3 为 `fine`（49 类），阶段 4 为 `all`（77 类含部件）。粒度累积增加类别，不降低阈值；按场景继续扩充提示词。原 [segmentation_prompts.json](segmentation_prompts.json) 的床、柜子、洗衣机三类仍可用 `--prompts` 显式传入做专项测量，不能当成全场覆盖。提示文件为 JSON：
 
 ```json
-{"cabinet": {"text": "cabinet", "asset_categories": ["wardrobe", "bottom_cabinet", "top_cabinet"]}}
+{"cabinet": {"text": "cabinet", "min_granularity": "coarse", "asset_categories": ["wardrobe", "bottom_cabinet", "top_cabinet"]}}
 ```
 
-`text` 是 SAM 3 的英文文本提示；`asset_categories` 是下一步索引的建议类别，并不保证资产库有该类别。`--score` 默认 0.5；`--merge-distance` 默认 0.12 米；`--merge-overlap` 默认 0.2。记录所用阈值；调节分割阈值不能改变场景验收阈值。
+`text` 是 SAM 3 的英文文本提示；可选 `asset_categories` 是下一步索引的建议类别，并不保证资产库有该类别。未提供映射时输出空列表，再用资产索引核实真实类别；部件无需虚构成独立资产类别。`--score` 默认 0.5；`--merge-distance` 默认 0.12 米；`--merge-overlap` 默认 0.2。记录所用阈值；调节分割阈值不能改变场景验收阈值。
 
 ## 输出与解释
 

@@ -85,6 +85,8 @@ uv run "$SKILL_DIR/scripts/make_review_pairs.py" \
 
 ## 比较与验收
 
+每轮同时运行下述 RGB 比较器和 [SAM 3 双侧实例分割评估器](segmentation_evaluation.md)。后者分别分割同相机的两侧原图，输出逐物体指标和修补清单；通过要求包括完整类别覆盖核对。两个评估器都逐视角通过后，才进入冻结后的全新 10 视角复验；分割通过不能代替材质、颜色或交互检查。
+
 ```bash
 uv run "$SKILL_DIR/scripts/compare_views.py" \
   --cameras /work/evaluation/batch_6101/cameras.json \
