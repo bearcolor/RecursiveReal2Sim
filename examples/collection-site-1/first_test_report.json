@@ -3,6 +3,12 @@
   "scene": "CollectionSite_1",
   "model_iteration": "v4",
   "overall_accepted": false,
+  "reconstruction_method_pass": false,
+  "method_review": {
+    "status": "rejected_by_user",
+    "reason": "Static scan background and PLY-baked texture violate the updated skill requirements regardless of image scores.",
+    "required_approach": "Reconstruct individual OmniGibson objects, reuse the most similar native materials, and implement physical geometry and joints."
+  },
   "runtime": {
     "image": "b1k-evaluator:isaac51-og393",
     "omnigibson": "3.9.3",

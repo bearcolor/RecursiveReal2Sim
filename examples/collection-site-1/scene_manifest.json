@@ -1,7 +1,9 @@
 {
   "schema_version": 1,
   "name": "CollectionSite_1",
-  "status": "first_partial_reconstruction_under_test",
+  "status": "historical_experiment_rejected_method",
+  "reconstruction_method_pass": false,
+  "method_rejection_reason": "Static scan geometry with PLY-baked texture is prohibited; rebuild individual objects and reuse similar native OmniGibson materials.",
   "source_contract": {
     "ply": "CollectionSite_1/3dgs/point_cloud.ply",
     "mesh": "CollectionSite_1/mesh/shucai1.obj",
@@ -17,7 +19,7 @@
   "objects": [
     {
       "id": "static_scan_background",
-      "decision": "temporary_static_scan_surface",
+      "decision": "rejected_static_scan_surface",
       "asset": "static_scan.usd",
       "evidence": "registered OBJ topology and local PLY radiance; no evaluation-camera images are used for texture construction",
       "includes": ["walls", "ceiling", "floor", "beds", "tables", "shelves", "cabinets", "small clutter"],

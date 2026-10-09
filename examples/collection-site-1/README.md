@@ -1,6 +1,6 @@
-# 采集场第一轮实测
+# 采集场第一轮实测：已否决的历史实验
 
-这是 **部分重建的测试样例**，不是已达到视觉验收标准的完整场景。
+**本例的重建方式已被否决：扫描网格加 PLY 颜色烘焙不符合 skill 要求，即使图像评分通过也不能验收。** 文件与下列命令仅保留为历史失败证据，不得作为后续重建的执行流程。后续须逐物体复用或建模，优先选择最相似的 OmniGibson 原生材质，并实现对应物理结构；扫描只作测量与对照。
 
 [首轮结果](RESULTS.md)：OmniGibson 加载、两扇门的力矩开合及限位测试完成；随机 10 视角视觉验收为 **0/10**。完整数值见 [first_test_report.json](first_test_report.json)。
 
@@ -10,7 +10,7 @@
 
 尺寸筛选找到 `washer/xusefg`、`mrgspe`、`ynwamu`、`ziomqg`、`omeuop` 五个候选。查看其漫反射预览后，门圈、机身颜色、面板等存在差别，因此没有直接复用。自建模型参照 `washer/mrgspe` 的 `/mrgspe/joints/j_link_0`：两个刚性 link、Z 轴、两端 wxyz=[0,0,1,0] 的关节坐标系、约 0–90° 限位；枢轴按新尺寸重算。柜体/滚筒碰撞采用分片，保留空腔。有界外力矩开关门测试与 `Open` / `Inside` 谓词、机器人操作分别记录，不混为一个“交互已通过”。
 
-## 复现
+## 历史实验复现记录（非当前重建流程）
 
 需要已有 CUDA/gsplat Python、Blender、usd-core 和可运行的 OmniGibson。Python 预处理还用到 trimesh、xatlas、SciPy、Pillow、plyfile、matplotlib。使用仓库根目录作为工作目录，设置本机路径：
 

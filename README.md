@@ -4,6 +4,7 @@
 
 - 索引本地 BEHAVIOR 资产，按类别、尺寸筛选；原尺寸不合适时不会强行拉伸复用。
 - 找不到合适资产时，用 Blender 建模，检索相似物体作为关节设计参照。
+- 材质优先复用 OmniGibson 库中最相似的原生材质，包括其自带贴图；禁止把 PLY 颜色或参考画面烘焙、投射为场景贴图，也禁止整体扫描背景替代逐物体重建。
 - 按需使用本地 `omnigibson.key` 解码选中资产，检查关节类型、轴、局部坐标、限位和父子 link。
 - 每轮随机 10 视角；原始 PLY 与重建共用相机，逐张比较 PSNR、SSIM、LPIPS、局部差异，输出差分图。
 - 最终在 OmniGibson 重新渲染，用新随机批次复验，并检查导航和真实关节交互。
@@ -24,7 +25,7 @@
 
 入口：[SKILL.md](skills/reconstruct-ply-scene/SKILL.md)。详细用法：[资产索引](skills/reconstruct-ply-scene/references/assets.md)、[关节设计](skills/reconstruct-ply-scene/references/articulation.md)、[随机视角与评分](skills/reconstruct-ply-scene/references/evaluation.md)。
 
-[采集场实测样例](examples/collection-site-1/README.md)包含测量清单、PLY 颜色烘焙、Blender 建模、显式 USD 关节和 OmniGibson 场景入口。它是静态扫描背景加两个独立可动门的部分重建；其余家具尚未拆分，不能当作完整 BEHAVIOR 场景或视觉已达标的结果。
+[采集场首轮失败记录](examples/collection-site-1/README.md)保留历史实验的测量、脚本和评分。该实验使用扫描背景与 PLY 颜色烘焙，**重建方式已被否决，不符合本 skill 要求**，不能沿用为新场景的重建流程；两个门的物理测试也不能使整场景合格。
 
 ## 工具与运行环境
 
