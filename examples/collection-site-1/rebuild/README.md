@@ -40,3 +40,13 @@ bash examples/collection-site-1/rebuild/run_scene.sh outputs/collection-site-1/r
 候选渲染完成后，使用 skill 的 `make_review_pairs.py` 和 `compare_views.py` 与同批 PLY 参考图一起审查。所有场景审查都提供左 PLY / 右 OmniGibson 的同相机配对图；单侧底层渲染和测量图不能替代配对审查。SAM 3 的独立实测记录见 [sam3_trial.json](../sam3_trial.json)。
 
 本地原型已打开并完成 10 视角渲染，地面接触检查通过；视觉、完整导航和交互均未验收。家具仍为近似占位，部分布局穿透、缺失小件及材质差异待修补。玻璃门先前的力矩测试失败；`COLLECTION_SITE_TEST_JOINTS=1` 可显式重测，失败会抛出错误。默认不执行这项测试不代表关节通过。提交脚本仅保存可继续迭代的检查点。
+
+## 原生材质调色试验
+
+`build_scene.py` 加载后会保存 `material_catalog.json`，列出真实材质槽及绑定几何。若清单含 `"material_overrides": "material_overrides.json"`，会调用 skill 的 `tune_materials.py` 应用配置，并保存参数前后值与未选中物体隔离检查到 `material_changes.json`。
+
+保留原型目录，复制 `architecture.usd` 和 `scene_manifest.json` 到同级的新试验目录，复制这里的 [material_overrides.json](material_overrides.json)，再在复制的清单中加入上述配置路径。沿用相同 `run_scene.sh` 命令和相机批次渲染，随后生成配对审查图。恢复时从未调色清单重新加载；不修改数据集文件。
+
+该配置仅试调 `bed_southwest` 的原生 `wyxtqf` 材质（视角 009），对照 `bed_north_white` 的同模型实例（视角 004）检查隔离。床架和床品共用一个槽，因此不能分别调色。详细参数与状态效果限制见 [材质工具说明](../../../skills/reconstruct-ply-scene/references/materials.md)。该试验验证工具，不表示场景已通过颜色、几何或交互验收。
+
+[实测记录](../material_tuning_trial.json)：已用相同 10 相机完成 VRay 调色渲染、RGB 与阶段 2 / `coarse` SAM 3 评估。其他 64 个物体的受检材质参数、全场物体位姿/包围盒/关节数量保持不变，地面接触通过。视角 009 的 PSNR 为 10.36 → 11.47，SSIM 为 0.5064 → 0.5244；床头仍偏暗，RGB 和分割均 0/10，场景未验收。OmniPBR 粗糙度另由 USD 测试和原生 API 核对覆盖。

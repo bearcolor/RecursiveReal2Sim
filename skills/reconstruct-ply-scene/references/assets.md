@@ -1,5 +1,7 @@
 # 本地资产索引
 
+已有模型的颜色不符时，先按本文选择相似原生材质，再使用 [材质调色工具](materials.md) 检查真实材质槽并保存实例参数；不要因颜色差异就立即重建几何。
+
 设 `SKILL_DIR` 为当前 skill 的目录。`asset_index.py` 只依赖 Python 标准库，默认数据库位于 `~/.cache/reconstruct-ply-scene/assets.sqlite`（遵守 `XDG_CACHE_HOME`）。多个数据集可用 `--index` 分别管理，参数放在子命令之前。
 
 ```bash

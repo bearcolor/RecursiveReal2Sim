@@ -4,10 +4,13 @@ import json
 import math
 import os
 from pathlib import Path
+import sys
 
 import torch
 import omnigibson as og
 from omnigibson.macros import gm
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "skills/reconstruct-ply-scene/scripts"))
 
 
 def build_scene():
@@ -28,6 +31,7 @@ def build_scene():
                         "position": item["bbox_center"]})
     print("Loading independently modeled architecture with native OmniGibson materials", flush=True)
     env = og.Environment(configs={"scene": {"type": "Scene", "use_floor_plane": False, "use_skybox": True}, "objects": objects})
+    from tune_materials import apply_omnigibson, inspect_materials  # pxr becomes available after Isaac Sim starts.
     env.scene.object_registry("name", "architecture").root_link.set_collision_approximation("none")
     for item in manifest["objects"]:
         obj = env.scene.object_registry("name", item["id"])
@@ -36,6 +40,13 @@ def build_scene():
                                                  orientation=torch.tensor([0, 0, math.sin(angle / 2), math.cos(angle / 2)]))
         if "joint_position_rad" in item:
             obj.set_joint_positions(torch.tensor([item["joint_position_rad"]]))
+    material_objects = {obj.name: obj.prim_path for obj in env.scene.objects}
+    material_catalog = inspect_materials(og.sim.stage, material_objects)
+    (model / "material_catalog.json").write_text(json.dumps(material_catalog, indent=2) + "\n")
+    if "material_overrides" in manifest:
+        config = json.loads((model / manifest["material_overrides"]).read_text())
+        report = apply_omnigibson(env, config)
+        (model / "material_changes.json").write_text(json.dumps(report, indent=2) + "\n")
     with og.sim.render_on_step(False):
         for _ in range(45):
             og.sim.step()

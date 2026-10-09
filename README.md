@@ -16,6 +16,7 @@
 - 索引本地 BEHAVIOR 资产：`reuse` 严格筛选尺寸，`prototype` 返回近似占位候选及真实尺寸误差，`design-reference` 提供建模参照；不强行拉伸模型。
 - 初版打开后，只有对照确认现有资产无法满足要求时才用 Blender 建模，检索相似物体作为关节设计参照。
 - 材质优先复用 OmniGibson 库中最相似的原生材质，包括其自带贴图；禁止把 PLY 颜色或参考画面烘焙、投射为场景贴图，也禁止整体扫描背景替代逐物体重建。
+- [材质调色](skills/reconstruct-ply-scene/references/materials.md)：检查真实材质槽，按物体实例调整颜色乘数和亮度，OmniPBR 另支持粗糙度；保存可重放配置，保留原生纹理与物理结构。共用槽的部件一起变化，不自动按分割拆面。
 - 按需使用本地 `omnigibson.key` 解码选中资产，检查关节类型、轴、局部坐标、限位和父子 link。
 - 使用本地 SAM 3 权重分割 PLY 视角，结合深度生成可见尺寸、朝向轴及跨视角关联候选，辅助物体清点和资产检索；人工核实遮挡和完整尺寸后再使用。
 - 每轮用 SAM 3 分别分割 PLY 和 OmniGibson 的同相机画面，逐物体比较数量、IoU、边界、位置和面积，输出修补清单；扩展并核实所有可见类别的覆盖，未通过持续修改和复测。
@@ -51,6 +52,7 @@
 | `asset_index.py` | 建索引、查类别、严格尺寸匹配、初版占位和设计参照 | Python 标准库 |
 | `decode_asset.py` | 本地解码选中的 USD 和关节报告 | `uv run` / cryptography + usd-core |
 | `inspect_articulation.py` | 检查已有或新建 USD 关节 | `uv run` / usd-core |
+| `tune_materials.py` | 检查原生材质槽、实例调色及 OmniPBR 粗糙度；CLI 覆盖文件和运行时 API | `uv run` / usd-core；真实渲染在 OmniGibson 内 |
 | `sample_views.py` | 按 free-space 地图随机采样相机 | `uv run` / NumPy + SciPy + Pillow |
 | `render_ply_views.py` | 3DGS 配对参考图、alpha、深度 | 已配置 CUDA 的 torch + gsplat + plyfile |
 | `render_blender_views.py` | Blender 建模预览 | Blender 的 Python |
@@ -69,13 +71,13 @@
 
 ## 测试
 
-在已有 NumPy、SciPy、Pillow、scikit-image、torch、torchvision、LPIPS 的环境中：
+在已有 NumPy、SciPy、Pillow、scikit-image、torch、torchvision、LPIPS、usd-core 的环境中：
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-测试使用合成夹具，检查尺寸与方向匹配、禁止强行缩放、临时占位与严格复用/设计参照分离、随机相机复现、相机坐标系、审查图两侧像素与来源、相同图像通过、单视角局部缺陷被拒绝，以及相机不一致被拒绝。还检查深度反投影、可见尺寸标记、跨视角关联冲突，以及权重分片还原和损坏拒绝。不需要原始数据集、SAM 3 权重或 key。
+测试使用合成夹具，检查尺寸与方向匹配、禁止强行缩放、临时占位与严格复用/设计参照分离、随机相机复现、相机坐标系、审查图两侧像素与来源、相同图像通过、单视角局部缺陷被拒绝，以及相机不一致被拒绝。还检查深度反投影、可见尺寸标记、跨视角关联冲突，以及权重分片还原和损坏拒绝。材质测试使用真实 USD 引用组合，验证同模型实例隔离、原生纹理/UV/关节保持、共享槽与非法参数拒绝、覆盖文件重载。不需要原始数据集、SAM 3 权重或 key。
 
 已在本地验证 8,635 个资产的索引、单个授权资产的解码与关节检查，以及 3DGS、Blender、OmniGibson 三个后端各 10 帧的渲染。OmniGibson 渲染验证使用简单物理场景及实际内参检查，不代表采集场已完成重建。
 
