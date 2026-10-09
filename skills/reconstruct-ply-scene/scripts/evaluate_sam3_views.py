@@ -101,7 +101,7 @@ def coverage_audit(report, audit):
     return {"passed": not issues, "issues": issues}
 
 
-def annotated_pair(reference, candidate, categories, masks, output):
+def annotated_pair(reference, candidate, categories, masks, output, backend="OmniGibson"):
     panels = []
     for side, path in enumerate((reference, candidate)):
         with Image.open(path) as image:
@@ -126,7 +126,7 @@ def annotated_pair(reference, candidate, categories, masks, output):
     width, height = panels[0].size
     pair = Image.new("RGB", (width * 2, height + 28), "white")
     draw = ImageDraw.Draw(pair)
-    for i, (panel, source) in enumerate(zip(panels, ("PLY", "OmniGibson"))):
+    for i, (panel, source) in enumerate(zip(panels, ("PLY", backend))):
         pair.paste(panel, (i * width, 28))
         draw.text((i * width + 8, 7), f"{reference.stem} | {source} + independent SAM3 masks", fill="black")
     pair.save(output)
@@ -180,6 +180,7 @@ def evaluate(args):
     from sam3.model_builder import build_sam3_image_model
 
     cameras = json.loads(args.cameras.read_text())
+    backend = json.loads((args.candidate / "render_info.json").read_text())["backend"]
     profile = json.loads(args.profile.read_text())
     prompts, scope = select_prompts(json.loads(args.prompts.read_text()), args.stage, args.granularity)
     if len(cameras["views"]) != profile["required_views"]:
@@ -215,14 +216,14 @@ def evaluate(args):
             result["reference_instances"], result["candidate_instances"] = records_a[category], records_b[category]
             if result["status"] == "compared":
                 result["review"] = f"category_review/{name}_{category}_pair.png"
-                annotated_pair(reference, candidate, {category: result}, (a, b), args.output / result["review"])
+                annotated_pair(reference, candidate, {category: result}, (a, b), args.output / result["review"], backend)
             categories[category] = result
             repairs.extend(repair_items(name, category, result))
         active = [result for result in categories.values() if result["status"] == "compared"]
         has_reference = any(result["reference_count"] for result in active)
         passed = has_reference and all(result["passed"] for result in active) and coverage >= profile["min_reference_coverage"]
         review = f"annotated_review/{name}_masks_pair.png"
-        annotated_pair(reference, candidate, categories, (a, b), args.output / review)
+        annotated_pair(reference, candidate, categories, (a, b), args.output / review, backend)
         views.append({"id": name, "mask_metric_pass": bool(passed), "reference_coverage": coverage,
                       "has_reference_detections": has_reference, "categories": categories, "review": review,
                       "mean_penalized_iou": float(np.mean([r["penalized_iou"] for r in active])) if active else None})

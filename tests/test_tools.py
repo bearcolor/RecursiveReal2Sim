@@ -129,6 +129,12 @@ class ReviewPairTests(unittest.TestCase):
             self.assertEqual(report["layout"], ["PLY", "OmniGibson"])
             self.assertEqual(report["views"], [{"id": "view_000", "image": "view_000_pair.png"}])
             self.assertEqual((args.output / "cameras.json").read_bytes(), args.cameras.read_bytes())
+            (candidate / "render_info.json").write_text(json.dumps({"backend": "Isaac Sim"}))
+            args.output = root / "isaac_review"
+            make_pairs(args)
+            self.assertEqual(json.loads((args.output / "review_manifest.json").read_text())["layout"], ["PLY", "Isaac Sim"])
+            panel = np.asarray(Image.open(args.output / "view_000_pair.png"))
+            np.testing.assert_array_equal(panel[28:, 96:], pixels[1])
             args.output = root / "wrong_camera"
             (candidate / "cameras.json").write_text(json.dumps({**cameras, "views": [{"id": "view_000", "position": [9, 2, 3]}]}))
             with self.assertRaisesRegex(ValueError, "Camera manifest differs"):

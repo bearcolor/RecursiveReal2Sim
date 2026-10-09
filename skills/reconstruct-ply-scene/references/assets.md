@@ -40,7 +40,7 @@ python "$SKILL_DIR/scripts/asset_index.py" search \
 
 ## 按需解码
 
-OmniGibson 内直接加载 `DatasetObject(category=..., model=...)` 会使用原数据，不要求我们批量导出。需要在 Blender 参考几何或检查 USD 时：
+`DatasetObject(category=..., model=...)` 适合检索候选的隔离预览。正式加入重建场景前，所选资产须按需解码并通过 [SimReady 入场协议](simready.md)，不要求批量导出整个库：
 
 ```bash
 uv run "$SKILL_DIR/scripts/decode_asset.py" \
@@ -63,7 +63,7 @@ uv run "$SKILL_DIR/scripts/decode_asset.py" \
 
 ## 放置资产
 
-优先保留原资产类别与材质，将选择记录为 category/model/scale。物体原点常不在包围盒中心；在本机 OmniGibson API 支持的情况下使用 `set_bbox_center_position_orientation`，不要把测得的包围盒中心直接传给基座位姿接口。
+优先保留原资产类别与材质，将选择记录为 category/model/scale。加载 `admit_scene.preflight` 返回的已检查 USD，不能检查转换副本后再用 `DatasetObject` 偷换回原件。物体原点常不在包围盒中心；使用检查报告的 `bbox_center_local` 按目标旋转计算原点偏移，或在确实支持的资产 API 中调用包围盒中心定位接口，不能把测得的包围盒中心直接传给基座位姿接口。
 
 OmniGibson 的配置和旋转四元数通常是 xyzw，USD 的关节局部旋转通常是 wxyz。以当前安装源码为准。加载后重新测量世界包围盒，确认落地高度、朝向、碰撞和通道宽度。视觉尺寸检索不能替代这些检查。
 

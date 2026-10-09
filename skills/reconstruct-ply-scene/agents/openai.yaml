@@ -1,4 +1,4 @@
 interface:
   display_name: "PLY 场景重建"
-  short_description: "先复用模型打开 OmniGibson 初版，再对照决定重建并持续修补"
-  default_prompt: "使用 $reconstruct-ply-scene，先复用已有模型打开初版，再对照决定是否 Blender 重建，补小件并持续修补；所有审查视角都成对展示同一相机下的 PLY 与 OmniGibson 画面。"
+  short_description: "复用或编辑原生资产，检查 SimReady，按随机配对视角持续重建"
+  default_prompt: "使用 $reconstruct-ply-scene，先复用已有模型打开初版，再对照决定是否 Blender 建模或编辑；所有物体通过 SimReady 后入场，无法补齐的资产列采购清单。审查使用同相机 PLY / 重建配对画面，每轮新随机 10 视角。"

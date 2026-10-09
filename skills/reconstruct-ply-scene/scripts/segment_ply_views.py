@@ -94,7 +94,7 @@ def associate(observations, clouds, distance=.12, overlap=.2):
     return list(groups.values()), rejected
 
 
-def annotated_pair(reference, candidate, detections, output):
+def annotated_pair(reference, candidate, detections, output, backend="OmniGibson"):
     """Diagnostic annotations are additional paired images; untouched review pairs remain available."""
     left = np.asarray(Image.open(reference)).copy()
     width, height = left.shape[1], left.shape[0]
@@ -115,7 +115,7 @@ def annotated_pair(reference, candidate, detections, output):
     draw = ImageDraw.Draw(panel)
     name = reference.stem
     draw.text((8, 7), f"{name} | PLY + SAM3 annotations (diagnostic only)", fill="black")
-    draw.text((width + 8, 7), f"{name} | OmniGibson", fill="black")
+    draw.text((width + 8, 7), f"{name} | {backend}", fill="black")
     panel.save(output)
 
 
@@ -193,7 +193,8 @@ def segment(args):
         name = view["id"]
         detections = [(item, np.asarray(Image.open(args.output / item["mask"])) > 0) for item in observations if item["view_id"] == name]
         annotated_pair(args.reference / f"{name}.png", args.candidate / f"{name}.png", detections,
-                       args.output / "annotated_review" / f"{name}_segmented_pair.png")
+                       args.output / "annotated_review" / f"{name}_segmented_pair.png",
+                       json.loads((args.candidate / "render_info.json").read_text())["backend"])
     report = {"checkpoint_sha256": checkpoint_hash, "sam3_version": importlib.metadata.version("sam3"),
               "camera_sha256": hashlib.sha256(args.cameras.read_bytes()).hexdigest(), "prompts": prompts, "scope": scope,
               "prompt_catalog_sha256": hashlib.sha256(args.prompts.read_bytes()).hexdigest(),

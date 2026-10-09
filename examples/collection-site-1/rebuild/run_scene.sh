@@ -9,6 +9,28 @@ cache_dir=${ISAAC_CACHE_DIR:-"$HOME/.cache/ply-scene-reconstructor/isaac"}
 mkdir -p "$cache_dir"
 model_relative=$(realpath --relative-to="$repo_root" "$model_dir")
 image=${OG_DOCKER_IMAGE:-b1k-evaluator:isaac51-og393}
+mdl_paths=$(python3 - "$model_dir" <<'PY'
+import json
+from pathlib import Path
+import sys
+model = Path(sys.argv[1])
+manifest = json.loads((model/'scene_manifest.json').read_text())
+paths = set()
+for entry in manifest['simready'].values():
+    spec = json.loads((model/entry['spec']).read_text())
+    paths.update(spec.get('mdl_search_paths', []))
+print('\n'.join(sorted(paths)))
+PY
+)
+mdl_args=()
+mdl_search=()
+while IFS= read -r path; do
+    if [[ -n "$path" ]]; then
+        mdl_args+=(-v "$path:$path:ro")
+        mdl_search+=("$path")
+    fi
+done <<< "$mdl_paths"
+mdl_user_path=$(IFS=:; echo "${mdl_search[*]}")
 display_args=()
 if [[ $# == 1 ]]; then
     headless=0
@@ -33,6 +55,8 @@ exec docker run --rm --gpus all --ipc host --memory 20g --memory-swap 22g \
     -e "OMNIGIBSON_HEADLESS=$headless" -e OMNIGIBSON_DATA_PATH=/data -e NVIDIA_DRIVER_CAPABILITIES=all \
     -e PYTHONUNBUFFERED=1 -e "COLLECTION_SITE_REBUILD_DIR=/work/$model_relative" \
     -e "COLLECTION_SITE_TEST_JOINTS=${COLLECTION_SITE_TEST_JOINTS:-0}" \
-    -v "$dataset_root:/data:ro" -v "$dataset_root:$dataset_root:ro" -v "$repo_root:/work" \
+    -e "COLLECTION_SITE_EXPORT=${COLLECTION_SITE_EXPORT:-0}" \
+    -e "MDL_USER_PATH=$mdl_user_path" "${mdl_args[@]}" \
+    -v "$dataset_root:/data:ro" -v "$dataset_root:$dataset_root:ro" -v "$repo_root:/work" -v "$repo_root:$repo_root:ro" \
     -v "$cache_dir:/root/.cache" "${display_args[@]}" \
     --entrypoint /isaac-sim/python.sh "$image" "${entry[@]}"

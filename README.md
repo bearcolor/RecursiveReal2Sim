@@ -15,6 +15,7 @@
 
 - 索引本地 BEHAVIOR 资产：`reuse` 严格筛选尺寸，`prototype` 返回近似占位候选及真实尺寸误差，`design-reference` 提供建模参照；不强行拉伸模型。
 - 初版打开后，只有对照确认现有资产无法满足要求时才用 Blender 建模，检索相似物体作为关节设计参照。
+- 简单缺失物体先在 Blender 绘制；复杂对象优先编辑最接近的原生模型。所有资产经 SimReady 检查/转换后才能入场；仍无法解决的对象生成可填写 OBJ / Sketchfab 映射的[采购清单](skills/reconstruct-ply-scene/references/simready.md)。
 - 材质优先复用 OmniGibson 库中最相似的原生材质，包括其自带贴图；禁止把 PLY 颜色或参考画面烘焙、投射为场景贴图，也禁止整体扫描背景替代逐物体重建。
 - [材质调色](skills/reconstruct-ply-scene/references/materials.md)：检查真实材质槽，按物体实例调整颜色乘数和亮度，OmniPBR 另支持粗糙度；保存可重放配置，保留原生纹理与物理结构。共用槽的部件一起变化，不自动按分割拆面。
 - 按需使用本地 `omnigibson.key` 解码选中资产，检查关节类型、轴、局部坐标、限位和父子 link。
@@ -52,12 +53,15 @@
 | `asset_index.py` | 建索引、查类别、严格尺寸匹配、初版占位和设计参照 | Python 标准库 |
 | `decode_asset.py` | 本地解码选中的 USD 和关节报告 | `uv run` / cryptography + usd-core |
 | `inspect_articulation.py` | 检查已有或新建 USD 关节 | `uv run` / usd-core |
+| `simready.py` / `admit_scene.py` | 物理检查、转换、估计记录及逐资产入场门槛 | NumPy + usd-core |
+| `procurement.py` / `import_obj_blender.py` | 缺失资产清单、ID → 文件/链接映射、米制 OBJ 导入 | Python 标准库 / Blender |
 | `tune_materials.py` | 检查原生材质槽、实例调色及 OmniPBR 粗糙度；CLI 覆盖文件和运行时 API | `uv run` / usd-core；真实渲染在 OmniGibson 内 |
 | `sample_views.py` | 按 free-space 地图随机采样相机 | `uv run` / NumPy + SciPy + Pillow |
 | `render_ply_views.py` | 3DGS 配对参考图、alpha、深度 | 已配置 CUDA 的 torch + gsplat + plyfile |
 | `render_blender_views.py` | Blender 建模预览 | Blender 的 Python |
-| `render_og_views.py` | OmniGibson 最终配对渲染 | 当前项目 OmniGibson 环境 |
-| `make_review_pairs.py` | 核对相机与来源，生成左 PLY / 右 OmniGibson 的审查图 | `uv run` / Pillow |
+| `render_og_views.py` | OmniGibson 配对渲染 | 当前项目 OmniGibson 环境 |
+| `export_isaac_scene.py` / `render_isaac_views.py` | 导出真实位姿及依赖，在独立 Isaac Sim 中验证和渲染 | 构建时 OG，交付运行时 Isaac Sim |
+| `make_review_pairs.py` | 核对相机与来源，生成左 PLY / 右重建的审查图，标注后端和 seed | `uv run` / Pillow |
 | `segment_ply_views.py` | SAM 3 分割、深度测量、跨视角关联候选和配对标注图 | 独立 Python 3.12 / CUDA / SAM 3，见分割说明 |
 | `evaluate_sam3_views.py` | 两侧独立分割、一对一匹配、实例评分、修补清单和覆盖核对 | 同一 SAM 3 环境，见[评估用法](skills/reconstruct-ply-scene/references/segmentation_evaluation.md) |
 | `checkpoint_parts.py` | 无损拆分 / 校验还原 Git LFS checkpoint 分片 | Python 标准库 |
@@ -78,6 +82,10 @@ python -m unittest discover -s tests -v
 ```
 
 测试使用合成夹具，检查尺寸与方向匹配、禁止强行缩放、临时占位与严格复用/设计参照分离、随机相机复现、相机坐标系、审查图两侧像素与来源、相同图像通过、单视角局部缺陷被拒绝，以及相机不一致被拒绝。还检查深度反投影、可见尺寸标记、跨视角关联冲突，以及权重分片还原和损坏拒绝。材质测试使用真实 USD 引用组合，验证同模型实例隔离、原生纹理/UV/关节保持、共享槽与非法参数拒绝、覆盖文件重载。不需要原始数据集、SAM 3 权重或 key。
+
+SimReady 测试验证缺失物理参数的转换、原有关节保留、缺关节拒绝、空腔保护、材质绑定、资源或合同变更使旧报告失效，以及用户提供来源后仍须检查。这是项目入场协议，不是 NVIDIA 官方认证；落地/关节运动与最终视觉验收须另行验证。
+
+[SimReady 实测记录](examples/collection-site-1/simready_trial.json)：独立上下铺、衣架和原生双门衣柜完成转换及真实加载，地面接触通过；衣柜移到无阻挡位置后，两门物理开合通过。当前整场景迁移中 60/64 个资产通过结构检查，4 个柜体候选未满足关节合同，场景入口拒绝入场；尚未因这些可继续修复的缺口向用户索要资产。
 
 已在本地验证 8,635 个资产的索引、单个授权资产的解码与关节检查，以及 3DGS、Blender、OmniGibson 三个后端各 10 帧的渲染。OmniGibson 渲染验证使用简单物理场景及实际内参检查，不代表采集场已完成重建。
 

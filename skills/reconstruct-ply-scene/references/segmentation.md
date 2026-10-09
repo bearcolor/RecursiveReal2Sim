@@ -23,7 +23,7 @@ git lfs pull --include='models/sam3/sam3.pt.part-*'
 
 ## 分割一批参考视角
 
-`reference/` 必须包含 `render_ply_views.py` 生成的 RGB、alpha、相机 Z 深度与元数据；`candidate/` 必须有同相机的 OmniGibson RGB 和渲染元数据。两目录中的 `cameras.json` 必须与输入逐字节相同。工具核对相机、来源和分辨率后，先生成未标注的审查配对图。
+`reference/` 必须包含 `render_ply_views.py` 生成的 RGB、alpha、相机 Z 深度与元数据；`candidate/` 必须有同相机的 OmniGibson / Isaac Sim RGB 和真实后端元数据。两目录中的 `cameras.json` 必须与输入逐字节相同。工具核对相机、来源和分辨率后，先生成未标注的审查配对图。
 
 ```bash
 .venv-sam3/bin/python skills/reconstruct-ply-scene/scripts/segment_ply_views.py \

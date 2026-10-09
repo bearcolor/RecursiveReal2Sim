@@ -63,7 +63,7 @@ blender --background /work/scene.blend --python "$SKILL_DIR/scripts/render_blend
   --cameras /work/evaluation/batch_6101/cameras.json --output /work/evaluation/batch_6101/blender
 ```
 
-供用户审查的初版、迭代及最终场景均使用 OmniGibson 渲染；Blender 仅用于内部建模调试，不能替代审查图中的 OmniGibson 一侧。在当前项目可工作的 OmniGibson 环境/容器内执行：
+供用户审查的场景使用 OmniGibson 或约定的独立 Isaac Sim 运行时渲染，标签写实际后端；Blender 仅用于内部建模调试。独立导出和验证见 [isaac_runtime.md](isaac_runtime.md)。在当前项目可工作的 OmniGibson 环境/容器内执行：
 
 ```bash
 OMNIGIBSON_HEADLESS=1 python "$SKILL_DIR/scripts/render_og_views.py" \
@@ -86,7 +86,7 @@ uv run "$SKILL_DIR/scripts/make_review_pairs.py" \
   --output /work/evaluation/batch_6101/review
 ```
 
-脚本仅依赖 Pillow，核对两侧 `cameras.json` 与输入逐字节一致、RGB 分辨率一致，并要求候选 `render_info.json` 的 `backend` 为 `OmniGibson`、参考记录的 `source` 为原始 `.ply`。原始 3DGS 后端已提供这些文件；自建普通 PLY 参考渲染器也须写入同样的来源记录。来源记录用于追溯，不能代替实际渲染及相机校准。
+脚本仅依赖 Pillow，核对两侧 `cameras.json` 与输入逐字节一致、RGB 分辨率一致，并要求候选 `render_info.json` 的 `backend` 为 `OmniGibson` 或 `Isaac Sim`、参考记录的 `source` 为原始 `.ply`。原始 3DGS 后端已提供这些文件；自建普通 PLY 参考渲染器也须写入同样的来源记录。来源记录用于追溯，不能代替实际渲染及相机校准。
 
 输出 `view_000_pair.png` 等无损双栏图：左 PLY、右 OmniGibson，标题注明同一视角 ID，不改变两侧像素。`review_manifest.json` 保存两侧来源、渲染记录、相机 hash 与完整配对列表，输出目录同时保留原始 `cameras.json`。脚本不评分；生成对比图不表示验收通过。
 
