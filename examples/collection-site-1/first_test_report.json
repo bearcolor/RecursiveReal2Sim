@@ -1,0 +1,548 @@
+{
+  "date_local": "2026-10-08",
+  "scene": "CollectionSite_1",
+  "model_iteration": "v4",
+  "overall_accepted": false,
+  "runtime": {
+    "image": "b1k-evaluator:isaac51-og393",
+    "omnigibson": "3.9.3",
+    "isaac_sim": "5.1",
+    "headless": true,
+    "render_exit_code": 0,
+    "comparison_exit_code": 1
+  },
+  "source_sha256": "379f6a9e8b7faef9857b108b36e383bd7fe574d18ad14d0b34f04217fc453134",
+  "visual": {
+    "seed": 6101,
+    "image_size": [
+      960,
+      640
+    ],
+    "camera_sha256": "5edf68a7506d4f62facf871e601cf7d03a06c05dbd165523c94256c2e5808876",
+    "profile_sha256": "e9be9faf293f81dcb4e86a01c2d8e86623fee1c0077a8e7cf7ca1c6074bc6a50",
+    "profile": {
+      "required_views": 10,
+      "min_reference_coverage": 0.95,
+      "min_psnr_db": 35.0,
+      "min_ssim": 0.98,
+      "max_lpips": 0.03,
+      "max_rgb_error_p95": 0.05,
+      "tile_grid": 4,
+      "min_tile_psnr_db": 28.0,
+      "min_tile_ssim": 0.93
+    },
+    "metric_pass": false,
+    "passed_views": 0,
+    "total_views": 10,
+    "summary": {
+      "psnr_db": {
+        "mean": 14.842733036283287,
+        "min": 11.150222465202999,
+        "max": 17.69037541321649
+      },
+      "ssim": {
+        "mean": 0.5656202107667923,
+        "min": 0.473050594329834,
+        "max": 0.6727623343467712
+      },
+      "lpips": {
+        "mean": 0.42997661232948303,
+        "min": 0.3463529944419861,
+        "max": 0.5927950143814087
+      },
+      "reference_coverage": {
+        "mean": 0.99850146484375,
+        "min": 0.9956184895833333,
+        "max": 1.0
+      }
+    },
+    "views": [
+      {
+        "id": "view_000",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 0.9991145833333334,
+          "psnr_db": 14.252860348951641,
+          "ssim": 0.5161672830581665,
+          "lpips": 0.42911818623542786,
+          "rgb_error_p95": 0.458823561668396,
+          "min_tile_psnr_db": 10.512971253138568,
+          "min_tile_ssim": 0.1985888034105301
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      },
+      {
+        "id": "view_001",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 0.9979313151041667,
+          "psnr_db": 13.138849306154821,
+          "ssim": 0.473050594329834,
+          "lpips": 0.49340900778770447,
+          "rgb_error_p95": 0.5137255191802979,
+          "min_tile_psnr_db": 9.547466917723295,
+          "min_tile_ssim": 0.1785503476858139
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      },
+      {
+        "id": "view_002",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 0.9961311848958333,
+          "psnr_db": 11.150222465202999,
+          "ssim": 0.47338739037513733,
+          "lpips": 0.5927950143814087,
+          "rgb_error_p95": 0.5647058486938477,
+          "min_tile_psnr_db": 7.618950765627619,
+          "min_tile_ssim": 0.24357348680496216
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      },
+      {
+        "id": "view_003",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 0.9998225911458334,
+          "psnr_db": 13.822294249610216,
+          "ssim": 0.5162436366081238,
+          "lpips": 0.4452696442604065,
+          "rgb_error_p95": 0.48235294222831726,
+          "min_tile_psnr_db": 9.262801141926985,
+          "min_tile_ssim": 0.22897975146770477
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      },
+      {
+        "id": "view_004",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 0.9999430338541667,
+          "psnr_db": 15.753421332875387,
+          "ssim": 0.564714252948761,
+          "lpips": 0.41195741295814514,
+          "rgb_error_p95": 0.38823527097702026,
+          "min_tile_psnr_db": 9.989285048177866,
+          "min_tile_ssim": 0.2258761078119278
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      },
+      {
+        "id": "view_005",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 1.0,
+          "psnr_db": 16.484106582131943,
+          "ssim": 0.655364990234375,
+          "lpips": 0.357755184173584,
+          "rgb_error_p95": 0.3137255012989044,
+          "min_tile_psnr_db": 12.738599263202781,
+          "min_tile_ssim": 0.30122753977775574
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      },
+      {
+        "id": "view_006",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 0.9956184895833333,
+          "psnr_db": 15.52575145967719,
+          "ssim": 0.6032353639602661,
+          "lpips": 0.38846197724342346,
+          "rgb_error_p95": 0.3843137323856354,
+          "min_tile_psnr_db": 11.987965221009333,
+          "min_tile_ssim": 0.231642484664917
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      },
+      {
+        "id": "view_007",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 0.9994710286458334,
+          "psnr_db": 14.030281910502767,
+          "ssim": 0.5311863422393799,
+          "lpips": 0.4389011859893799,
+          "rgb_error_p95": 0.4901960790157318,
+          "min_tile_psnr_db": 10.751442537711597,
+          "min_tile_ssim": 0.28218671679496765
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      },
+      {
+        "id": "view_008",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 0.99998046875,
+          "psnr_db": 17.69037541321649,
+          "ssim": 0.6500899195671082,
+          "lpips": 0.3463529944419861,
+          "rgb_error_p95": 0.27843135595321655,
+          "min_tile_psnr_db": 14.78840823018761,
+          "min_tile_ssim": 0.40049076080322266
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      },
+      {
+        "id": "view_009",
+        "passed": false,
+        "metrics": {
+          "reference_coverage": 0.997001953125,
+          "psnr_db": 16.579167294509393,
+          "ssim": 0.6727623343467712,
+          "lpips": 0.39574551582336426,
+          "rgb_error_p95": 0.3333333432674408,
+          "min_tile_psnr_db": 12.747206576300687,
+          "min_tile_ssim": 0.41830119490623474
+        },
+        "checks": {
+          "coverage": true,
+          "psnr": false,
+          "ssim": false,
+          "lpips": false,
+          "rgb_error": false,
+          "tile_psnr": false,
+          "tile_ssim": false
+        }
+      }
+    ],
+    "visual_review": "All ten paired views visibly differ. Missing glass transparency and geometry beyond the partition; distorted racks, beds, cabinet faces, ceiling and clutter; baked radiance differs from source rendering.",
+    "fresh_holdout": "Not an acceptance candidate; no held-out pass claimed."
+  },
+  "physics": {
+    "test": "bounded external torque on passive doors with physical steps; no position teleport",
+    "objects": [
+      {
+        "name": "washer_lower",
+        "joint": "/World/scene_0/articulated__washer_lower/joints/door_hinge",
+        "max_velocity_rad_s": 15.0,
+        "samples": [
+          {
+            "label": "closed",
+            "target_rad": 0.0,
+            "actual_rad": 3.575659853893438e-22,
+            "expected_rad": 0.0,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              -9.660465138949803e-08,
+              0.320000022649765,
+              -0.019999995827674866
+            ]
+          },
+          {
+            "label": "middle",
+            "target_rad": 0.65,
+            "actual_rad": 0.6495956778526306,
+            "expected_rad": 0.65,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              0.05091787874698639,
+              0.471216082572937,
+              -0.019999980926513672
+            ]
+          },
+          {
+            "label": "open",
+            "target_rad": 1.45,
+            "actual_rad": 1.4493870735168457,
+            "expected_rad": 1.45,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              0.21972203254699707,
+              0.5681599378585815,
+              -0.019999966025352478
+            ]
+          },
+          {
+            "label": "past_limit",
+            "target_rad": 1.8,
+            "actual_rad": 1.5707964897155762,
+            "expected_rad": 1.5707963705062866,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              0.24999985098838806,
+              0.5699998140335083,
+              -0.019999951124191284
+            ]
+          },
+          {
+            "label": "closed_again",
+            "target_rad": 0.0,
+            "actual_rad": 0.00011127387551823631,
+            "expected_rad": 0.0,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              1.3441820101434132e-08,
+              0.32002776861190796,
+              -0.019999995827674866
+            ]
+          }
+        ],
+        "torque_motion_pass": true
+      },
+      {
+        "name": "washer_upper",
+        "joint": "/World/scene_0/articulated__washer_upper/joints/door_hinge",
+        "max_velocity_rad_s": 15.0,
+        "samples": [
+          {
+            "label": "closed",
+            "target_rad": 0.0,
+            "actual_rad": 3.575659853893438e-22,
+            "expected_rad": 0.0,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              -9.660465138949803e-08,
+              0.320000022649765,
+              -0.019999980926513672
+            ]
+          },
+          {
+            "label": "middle",
+            "target_rad": 0.65,
+            "actual_rad": 0.6495956778526306,
+            "expected_rad": 0.65,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              0.05091787874698639,
+              0.471216082572937,
+              -0.019999980926513672
+            ]
+          },
+          {
+            "label": "open",
+            "target_rad": 1.45,
+            "actual_rad": 1.4493870735168457,
+            "expected_rad": 1.45,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              0.21972203254699707,
+              0.5681599378585815,
+              -0.019999980926513672
+            ]
+          },
+          {
+            "label": "past_limit",
+            "target_rad": 1.8,
+            "actual_rad": 1.5707964897155762,
+            "expected_rad": 1.5707963705062866,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              0.24999985098838806,
+              0.5699998140335083,
+              -0.019999980926513672
+            ]
+          },
+          {
+            "label": "closed_again",
+            "target_rad": 0.0,
+            "actual_rad": 0.00011127387551823631,
+            "expected_rad": 0.0,
+            "base_drift_m": 0.0,
+            "door_center_in_base": [
+              1.3441820101434132e-08,
+              0.32002776861190796,
+              -0.019999980926513672
+            ]
+          }
+        ],
+        "torque_motion_pass": true
+      }
+    ],
+    "physics_steps_per_target": 240,
+    "physics_steps_return_closed": 360,
+    "maximum_applied_torque_nm": 4,
+    "not_tested": [
+      "Inside/Open predicates",
+      "robot manipulation",
+      "object placement in cavity",
+      "collision-force limits"
+    ],
+    "torque_motion_pass": true
+  },
+  "navigation": {
+    "method": "point-cloud-derived conservative 2D free-space check; not a robot navigation test",
+    "views": [
+      {
+        "id": "view_000",
+        "clearance_m": 0.36055512754639896,
+        "component": 30,
+        "camera_position_clear": true
+      },
+      {
+        "id": "view_001",
+        "clearance_m": 0.3535533905932738,
+        "component": 10,
+        "camera_position_clear": true
+      },
+      {
+        "id": "view_002",
+        "clearance_m": 0.36055512754639896,
+        "component": 37,
+        "camera_position_clear": true
+      },
+      {
+        "id": "view_003",
+        "clearance_m": 0.304138126514911,
+        "component": 28,
+        "camera_position_clear": true
+      },
+      {
+        "id": "view_004",
+        "clearance_m": 0.316227766016838,
+        "component": 36,
+        "camera_position_clear": true
+      },
+      {
+        "id": "view_005",
+        "clearance_m": 0.32015621187164245,
+        "component": 40,
+        "camera_position_clear": true
+      },
+      {
+        "id": "view_006",
+        "clearance_m": 0.35000000000000003,
+        "component": 36,
+        "camera_position_clear": true
+      },
+      {
+        "id": "view_007",
+        "clearance_m": 0.32015621187164245,
+        "component": 9,
+        "camera_position_clear": true
+      },
+      {
+        "id": "view_008",
+        "clearance_m": 0.890224690738243,
+        "component": 37,
+        "camera_position_clear": true
+      },
+      {
+        "id": "view_009",
+        "clearance_m": 0.47434164902525694,
+        "component": 37,
+        "camera_position_clear": true
+      }
+    ],
+    "camera_positions_clear": true,
+    "all_positions_in_one_component": false,
+    "robot_navigation_pass": false,
+    "limitations": [
+      "scan holes fragment observed free space",
+      "robot embodiment and planner not configured",
+      "no physical traversal has been tested"
+    ]
+  },
+  "geometry": {
+    "vertices": 54546,
+    "triangles": 53711,
+    "texture_size": 4096,
+    "color_transfer_distance_m_p50_p95": [
+      0.056770728932291126,
+      0.14964392242219904
+    ],
+    "replacement_cutout": [
+      [
+        -0.44,
+        4.05,
+        -0.25
+      ],
+      [
+        0.4,
+        4.92,
+        1.59
+      ]
+    ],
+    "limitations": [
+      "coarse input geometry",
+      "nearest Gaussian color transfer can cross surfaces",
+      "scan colors include captured lighting",
+      "static furniture remains unsegmented"
+    ]
+  },
+  "scope": {
+    "static_scan_background": true,
+    "independent_articulated_objects": 2,
+    "whole_scene_objects_segmented": false,
+    "behavior_predicates_tested": false,
+    "robot_navigation_tested": false
+  },
+  "validation": {
+    "existing_tool_unit_tests_passed": 5,
+    "native_joint_report_strict_json": true,
+    "triangle_box_clipping_area_conservation": true,
+    "same_camera_bytes_used_for_both_renderers": true
+  }
+}

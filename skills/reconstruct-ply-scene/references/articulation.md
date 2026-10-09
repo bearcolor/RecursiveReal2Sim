@@ -18,6 +18,8 @@
    - 两侧 link 的变换和实际几何；轴是 **关节局部坐标系**的轴，不能只看 `axis=Z` 就判定它在世界中竖直。
    - USD 转动限位采用度，移动限位采用 stage 长度单位；OmniGibson 控制接口通常使用弧度/米。检查转换链，避免混用。
 
+检查报告把 USD 中无界的 `inf` / `-inf` 等数值记录为字符串，避免输出不符合标准 JSON 的 `Infinity`。
+
 ## Blender 与 USD / URDF
 
 - 物体拆成 base、各门、各抽屉等刚性 link；把手并入相应移动 link 或固定连接，不能留在柜体上。
@@ -26,6 +28,8 @@
 - 保留视觉网格、UV、材质；为各 link 单独生成碰撞几何、质量与惯量。容器和柜体必须保留内部空腔，避免整体凸包封死入口或把抽屉焊到柜身。
 - 使用当前 OmniGibson 的 URDF 转换流程或显式 USD Physics articulation。Blender 层级、普通 USD 导出、动画关键帧都不能自动代替运行时关节。检查 rigid body、碰撞、articulation root、固定基座与质量属性。
 - 要支持 `Open`、`Inside`、开关等状态时，对照原资产的能力、类别和 metadata links，以及相应状态类要求。能转动不等于已兼容全部 BEHAVIOR 谓词。
+- 导入前检查运行环境加载器接受的扩展名。采集场实测的 OmniGibson 3.9.3 `add_asset_to_stage` 接受 `.usd` / `.usda`，不接受 `.usdc`；二进制 USD 可以使用 `.usd` 后缀。不能仅凭 usd-core 能打开文件就认定模拟器能导入。
+- 普通 `USDObject` / 家具的关节在 OmniGibson 中通常是被动关节；即使 USD 含 DriveAPI，`joint.set_pos(..., drive=True)` 也可能因 `is_driven=False` 被拒绝。测试被动门可用有界力矩 `set_effort` 加物理推进，或真实机器人接触；不要修改内部标志来伪装成可控机器人，也不要改成瞬移来绕过动态验证。
 
 ## 动态验证
 

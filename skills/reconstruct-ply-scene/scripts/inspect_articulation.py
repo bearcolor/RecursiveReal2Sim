@@ -6,17 +6,20 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from pxr import Usd, UsdGeom, UsdPhysics
 
 
 def scalar_or_vector(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
     if value is None or isinstance(value, (str, bool, int, float)):
         return value
     if hasattr(value, "GetReal"):
-        return [float(value.GetReal()), *map(float, value.GetImaginary())]
-    return list(value)
+        value = [float(value.GetReal()), *map(float, value.GetImaginary())]
+    return [scalar_or_vector(item) for item in value]
 
 
 def joint_details(stage):

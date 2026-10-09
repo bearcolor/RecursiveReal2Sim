@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "name": "CollectionSite_1",
+  "status": "first_partial_reconstruction_under_test",
+  "source_contract": {
+    "ply": "CollectionSite_1/3dgs/point_cloud.ply",
+    "mesh": "CollectionSite_1/mesh/shucai1.obj",
+    "units": "meters",
+    "up_axis": "Z",
+    "transform": "identity: registered PLY, OBJ and original MJCF",
+    "navigation_floor_z": -0.19,
+    "floor_evidence": "original mjcf/scene.xml collision floor top; central aisle PLY median approximately -0.186 m",
+    "uncertainty": "scan floor drifts by approximately 0.15 m near the west wall; original OBJ is coarse and not watertight"
+  },
+  "bounds": [[-7.0, -5.0, -0.65], [10.8, 13.0, 3.8]],
+  "room_polygon_xy": [[-5.2, -4.4], [10.0, -3.6], [7.6, 12.3], [-6.2, 11.5]],
+  "objects": [
+    {
+      "id": "static_scan_background",
+      "decision": "temporary_static_scan_surface",
+      "asset": "static_scan.usd",
+      "evidence": "registered OBJ topology and local PLY radiance; no evaluation-camera images are used for texture construction",
+      "includes": ["walls", "ceiling", "floor", "beds", "tables", "shelves", "cabinets", "small clutter"],
+      "unresolved": ["most objects still need independent segmentation and matching", "cabinet doors and drawers are currently static", "scan holes and coarse geometry", "scan colors contain baked illumination"]
+    },
+    {
+      "id": "washer_lower",
+      "category": "washer",
+      "size_xyz_m": [0.64, 0.67, 0.86],
+      "position_xyz_m": [-0.02, 4.46, 0.23],
+      "yaw_deg": 5.0,
+      "local_front": "+Y",
+      "measurement_confidence": "medium",
+      "measurement_uncertainty_m": 0.06,
+      "evidence": "start_aisle camera at [0.5,7.5,1.3]; backprojected front plane around y=4.78, visible width approximately 0.6 m",
+      "decision": "blender_design",
+      "rejected_size_candidates": ["washer/xusefg", "washer/mrgspe", "washer/ynwamu", "washer/ziomqg", "washer/omeuop"],
+      "rejection_reason": "size-compatible candidates differ in body color, door rim, control panel or proportions; diffuse previews reviewed",
+      "joint_reference": "washer/mrgspe",
+      "asset": "washer.usd",
+      "blender_source": "collection_site.blend",
+      "unresolved": ["control labels and fine material detail", "inside predicate unverified", "physical joint test pending"]
+    },
+    {
+      "id": "washer_upper",
+      "category": "washer",
+      "size_xyz_m": [0.64, 0.67, 0.86],
+      "position_xyz_m": [-0.02, 4.46, 1.09],
+      "yaw_deg": 5.0,
+      "local_front": "+Y",
+      "measurement_confidence": "medium",
+      "measurement_uncertainty_m": 0.06,
+      "evidence": "visible stacked black front-load appliance in start_aisle; exact appliance type is not inferred from appearance",
+      "decision": "blender_design",
+      "joint_reference": "washer/mrgspe",
+      "asset": "washer.usd",
+      "blender_source": "collection_site.blend",
+      "unresolved": ["top appliance may be dryer", "control labels and fine material detail", "physical joint test pending"]
+    }
+  ],
+  "replacement_cutout_world_aabb": [[-0.44, 4.05, -0.25], [0.40, 4.92, 1.59]],
+  "acceptance": {"visual": false, "navigation": "pending", "articulation": "pending", "behavior_task_compatible": false}
+}

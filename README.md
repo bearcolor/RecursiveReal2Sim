@@ -24,6 +24,8 @@
 
 入口：[SKILL.md](skills/reconstruct-ply-scene/SKILL.md)。详细用法：[资产索引](skills/reconstruct-ply-scene/references/assets.md)、[关节设计](skills/reconstruct-ply-scene/references/articulation.md)、[随机视角与评分](skills/reconstruct-ply-scene/references/evaluation.md)。
 
+[采集场实测样例](examples/collection-site-1/README.md)包含测量清单、PLY 颜色烘焙、Blender 建模、显式 USD 关节和 OmniGibson 场景入口。它是静态扫描背景加两个独立可动门的部分重建；其余家具尚未拆分，不能当作完整 BEHAVIOR 场景或视觉已达标的结果。
+
 ## 工具与运行环境
 
 | 工具 | 用途 | 环境 |
