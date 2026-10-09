@@ -97,6 +97,16 @@ bash examples/collection-site-1/rebuild/run_scene.sh outputs/collection-site-1/r
 
 第七版实测：20 项声明初始状态、四个新关节的物理开合全部通过；seed 6106 的十张同相机配对图已逐张审查，RGB / 阶段 2 粗粒度 SAM 3 仍为 0/10。另在无数据集/key、无 OmniGibson 导入的独立 Isaac Sim 中完成三张浴室诊断配对和落地检查。新洗衣柜和小机器的占位、轮廓更接近，但金属响应、台面圆角、控件和周围小件仍不符；整场景未验收。
 
+## 第八版床与东北浴室柜
+
+`model_furniture.py --kind ornate_bed|wide_blue_bed|drawer_vanity` 生成 `custom_assets/cream_bed_v8`、`blue_bed_v8`、`drawer_vanity_v8`。奶油色床采用 [bed_revision_eight_materials.json](bed_revision_eight_materials.json)，蓝床沿用第六版面料，浴室柜沿用第六版浴室材质；按前述步骤复制材质配置并执行 `author_furniture.py`。奶油色床建立独立软包凹陷、扣点和弧形边框，被褥仍是刚体近似；北侧蓝床按跨视角深度加宽至 1.24 m 并修正位置。历史 ID `bed_south_pink` 实际对应奶油色床，清单保留 ID 并更正标签。
+
+浴室柜根据 seed 6106 view_008 的台面深度重新定位，并参考已检查的 `furniture_sink/xiybkb:j_drawer0,j_drawer1` 建立两层可滑动抽屉。镜内深度落在反射场景中，不能当成镜面位置；镜面范围使用分割边界与已拟合墙面相交测量。先复用原生 `mirror/qqniad` 并旋转成横向，不缩放；其高度约短 7 cm，仍需对照修正。先解码到 `mirror_qqniad_v8/mirror_qqniad.usd`，再执行 `prepare_revision_eight.py --previous .../reconstruction_v7 --rebuild .../rebuild --output .../reconstruction_v8`。
+
+第八版 70 项资产入场检查、22 项声明初始关节状态和两个新增抽屉物理开合通过。seed 6107 已完成十张逐图审查，RGB / 阶段 2 粗粒度 SAM 3 仍为 0/10。奶油色床主要轮廓更接近，但床头背面出现不应有的凹凸，面料、枕头和图案仍不符；其余床、柜、桌、小件及西侧房间仍待修复。
+
+独立 Isaac Sim 已完成 seed 6106 的十视角回归和落地检查。对照 view_003 / view_008 后发现原镜子的根节点旋转在 `USDObject` 设置位姿时被覆盖，运行时仍是竖向。准备脚本现改为在物理 link 下分别旋转原生视觉与碰撞组；USD 包围盒在重置根位姿后保持约 `0.011 × 0.998 × 0.511 m`，修正后的运行时画面仍需下一检查点验证。旧版不能据资产静态检查宣称镜子已正确放置。
+
 ## 原生材质调色试验
 
 `build_scene.py` 加载后会保存 `material_catalog.json`，列出真实材质槽及绑定几何。若清单含 `"material_overrides": "material_overrides.json"`，会调用 skill 的 `tune_materials.py` 应用配置，并保存参数前后值与未选中物体隔离检查到 `material_changes.json`。

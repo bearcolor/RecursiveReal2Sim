@@ -3,59 +3,66 @@
   "status": "stage_2_in_progress",
   "reconstruction_method_pass": true,
   "acceptance_pass": false,
-  "checkpoint": "outputs/collection-site-1/rebuild/reconstruction_v7",
+  "checkpoint": "outputs/collection-site-1/rebuild/reconstruction_v8",
   "method": "Independent Blender geometry, checked native OmniGibson materials; PLY only measurement and comparison",
   "asset_admission": {
-    "count": 69,
+    "count": 70,
     "all_structural_checks_pass": true,
     "certification_claimed": false
   },
   "runtime": {
     "floor_contact_pass": true,
-    "declared_initial_joint_states_passed": 20,
+    "declared_initial_joint_states_passed": 22,
     "other_joint_evidence": {
       "cabinet_doors_v4": 8,
       "washer_and_vanity_and_north_shower_v5_controlfix": 5,
       "note": "Historical per-object evidence; not a full-scene interaction pass",
-      "showers_v6": 3
+      "showers_v6": 3,
+      "laundry_appliances_and_sink_v7": 4
     },
     "full_navigation_pass": false,
     "full_interaction_pass": false,
-    "new_laundry_joints": {
-      "tested": 4,
-      "passed": 4,
+    "new_vanity_drawers": {
+      "tested": 2,
+      "passed": 2,
       "report": "joint_physics_check.json"
     }
   },
   "evaluation": {
-    "seed": 6106,
+    "seed": 6107,
     "new_random_views": 10,
     "all_pairs_reviewed": true,
     "rgb_passed_views": 0,
     "sam3_granularity": "coarse",
     "sam3_stage": 2,
     "sam3_passed_views": 0,
-    "review": "review_6106",
-    "visual_findings": "visual_review_6106.json"
+    "review": "review_6107",
+    "visual_findings": "visual_review_6107.json"
   },
   "standalone_isaac": {
-    "views": 3,
-    "cameras": "bathroom_diagnostics_v5/cameras.json",
-    "review": "diagnostic_review",
+    "views": 10,
+    "cameras": "batch_6106/cameras.json",
+    "review": "isaac_regression_review_6106",
     "omnigibson_imported": false,
     "dataset_and_key_mounted": false,
     "floor_contact": {
       "probe_center_z": -0.1909470558166504,
       "pass": true
     },
-    "all_scene_interactions_verified": false
+    "all_scene_interactions_verified": false,
+    "selected_visual_checks": [
+      "view_003",
+      "view_008"
+    ],
+    "mirror_rotation_pass": false
   },
   "remaining": [
-    "Beds, wardrobes and bookcases still use mismatched geometry",
-    "Bath mirrors missing and north vanities misplaced",
-    "Laundry geometry closer, steel response, controls and basin rounding still differ",
-    "Dense small objects, stacked dryers and equipment in adjacent glass rooms absent",
-    "Adjacent-room walls/windows, ceiling hardware and lighting differ",
-    "Full navigation and full-scene interactions not verified"
+    "Native mirror root rotation lost during runtime placement; repaired geometry-group rotation requires next runtime check",
+    "Cream bed silhouette closer; backside tuft bumps, pillows, bedding pattern and fabric response wrong",
+    "Vanity now positioned closer; basin cavity/rounding and material response still wrong",
+    "Other beds, wardrobes, desks and shelves remain mismatched",
+    "West room depth and partitions wrong; newly measured architecture prepared",
+    "Small objects, stacked dryers and western equipment missing",
+    "Full navigation and full-scene interaction verification pending"
   ]
 }

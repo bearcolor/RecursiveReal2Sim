@@ -249,18 +249,18 @@ def rectangular_shower():
              "reference":"sliding_door/tprpvb:j_movingpart; linear joint, frames/axis/travel resized; mechanism inferred from overlap"}]
 
 
-def upholstered_bed():
+def upholstered_bed(width=1.04):
     """Measured narrow blue bed: independent padded frame and geometric folds, no scan-derived surface."""
     for x in [-.88,.88]:
-        for y in [-.43,.43]:
+        for y in [-width/2+.09,width/2-.09]:
             box(f"foot_{x}_{y}",(x,y,.07),(.07,.07,.14),"dark_wood",.008)
-    box("padded_base",(0,0,.255),(1.98,1.04,.27),"blue_fabric",.045)
-    box("mattress",(0,0,.425),(1.96,1.01,.15),"white_fabric",.045)
+    box("padded_base",(0,0,.255),(1.98,width,.27),"blue_fabric",.045)
+    box("mattress",(0,0,.425),(1.96,width-.03,.15),"white_fabric",.045)
     outline = [(-.52,.22),(.52,.22),(.52,.91),(.48,1.015),(.30,1.055),(.15,1.13),(0,1.15),
                (-.15,1.13),(-.30,1.055),(-.48,1.015),(-.52,.91)]
     for name,x,thickness,scale,material in [("head_border",-1.01,.11,1,"blue_fabric"),
                                           ("head_padding",-.95,.04,.90,"white_fabric")]:
-        points = [(y*scale,.22+(z-.22)*scale) for y,z in outline]
+        points = [(y*scale*width/1.04,.22+(z-.22)*scale) for y,z in outline]
         vertices = [(x+dx,y,z) for dx in [-thickness/2,thickness/2] for y,z in points]
         count = len(points)
         faces = [tuple(reversed(range(count))),tuple(range(count,count*2))]
@@ -273,8 +273,8 @@ def upholstered_bed():
     for i in range(nx+1):
         x = -.77+1.9*i/nx
         for j in range(ny+1):
-            y = -.65+1.30*j/ny
-            z = .515-max(abs(y)-.495,0)*1.5-max(x-.99,0)*1.65
+            y = -(width/2+.13)+(width+.26)*j/ny
+            z = .515-max(abs(y)-(width/2-.025),0)*1.5-max(x-.99,0)*1.65
             z += .010*math.sin(27*x+4*math.sin(8*y))+.005*math.cos(40*y-7*x)
             vertices.append((x,y,z))
     for i in range(nx):
@@ -287,6 +287,122 @@ def upholstered_bed():
     modifier = obj.modifiers.new("cloth_thickness","SOLIDIFY"); modifier.thickness = .008
     bpy.ops.object.modifier_apply(modifier=modifier.name)
     box("pillow",(-.70,0,.55),(.34,.60,.105),"white_fabric",.045)
+
+
+def curved_trim(name, points, radius, material):
+    curve = bpy.data.curves.new(name,"CURVE")
+    curve.dimensions,curve.bevel_depth,curve.bevel_resolution = "3D",radius,3
+    spline = curve.splines.new("POLY")
+    spline.points.add(len(points)-1)
+    for point,xyz in zip(spline.points,points):
+        point.co = (*xyz,1)
+    obj = bpy.data.objects.new(name,curve)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    finish(bpy.context.object,name,material)
+    obj.select_set(False)
+
+
+def ornate_bed():
+    """Cream king bed measured in seeds 6105/6106; independently designed tufting and curved metal trim."""
+    width = 1.82
+    for x in [-.91,.92]:
+        for y in [-.79,.79]:
+            box(f"foot_{x}_{y}",(x,y,.09),(.085,.085,.18),"cream",.02)
+    box("base",(0,0,.26),(2.06,width,.27),"cream",.045)
+    box("mattress",(0,0,.443),(2.0,width-.06,.16),"white_fabric",.055)
+    # Real surface depressions around staggered buttons, not an image of upholstery.
+    buttons = [(row,col*.225+(row%2)*.1125,.62+row*.155) for row in range(4) for col in range(-3,4)]
+    vertices,faces = [],[]
+    ny,nz = 96,60
+    for i in range(ny+1):
+        y = -.87+1.74*i/ny
+        top = 1.27+.09*math.cos(math.pi*y/.87)+.025*math.cos(3*math.pi*y/.87)
+        for j in range(nz+1):
+            z = .40+(top-.40)*j/nz
+            depression = sum(.027*math.exp(-((y-by)**2+(z-bz)**2)/.0009) for _,by,bz in buttons)
+            x = -.978+.025*math.sin(math.pi*j/nz)-depression
+            vertices.append((x,y,z))
+    for i in range(ny):
+        for j in range(nz):
+            a = i*(nz+1)+j
+            faces.append((a,a+nz+1,a+nz+2,a+1))
+    mesh = bpy.data.meshes.new("tufted_head"); mesh.from_pydata(vertices,[],faces); mesh.update()
+    obj = bpy.data.objects.new("tufted_head",mesh); bpy.context.collection.objects.link(obj)
+    finish(obj,"tufted_head","cream_fabric")
+    bpy.context.view_layer.objects.active = obj
+    mod = obj.modifiers.new("padding_thickness","SOLIDIFY"); mod.thickness,mod.offset = .085,-1
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    for row,y,z in buttons:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=.010,location=(-.966,y,z))
+        finish(bpy.context.object,f"tuft_button_{row}_{y}","cream")
+    for offset,label in [(0,"inner"),(.105,"outer")]:
+        points = []
+        for i in range(97):
+            y = -.89+1.78*i/96
+            z = 1.27+.09*math.cos(math.pi*y/.87)+.025*math.cos(3*math.pi*y/.87)
+            z += offset*math.sin(math.pi*i/96)**.6
+            points.append((-1.01,y,z))
+        curved_trim(f"head_{label}_trim",points,.018,"gold")
+    for side in [-1,1]:
+        tube(f"head_post_{side}",(-1.02,side*.89,.08),(-1.01,side*.89,1.195),.025,"gold")
+    box("low_footboard",(1.015,0,.235),(.095,width,.34),"cream",.04)
+    curved_trim("foot_top",[(1.067,-.88+1.76*i/64,.41+.045*math.cos(math.pi*(-1+2*i/64))) for i in range(65)],.012,"gold")
+    vertices,faces = [],[]
+    nx,ny = 80,72
+    for i in range(nx+1):
+        x = -.70+1.82*i/nx
+        for j in range(ny+1):
+            y = -1.02+2.04*j/ny
+            z = .54-max(abs(y)-.86,0)*1.15-max(x-.96,0)*1.7
+            z += .009*math.sin(23*x+5*math.sin(7*y))+.006*math.cos(32*y-8*x)
+            vertices.append((x,y,z))
+    for i in range(nx):
+        for j in range(ny):
+            a = i*(ny+1)+j
+            faces.append((a,a+ny+1,a+ny+2,a+1))
+    mesh = bpy.data.meshes.new("duvet"); mesh.from_pydata(vertices,[],faces); mesh.update()
+    obj = bpy.data.objects.new("duvet",mesh); bpy.context.collection.objects.link(obj); finish(obj,"duvet","quilt")
+    bpy.context.view_layer.objects.active = obj
+    mod = obj.modifiers.new("cloth_thickness","SOLIDIFY"); mod.thickness = .008
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    for y in [-.43,.43]:
+        pillow = box(f"pillow_{y}",(-.68,y,.605),(.37,.68,.135),"quilt",.06)
+        pillow.rotation_euler[1] = -.12
+
+
+def drawer_vanity():
+    """Measured 1 m floating basin with two working drawers; local -Y faces the room."""
+    width,depth = 1.0,.48
+    for s in [-1,1]:
+        box(f"side_{s}",(s*.486,0,.22),(.022,depth,.44),"gray")
+    box("back",(0,.23,.22),(.95,.02,.44),"gray")
+    box("bottom",(0,0,.015),(.95,.44,.025),"gray")
+    for s in [-1,1]:
+        box(f"rim_x_{s}",(s*.43,0,.495),(.14,depth,.07),"paint_white",.012)
+        box(f"rim_y_{s}",(0,s*.196,.495),(.74,.088,.07),"paint_white",.012)
+        box(f"basin_x_{s}",(s*.356,0,.43),(.021,.32,.11),"paint_white",.009)
+        box(f"basin_y_{s}",(0,s*.146,.43),(.70,.02,.11),"paint_white",.009)
+    box("basin_bottom",(0,0,.382),(.70,.28,.019),"paint_white",.009)
+    tube("tap_riser",(0,.199,.53),(0,.199,.71),.016,"steel")
+    tube("tap_spout",(0,.199,.70),(0,.08,.70),.016,"steel")
+    joints = []
+    for i,z in enumerate([.112,.315]):
+        origin = [0,0,z]
+        parts = [box(f"drawer_front_{i}",(0,-.249,z),(.955,.024,.184),"gray",.004),
+                 box(f"drawer_bottom_{i}",(0,-.008,z-.08),(.89,.42,.016),"gray",.003),
+                 box(f"drawer_back_{i}",(0,.193,z-.033),(.89,.016,.11),"gray",.003),
+                 box(f"grip_{i}",(0,-.266,z+.086),(.91,.025,.012),"metal_black",.002)]
+        for side in [-1,1]:
+            parts.append(box(f"drawer_side_{i}_{side}",(side*.44,-.008,z-.033),(.016,.39,.11),"gray",.003))
+        for part in parts:
+            part["link"],part["link_origin"] = f"drawer_{i}",origin
+        joints.append({"name":f"drawer_slide_{i}","body0":"base_link","body1":f"drawer_{i}","origin":origin,
+                       "type":"prismatic","axis":"Y","limits":[-.31,0],
+                       "reference":"furniture_sink/xiybkb:j_drawer0,j_drawer1, native +X travel .277 m; local -Y travel resized"})
+    return joints
 
 
 def floating_vanity():
@@ -435,7 +551,8 @@ def laundry_sink():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     kinds = ["bunk", "clothes_rail", "metal_counter", "sink_counter", "reception_desk", "return_desk", "shower_cabin",
-             "upholstered_bed", "floating_vanity", "wire_shelf", "rectangular_shower", "mini_washer", "top_washer", "laundry_sink"]
+             "upholstered_bed", "wide_blue_bed", "ornate_bed", "drawer_vanity", "floating_vanity", "wire_shelf",
+             "rectangular_shower", "mini_washer", "top_washer", "laundry_sink"]
     parser.add_argument("--kind", choices=kinds, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
@@ -444,6 +561,7 @@ def main():
     joints = {"bunk": bunk, "clothes_rail": clothes_rail, "metal_counter": metal_counter,
               "sink_counter": lambda: metal_counter(True), "reception_desk": lambda: office_desk(True),
               "return_desk": office_desk, "shower_cabin": shower_cabin, "upholstered_bed": upholstered_bed,
+              "wide_blue_bed":lambda: upholstered_bed(1.24), "ornate_bed":ornate_bed, "drawer_vanity":drawer_vanity,
               "floating_vanity": floating_vanity, "wire_shelf": wire_shelf, "rectangular_shower": rectangular_shower,
               "mini_washer":mini_washer,"top_washer":top_washer,"laundry_sink":laundry_sink}[args.kind]()
     parts = []
