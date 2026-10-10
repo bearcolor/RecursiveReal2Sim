@@ -2,7 +2,7 @@
 
 OmniGibson 继续作为资产来源和构建工具。纯查看、导航及物理交互场景可以交付标准 USD 和原生材质依赖，不依赖 BEHAVIOR 任务评测。粒子、加热、湿润等 OG Python 状态效果不因导出 USD 自动获得支持；用户若需要这些行为，单独实现并验证。
 
-在已初始化、完成摆放及材质调色的 OmniGibson 环境中调用：
+构建与迭代优先使用 [常驻 OmniGibson 服务](resident_runtime.md)，保持场景已加载并增量修改。使用服务的 `export` 命令，或在已初始化、完成当前阶段摆放与材质配置的 OmniGibson 环境中调用：
 
 ```python
 from export_isaac_scene import export_scene

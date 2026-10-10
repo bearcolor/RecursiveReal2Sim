@@ -69,12 +69,12 @@ blender --background /work/scene.blend --python "$SKILL_DIR/scripts/render_blend
 供用户审查的场景使用 OmniGibson 或约定的独立 Isaac Sim 运行时渲染，标签写实际后端；Blender 仅用于内部建模调试。独立导出和验证见 [isaac_runtime.md](isaac_runtime.md)。在当前项目可工作的 OmniGibson 环境/容器内执行：
 
 ```bash
-OMNIGIBSON_HEADLESS=1 python "$SKILL_DIR/scripts/render_og_views.py" \
-  --scene-builder /work/build_scene.py --cameras /work/evaluation/batch_6101/cameras.json \
+python "$SKILL_DIR/scripts/render_og_views.py" \
+  --socket /work/runtime/og.sock --cameras /work/evaluation/batch_6101/cameras.json \
   --output /work/evaluation/batch_6101/omnigibson
 ```
 
-`build_scene.py` 提供 `build_scene()`，负责导入/配置对象、设置状态和物理稳定，返回 `og.Environment`；禁止在模块顶层启动无限 UI 循环。捕获器只渲染，不在相机间推进物理，以免比较不同物体状态。它会核对模拟器实际内参。曝光、背景、白平衡、色彩空间和光照应在场景/渲染器中校准并记录；不要在比较时自动修改图像。
+先按 [常驻运行时](resident_runtime.md) 启动服务，修改 manifest 后请求增量 `update`，成功后再捕获。`build_scene.py` 的启动/描述/增量接口保留同一 Environment；不要每次渲染重建场景。明确的一次性兼容入口仍可用 `--scene-builder /work/build_scene.py`（调用无参数 `build_scene()`）。捕获器只渲染，不在相机间推进物理，以免比较不同物体状态，并核对实际位姿与内参。曝光、背景、白平衡、色彩空间和光照应在场景/渲染器中校准并记录；不要在比较时自动修改图像。
 
 所有渲染输出为原分辨率 RGB PNG（`view_000.png` 等）。参考额外提供 `view_000.alpha.npy`，表示观测覆盖率，而非为低分区域制作的忽略 mask。3DGS 工具还保存 expected camera-Z 深度，可用于定位几何误差，不能直接当作 Euclidean range。
 

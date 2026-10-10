@@ -17,6 +17,7 @@
 
 工具与约束：
 
+- [常驻 OmniGibson](skills/reconstruct-ply-scene/references/resident_runtime.md)：启动一次，复用已加载场景处理连续渲染；位置、关节和颜色直接更新，模型/尺寸变化只重载相关物体，保留进程与场景版本来源。
 - 索引本地 BEHAVIOR 资产：`reuse` 严格筛选尺寸，`prototype` 返回近似占位候选及真实尺寸误差，`design-reference` 提供建模参照；不强行拉伸模型。
 - 进入形状阶段后，只有对照确认现有模型不合适时才用 Blender 建模或编辑，并参考相似物体的真实关节结构。
 - 第一阶段无可用模型时用逐物体简单几何明确占位；形状阶段简单物体用 Blender 绘制，复杂对象优先编辑原生模型。第四阶段经 SimReady 检查/转换后正式物理入场；仍无法解决的对象生成可填写 OBJ / Sketchfab 映射的[采购清单](skills/reconstruct-ply-scene/references/simready.md)。
@@ -60,7 +61,8 @@
 | `sample_views.py` | 按 free-space 地图随机采样相机 | `uv run` / NumPy + SciPy + Pillow |
 | `render_ply_views.py` | 3DGS 配对参考图、alpha、深度 | 已配置 CUDA 的 torch + gsplat + plyfile |
 | `render_blender_views.py` | Blender 建模预览 | Blender 的 Python |
-| `render_og_views.py` | OmniGibson 配对渲染 | 当前项目 OmniGibson 环境 |
+| `og_scene_service.py` / `og_scene_manifest.py` | 常驻服务、增量加载、状态与检查点导出 | 服务使用 OG；请求客户端仅标准库 |
+| `render_og_views.py` | 默认向常驻服务请求配对渲染；保留一次性兼容入口 | 客户端仅标准库；捕获在 OG 中 |
 | `export_isaac_scene.py` / `render_isaac_views.py` | 导出真实位姿及依赖，在独立 Isaac Sim 中验证和渲染 | 构建时 OG，交付运行时 Isaac Sim |
 | `make_review_pairs.py` | 核对相机与来源，生成左 PLY / 右重建的审查图，标注后端和 seed | `uv run` / Pillow |
 | `segment_ply_views.py` | SAM 3 分割、深度测量、跨视角关联候选和配对标注图 | 独立 Python 3.12 / CUDA / SAM 3，见分割说明 |
