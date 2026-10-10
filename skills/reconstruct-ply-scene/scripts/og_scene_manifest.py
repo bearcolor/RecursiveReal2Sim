@@ -122,8 +122,11 @@ def apply_update(env, before, after):
     lookup = {obj.name: obj for obj in env.scene.objects}
     remove = plan["removed"] + plan["replaced"]
     add = plan["added"] + plan["replaced"]
-    # Structural operations initialize physics once. Restore survivors afterwards, including non-manifest probes/robots.
+    # Some articulated assets remove/rebuild colliders while loading. Live tensor views then become invalid mid-load.
+    # Stop only the physics timeline for structural edits; keep the environment, stage and surviving objects in memory.
     states = {name: obj.dump_state() for name, obj in lookup.items() if name not in remove} if remove or add else {}
+    if remove or add:
+        og.sim.stop()
     if remove:
         og.sim.batch_remove_objects([lookup[name] for name in remove])
     if add:
@@ -133,8 +136,11 @@ def apply_update(env, before, after):
             entry = after["entries"][obj.name]
             obj.set_position_orientation(position=torch.tensor(entry["position"], dtype=torch.float32),
                                          orientation=torch.tensor(entry["orientation"], dtype=torch.float32))
-        with og.sim.render_on_step(False):
-            og.sim.step()
+    if remove or add:
+        og.sim.play()
+        if add:
+            with og.sim.render_on_step(False):
+                og.sim.step()
     for name, state in states.items():
         env.scene.object_registry("name", name).load_state(state)
     for name in add + plan["reposed"]:
@@ -148,5 +154,6 @@ def apply_update(env, before, after):
         if env.scene.object_registry("name", name) is not lookup[name]:
             raise RuntimeError(f"Unexpected reload of retained object: {name}")
     plan["physics_initialization_performed"] = bool(remove or add)
+    plan["physics_timeline_restarted"] = bool(remove or add)
     plan["runtime_physics_pass"] = False
     return plan
