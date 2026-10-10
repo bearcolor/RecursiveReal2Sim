@@ -13,6 +13,7 @@ from scipy.ndimage import binary_erosion
 from scipy.spatial import cKDTree
 
 from make_review_pairs import make_pairs
+from sam3_runtime import MODEL_DTYPES, load_model
 from segmentation_scope import GRANULARITIES, select_prompts
 
 DEFAULT_PROMPTS = Path(__file__).resolve().parents[1] / "references/evaluation_prompts.json"
@@ -125,7 +126,6 @@ def segment(args):
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     import torch
     from sam3.model.sam3_image_processor import Sam3Processor
-    from sam3.model_builder import build_sam3_image_model
 
     if not args.checkpoint.is_file():
         raise FileNotFoundError(args.checkpoint)
@@ -145,7 +145,7 @@ def segment(args):
     (args.output / "annotated_review").mkdir()
     with args.checkpoint.open("rb") as checkpoint:
         checkpoint_hash = hashlib.file_digest(checkpoint, "sha256").hexdigest()
-    model = build_sam3_image_model(checkpoint_path=str(args.checkpoint), load_from_HF=False, device="cuda", compile=False)
+    model, weight_precision = load_model(args.checkpoint, args.model_dtype)
     processor = Sam3Processor(model, device="cuda", confidence_threshold=args.score)
     observations, clouds = [], []
     for view in cameras["views"]:
@@ -196,6 +196,8 @@ def segment(args):
                        args.output / "annotated_review" / f"{name}_segmented_pair.png",
                        json.loads((args.candidate / "render_info.json").read_text())["backend"])
     report = {"checkpoint_sha256": checkpoint_hash, "sam3_version": importlib.metadata.version("sam3"),
+              "model_dtype": args.model_dtype, "autocast_dtype": "bfloat16", "weight_precision": weight_precision,
+              "model_loader_sha256": hashlib.sha256(Path(__file__).with_name("sam3_runtime.py").read_bytes()).hexdigest(),
               "camera_sha256": hashlib.sha256(args.cameras.read_bytes()).hexdigest(), "prompts": prompts, "scope": scope,
               "prompt_catalog_sha256": hashlib.sha256(args.prompts.read_bytes()).hexdigest(),
               "score_threshold": args.score, "alpha_threshold": .95, "merge_distance_m": args.merge_distance,
@@ -218,6 +220,8 @@ def main():
     parser.add_argument("--prompts", type=Path, default=DEFAULT_PROMPTS)
     parser.add_argument("--stage", type=int, choices=(1, 2, 3, 4), default=1)
     parser.add_argument("--granularity", choices=GRANULARITIES, help="Cumulative prompt scope; default follows the stage")
+    parser.add_argument("--model-dtype", choices=MODEL_DTYPES, default="float32",
+                        help="Weight dtype; bfloat16 converts CPU weights before CUDA transfer to reduce peak GPU memory")
     parser.add_argument("--score", type=float, default=.5)
     parser.add_argument("--merge-distance", type=float, default=.12)
     parser.add_argument("--merge-overlap", type=float, default=.2)

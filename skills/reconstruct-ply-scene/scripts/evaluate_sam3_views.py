@@ -13,6 +13,7 @@ from scipy.ndimage import binary_erosion, distance_transform_edt
 from scipy.optimize import linear_sum_assignment
 
 from make_review_pairs import make_pairs
+from sam3_runtime import MODEL_DTYPES, load_model
 from segmentation_scope import GRANULARITIES, select_prompts
 
 REFERENCES = Path(__file__).resolve().parents[1] / "references"
@@ -177,7 +178,6 @@ def evaluate(args):
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     import torch
     from sam3.model.sam3_image_processor import Sam3Processor
-    from sam3.model_builder import build_sam3_image_model
 
     cameras = json.loads(args.cameras.read_text())
     backend = json.loads((args.candidate / "render_info.json").read_text())["backend"]
@@ -192,10 +192,12 @@ def evaluate(args):
     fingerprint = {"camera_sha256": digest(args.cameras), "checkpoint_sha256": digest(args.checkpoint),
                    "profile": profile, "prompts": prompts, "sam3_version": importlib.metadata.version("sam3"),
                    "torch_version": torch.__version__, "evaluator_sha256": digest(Path(__file__)),
+                   "model_dtype": args.model_dtype, "autocast_dtype": "bfloat16",
+                   "model_loader_sha256": digest(Path(__file__).with_name("sam3_runtime.py")),
                    "prompt_catalog_sha256": digest(args.prompts), "scope": scope, "images": {}}
     print(f"Stage {args.stage}, granularity {scope['granularity']}: {len(prompts)} categories", flush=True)
     torch.manual_seed(0)
-    model = build_sam3_image_model(checkpoint_path=str(args.checkpoint), load_from_HF=False, device="cuda", compile=False)
+    model, fingerprint["weight_precision"] = load_model(args.checkpoint, args.model_dtype)
     processor = Sam3Processor(model, device="cuda", confidence_threshold=profile["score_threshold"])
     views, repairs = [], []
     for view in cameras["views"]:
@@ -277,6 +279,8 @@ def main():
     compare_parser.add_argument("--profile", type=Path, default=REFERENCES / "segmentation_acceptance.json")
     compare_parser.add_argument("--stage", type=int, choices=(1, 2, 3, 4), default=4, help="Default scope: stages 1/2 coarse, 3 fine, 4 all")
     compare_parser.add_argument("--granularity", choices=GRANULARITIES, help="Override prompt scope; final acceptance requires stage 4 + all")
+    compare_parser.add_argument("--model-dtype", choices=MODEL_DTYPES, default="float32",
+                                help="Weight dtype; bfloat16 converts CPU weights before CUDA transfer to reduce peak GPU memory")
     audit_parser = commands.add_parser("audit", help="Apply a completed coverage review to an existing report without rerunning SAM3")
     for name in ("report", "audit", "output"):
         audit_parser.add_argument(f"--{name}", type=Path, required=True)

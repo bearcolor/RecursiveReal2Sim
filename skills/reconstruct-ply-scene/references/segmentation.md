@@ -21,6 +21,8 @@ git lfs pull --include='models/sam3/sam3.pt.part-*'
 
 已有本地 `sam3.pt` 时直接传入，不必拉取和还原分片。推理指定 `load_from_HF=False`，关闭 Hub 在线访问；安装依赖需要网络。只复制 skill 时仍需单独配置此环境与权重，不要在 skill 目录复制一份大权重。
 
+测量工具与双侧评估器共用 `--model-dtype float32|bfloat16`，默认 `float32`。显存紧张时显式用 `bfloat16`，在 CPU 转换权重后上传 GPU；原生 decoder 中关闭 autocast 的各层 `linear1` / `linear2` 保留原始 FP32 权重，其余为 BF16。SAM 位置编码初始化仍使用 CUDA 缓存。工具保持原有 BF16 autocast、编码分辨率和阈值，记录实际混合策略、FP32 模块路径及加载器哈希，不自动回退或重试。精度改变可能影响检测，切换后重新核对；双侧评估须使用一致策略，并按 [评估说明](segmentation_evaluation.md) 建立新基线。
+
 ## 分割一批参考视角
 
 `reference/` 必须包含 `render_ply_views.py` 生成的 RGB、alpha、相机 Z 深度与元数据；`candidate/` 必须有同相机的 OmniGibson / Isaac Sim RGB 和真实后端元数据。两目录中的 `cameras.json` 必须与输入逐字节相同。工具核对相机、来源和分辨率后，先生成未标注的审查配对图。

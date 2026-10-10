@@ -6,13 +6,15 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"))
-from evaluate_sam3_views import REFERENCES, annotated_pair, audit_report, compare_category, coverage_audit
+from evaluate_sam3_views import REFERENCES, annotated_pair, audit_report, compare_category, coverage_audit, evaluate
 from segmentation_scope import select_prompts
 
 PROFILE = json.loads((REFERENCES / "segmentation_acceptance.json").read_text())
@@ -197,6 +199,46 @@ class GranularityTests(unittest.TestCase):
         catalog["tiny_custom_object"]["min_granularity"] = "typo"
         with self.assertRaisesRegex(ValueError, "Unknown minimum granularity"):
             select_prompts(catalog, 1)
+
+
+class PrecisionProvenanceTests(unittest.TestCase):
+    def test_changing_dtype_invalidates_audit_even_with_identical_predictions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for side in ['reference', 'candidate']:
+                (root / side).mkdir()
+                Image.new('RGB', (120, 80), 'white').save(root / side / 'view.png')
+            (root / 'candidate/render_info.json').write_text(json.dumps({'backend': 'OmniGibson'}))
+            np.save(root / 'reference/view.alpha.npy', np.ones((80, 120)))
+            (root / 'cameras.json').write_text(json.dumps({'width': 120, 'height': 80, 'views': [{'id': 'view'}]}))
+            (root / 'profile.json').write_text(json.dumps({**PROFILE, 'required_views': 1}))
+            (root / 'prompts.json').write_text(json.dumps({'bed': {'text': 'bed'}}))
+            (root / 'checkpoint.pt').write_bytes(b'local-checkpoint')
+            mask = rectangle(10, 5)
+            fake_inference = ({'bed': [mask]}, {'bed': [{'mask_sha256': 'identical-mask'}]})
+            reports = []
+            module = SimpleNamespace(Sam3Processor=lambda *args, **kwargs: object())
+            with patch.dict(sys.modules, {'sam3.model.sam3_image_processor': module}):
+                with patch('evaluate_sam3_views.load_model', return_value=(object(), {'policy': 'test-mixed-policy'})), \
+                        patch('evaluate_sam3_views.make_pairs'), \
+                        patch('evaluate_sam3_views.importlib.metadata.version', return_value='local-test'), \
+                        patch('evaluate_sam3_views.infer_image', return_value=fake_inference) as infer:
+                    for dtype in ['float32', 'bfloat16']:
+                        args = argparse.Namespace(checkpoint=root / 'checkpoint.pt', cameras=root / 'cameras.json',
+                                                  reference=root / 'reference', candidate=root / 'candidate',
+                                                  profile=root / 'profile.json', prompts=root / 'prompts.json',
+                                                  stage=1, granularity='fine', model_dtype=dtype, output=root / dtype)
+                        self.assertEqual(evaluate(args), 1)
+                        reports.append(json.loads((args.output / 'report.json').read_text()))
+                    self.assertIs(infer.call_args_list[0].args[0], infer.call_args_list[1].args[0])
+                    self.assertIs(infer.call_args_list[2].args[0], infer.call_args_list[3].args[0])
+            self.assertEqual([r['provenance']['model_dtype'] for r in reports], ['float32', 'bfloat16'])
+            self.assertEqual(reports[0]['provenance']['autocast_dtype'], 'bfloat16')
+            self.assertEqual(reports[0]['provenance']['weight_precision'], {'policy': 'test-mixed-policy'})
+            self.assertEqual(len(reports[0]['provenance']['model_loader_sha256']), 64)
+            self.assertNotEqual(reports[0]['evaluation_sha256'], reports[1]['evaluation_sha256'])
+            with self.assertRaisesRegex(ValueError, 'different'):
+                coverage_audit(reports[1], {'evaluation_sha256': reports[0]['evaluation_sha256']})
 
 
 if __name__ == "__main__":
