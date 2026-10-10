@@ -1,4 +1,4 @@
 interface:
   display_name: "PLY 场景重建"
-  short_description: "复用或编辑原生资产，检查 SimReady，按随机配对视角持续重建"
-  default_prompt: "使用 $reconstruct-ply-scene，先复用已有模型打开初版，再对照决定是否 Blender 建模或编辑；所有物体通过 SimReady 后入场，无法补齐的资产列采购清单。审查使用同相机 PLY / 重建配对画面，每轮新随机 10 视角。"
+  short_description: "先物体存在、姿态与尺寸，再颜色、形状，最后核验 SimReady"
+  default_prompt: "使用 $reconstruct-ply-scene，按四级优先级重建：物体存在/姿态/尺寸、颜色、形状、SimReady 正确性。先复用模型打开原型并补齐全场，基本可用的物体先保留；形状阶段按对照决定 Blender 建模或编辑，最后完成逐资产物理检查与交互验证。每轮新随机 10 视角提供同相机 PLY / 重建配对审查。"

@@ -32,10 +32,10 @@ git lfs pull --include='models/sam3/sam3.pt.part-*'
   --reference outputs/round_01/reference \
   --candidate outputs/round_01/omnigibson \
   --output outputs/round_01/segmentation \
-  --stage 2 --granularity coarse
+  --stage 1 --granularity fine
 ```
 
-输出目录必须不存在。与评估器共用 [evaluation_prompts.json](evaluation_prompts.json) 和 `--stage` / `--granularity`：测量工具默认阶段 1 / `coarse`（22 类），阶段 3 为 `fine`（49 类），阶段 4 为 `all`（77 类含部件）。粒度累积增加类别，不降低阈值；按场景继续扩充提示词。原 [segmentation_prompts.json](segmentation_prompts.json) 的床、柜子、洗衣机三类仍可用 `--prompts` 显式传入做专项测量，不能当成全场覆盖。提示文件为 JSON：
+输出目录必须不存在。与评估器共用 [evaluation_prompts.json](evaluation_prompts.json) 和 `--stage` / `--granularity`：为兼容已有调用，测量工具省略粒度时默认阶段 1 / `coarse`（22 类），阶段 3 为 `fine`（49 类），阶段 4 为 `all`（77 类含部件）。当前工作流显式指定粒度：第一阶段清点从大件 `coarse` 扩展到小件 `fine`，颜色阶段保留覆盖范围，形状及最终阶段用 `all`；不等物理阶段才补小件。粒度累积增加类别，不降低阈值；按场景继续扩充提示词。原 [segmentation_prompts.json](segmentation_prompts.json) 的床、柜子、洗衣机三类仍可用 `--prompts` 显式传入做专项测量，不能当成全场覆盖。提示文件为 JSON：
 
 ```json
 {"cabinet": {"text": "cabinet", "min_granularity": "coarse", "asset_categories": ["wardrobe", "bottom_cabinet", "top_cabinet"]}}
