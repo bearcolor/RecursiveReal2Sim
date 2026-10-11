@@ -6,7 +6,7 @@ __pycache__/
 .ruff_cache/
 outputs/
 artifacts/
-# Scene projects remain local; this repository publishes the reusable skill.
+# Scene projects remain local; this repository publishes the program and skill.
 /examples/
 /scenes/
 *.sqlite
@@ -21,3 +21,6 @@ artifacts/
 *.log
 models/sam3/sam3.pt
 *.partial
+build/
+dist/
+*.egg-info/

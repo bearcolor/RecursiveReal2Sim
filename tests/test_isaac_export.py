@@ -7,8 +7,7 @@ import unittest
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"skills/reconstruct-ply-scene/scripts"))
-from export_isaac_scene import set_exported_joint_state, set_exported_pose
+from ply_scene_reconstructor.export_isaac_scene import set_exported_joint_state, set_exported_pose
 
 
 class PoseExportTests(unittest.TestCase):

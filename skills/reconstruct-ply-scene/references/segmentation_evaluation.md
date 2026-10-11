@@ -4,7 +4,7 @@
 
 ## 准备类别覆盖
 
-先根据 PLY 各视角和物体清单整理完整的英文提示词，第一阶段先覆盖建筑和大件，再扩充小件；不要等颜色、形状或物理阶段才清点小件，最终覆盖所有可见对象。默认 [evaluation_prompts.json](evaluation_prompts.json) 提供 77 类物体/部件起点，**不是自动发现所有物体的保证**。未识别对象、远处小物和未知类别保持待处理；不得只挑识别容易的类别来提高分数。
+先根据 PLY 各视角和物体清单整理完整的英文提示词，第一阶段先覆盖建筑和大件，再扩充小件；不要等颜色、形状或物理阶段才清点小件，最终覆盖所有可见对象。默认 `evaluation_prompts.json`（用 `ply-scene resource evaluation_prompts.json` 定位） 提供 77 类物体/部件起点，**不是自动发现所有物体的保证**。未识别对象、远处小物和未知类别保持待处理；不得只挑识别容易的类别来提高分数。
 
 本工作流显式传入 `--stage 1|2|3|4` 和 `--granularity coarse|fine|all`，让开发优先级与本轮清点范围分别可追溯：
 
@@ -30,13 +30,13 @@
 使用 [segmentation.md](segmentation.md) 的独立 SAM 3 环境和本地权重，原始 PLY 与 OmniGibson 输入遵守同相机、同分辨率合同。默认要求恰好 10 个不同视角；原始参考还需 alpha 覆盖率文件。
 
 ```bash
-.venv-sam3/bin/python skills/reconstruct-ply-scene/scripts/evaluate_sam3_views.py compare \
+.venv-sam3/bin/python -m ply_scene_reconstructor evaluate-sam3-views compare \
   --checkpoint models/sam3/sam3.pt \
   --cameras outputs/round_01/cameras.json \
   --reference outputs/round_01/reference \
   --candidate outputs/round_01/omnigibson \
   --stage 1 --granularity fine \
-  --prompts skills/reconstruct-ply-scene/references/evaluation_prompts.json \
+  --prompts "$(.venv-sam3/bin/python -m ply_scene_reconstructor resource evaluation_prompts.json)" \
   --output outputs/round_01/sam3_evaluation
 ```
 
@@ -48,7 +48,7 @@ GPU 与常驻场景共享显存时，可显式追加 `--model-dtype bfloat16`：
 
 在同视角、同类别内按 mask IoU 做 Hungarian 一对一匹配。先最大化 IoU ≥ 0.05 的匹配数量，再最大化其 IoU 总和；0.05 只是保留严重错位的诊断匹配，不是验收线。没匹配上的参考实例和候选实例分别列出，不强行一对多或跨类匹配。
 
-默认配置见 [segmentation_acceptance.json](segmentation_acceptance.json)，以下是新增的工程门槛，并非对 SAM 3 精度的保证：
+默认配置见 `segmentation_acceptance.json`（用 `ply-scene resource segmentation_acceptance.json` 定位），以下是新增的工程门槛，并非对 SAM 3 精度的保证：
 
 | 检查范围 | 通过条件 |
 |---|---|
@@ -78,7 +78,7 @@ GPU 与常驻场景共享显存时，可显式追加 `--model-dtype bfloat16`：
 4. 保留本次 `evaluation_sha256`，用完成的核对文件生成新的报告：
 
 ```bash
-.venv-sam3/bin/python skills/reconstruct-ply-scene/scripts/evaluate_sam3_views.py audit \
+.venv-sam3/bin/python -m ply_scene_reconstructor evaluate-sam3-views audit \
   --report outputs/round_01/sam3_evaluation/report.json \
   --audit outputs/round_01/sam3_evaluation/coverage_audit.reviewed.json \
   --output outputs/round_01/sam3_evaluation/reviewed_report.json

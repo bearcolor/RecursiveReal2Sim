@@ -7,9 +7,8 @@ import warnings
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"))
-from inspect_object_geometry import classify_box_depth, compare_points_to_box, fit_plane, ray_box_intersections
-from inspect_object_geometry import rigid_transform, runtime_neighbors, scene_box, unproject
+from ply_scene_reconstructor.inspect_object_geometry import classify_box_depth, compare_points_to_box, fit_plane, ray_box_intersections
+from ply_scene_reconstructor.inspect_object_geometry import rigid_transform, runtime_neighbors, scene_box, unproject
 
 
 ROTATION = np.array([[.36, -.48, .8], [.8, .6, 0], [-.48, .64, .6]])

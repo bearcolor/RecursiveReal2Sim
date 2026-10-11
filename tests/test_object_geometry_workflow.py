@@ -10,9 +10,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"
-sys.path.insert(0, str(SCRIPTS))
-from inspect_object_geometry import inspect
+from ply_scene_reconstructor.inspect_object_geometry import inspect
 
 
 class ObjectGeometryWorkflowTests(unittest.TestCase):
@@ -61,7 +59,7 @@ class ObjectGeometryWorkflowTests(unittest.TestCase):
 
     def run_cli(self, output, check=True):
         self.write_json("query.json", self.query)
-        return subprocess.run([sys.executable, str(SCRIPTS / "inspect_object_geometry.py"), "--query", str(self.query_path),
+        return subprocess.run([sys.executable, "-m", "ply_scene_reconstructor", "inspect-object-geometry", "--query", str(self.query_path),
                                "--output", str(output)], check=check, capture_output=True, text=True)
 
     def test_cli_serializes_multiview_report_and_refuses_output_overwrite(self):

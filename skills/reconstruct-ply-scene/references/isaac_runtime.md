@@ -5,7 +5,7 @@ OmniGibson 继续作为资产来源和构建工具。纯查看、导航及物理
 构建与迭代优先使用 [常驻 OmniGibson 服务](resident_runtime.md)，保持场景已加载并增量修改。使用服务的 `export` 命令，或在已初始化、完成当前阶段摆放与材质配置的 OmniGibson 环境中调用：
 
 ```python
-from export_isaac_scene import export_scene
+from ply_scene_reconstructor.export_isaac_scene import export_scene
 export_scene(env, output_directory)
 ```
 
@@ -16,7 +16,7 @@ export_scene(env, output_directory)
 用目标 Isaac Sim Python 运行：
 
 ```bash
-python render_isaac_views.py --scene-dir /path/to/package \
+python -m ply_scene_reconstructor render-isaac-views --scene-dir /path/to/package \
   --cameras /path/to/cameras.json --output /path/to/new_render
 ```
 
@@ -24,4 +24,4 @@ python render_isaac_views.py --scene-dir /path/to/package \
 
 物理推进后还会逐关节核对导出状态，保存 `joint_initialization_check.json`。位置变化超出行程 2% 时停止渲染；无界转轴使用 1°、无界滑轨使用 1 cm。检查失败要区分导出状态丢失和原场景仍在运动/碰撞，先修复并重新导出，不能跳过门槛。初始化状态保留不等于关节开合或全场交互通过。
 
-渲染使用 [Isaac Sim 5.1 Replicator 的零时间步捕获](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/replicator_tutorials/tutorial_replicator_getting_started.html)，物理状态在一批相机之间保持不变。相机内参与 PLY 一致，结果交给 `make_review_pairs.py`、`compare_views.py` 和 `evaluate_sam3_views.py`；这些报告写明实际后端。独立运行通过和视觉、导航、关节通过是不同检查，分别记录。首次导出还须用同一批相机对比 OG 与 Isaac Sim 的输出，发现光照、材质或位姿差异先修导出或运行设置，再继续场景评分。
+渲染使用 [Isaac Sim 5.1 Replicator 的零时间步捕获](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/replicator_tutorials/tutorial_replicator_getting_started.html)，物理状态在一批相机之间保持不变。相机内参与 PLY 一致，结果交给 `ply-scene make-review-pairs`、`ply-scene compare-views` 和 `ply-scene evaluate-sam3-views`；这些报告写明实际后端。独立运行通过和视觉、导航、关节通过是不同检查，分别记录。首次导出还须用同一批相机对比 OG 与 Isaac Sim 的输出，发现光照、材质或位姿差异先修导出或运行设置，再继续场景评分。

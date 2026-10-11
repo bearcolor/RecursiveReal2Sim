@@ -1,6 +1,6 @@
 # 原生材质调色
 
-`scripts/tune_materials.py` 列出物体的实际材质槽、绑定部件与可调参数，按物体实例保存和应用数值调整。颜色迭代先在已有原生材质上调色；需要更换材质的纹理、光泽差异留给后续材质迭代。保留原生纹理、UV、几何、碰撞和关节；这里的颜色是材质参数，不生成扫描贴图，也不修改原生纹理文件。
+`ply-scene tune-materials` 列出物体的实际材质槽、绑定部件与可调参数，按物体实例保存和应用数值调整。颜色迭代先在已有原生材质上调色；需要更换材质的纹理、光泽差异留给后续材质迭代。保留原生纹理、UV、几何、碰撞和关节；这里的颜色是材质参数，不生成扫描贴图，也不修改原生纹理文件。
 
 使用时机遵守 [SKILL.md](../SKILL.md)：第一优先级是物体存在、姿态和尺寸，第二是颜色，第三是形状，第四是 SimReady 正确性。第一阶段保留现有材质，自建占位绑定已有同类原生材质；不能因为单个物体基本可用，就在其他物体尚缺失时提前调色。材质缺失、全黑或错误透明性妨碍观察时只修复正常显示。第二阶段先在已有材质上调整主要颜色；第三阶段的重要形状差异处理后，再精确匹配材质、纹理与光泽。
 
@@ -18,10 +18,10 @@
 
 ## 先查看真实材质槽
 
-按已有授权解码候选后，可离线检查（Python + `usd-core`，或 `uv run`）：
+按已有授权解码候选后，可离线检查（已安装程序的 Python + `usd-core`）：
 
 ```bash
-python "$SKILL_DIR/scripts/tune_materials.py" inspect \
+python -m ply_scene_reconstructor tune-materials inspect \
   --usd /local/decoded/bed_smmmaf.usd --object bed_south_pink=/smmmaf \
   --output /local/work/material_catalog.json
 ```
@@ -58,7 +58,7 @@ import omnigibson as og
 
 # env 已由当前项目的场景入口创建。
 sys.path.insert(0, str(Path(skill_dir) / "scripts"))
-from tune_materials import apply_omnigibson, inspect_materials
+from ply_scene_reconstructor.tune_materials import apply_omnigibson, inspect_materials
 
 objects = {obj.name: obj.prim_path for obj in env.scene.objects}
 catalog = inspect_materials(og.sim.stage, objects)
@@ -74,7 +74,7 @@ Path("material_changes.json").write_text(json.dumps(report, indent=2) + "\n")
 离线 `apply` 可输出一个引用原 USD 的新场景覆盖文件，用于检查或 `USDObject` 加载；不会改写输入，也不会打包/解码依赖：
 
 ```bash
-python "$SKILL_DIR/scripts/tune_materials.py" apply \
+python -m ply_scene_reconstructor tune-materials apply \
   --usd /local/decoded/bed_smmmaf.usd --object bed_south_pink=/smmmaf \
   --config /local/work/material_overrides.json --output /local/work/tuned_bed.usda
 ```

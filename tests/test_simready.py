@@ -10,11 +10,9 @@ import unittest
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
-SCRIPTS = Path(__file__).resolve().parents[1]/"skills/reconstruct-ply-scene/scripts"
-sys.path.insert(0, str(SCRIPTS))
-from admit_scene import preflight
-from procurement import build
-from simready import check, convert, require_ready
+from ply_scene_reconstructor.admit_scene import preflight
+from ply_scene_reconstructor.procurement import build
+from ply_scene_reconstructor.simready import check, convert, require_ready
 
 
 def cube(stage, path):
@@ -203,7 +201,7 @@ class SimReadyTests(unittest.TestCase):
         self.assertFalse(result["items"][0]["simready_pass"])
         source = self.folder/"lamp.obj"
         source.write_text("# supplied geometry\n")
-        subprocess.run([sys.executable, str(SCRIPTS/"procurement.py"), "bind", "--mapping", str(output/"procurement.json"),
+        subprocess.run([sys.executable, "-m", "ply_scene_reconstructor", "procurement", "bind", "--mapping", str(output/"procurement.json"),
                         "--id", "lamp", "--source", str(source), "--units-m", "1", "--up-axis", "Z"], check=True, capture_output=True)
         item = json.loads((output/"procurement.json").read_text())["items"][0]
         self.assertEqual(item["source_uri"], str(source))

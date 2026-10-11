@@ -8,10 +8,8 @@ import threading
 import time
 import unittest
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"
-sys.path.insert(0, str(SCRIPTS))
-from og_scene_manifest import plan_update
-from og_scene_service import request, serve_requests
+from ply_scene_reconstructor.og_scene_manifest import plan_update
+from ply_scene_reconstructor.og_scene_service import request, serve_requests
 
 
 def scene():

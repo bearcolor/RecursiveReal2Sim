@@ -4,7 +4,7 @@
 
 检查场景、生成脚本与逐物体清单：几何须为 OmniGibson 资产或独立建模，材质使用 OmniGibson 原生来源，最终物理结构按 OmniGibson 要求实现；精确材质匹配与完整物理检查遵守后续优先级。初版允许记录清楚的近似资产或基础几何占位；最终验收须解决所有占位差异。扫描网格、PLY/3DGS 及参考渲染仅用于参照，不能出现在候选场景中充当背景或物体，也不能将其颜色烘焙成贴图、顶点色或发光表面。原生材质自带的贴图允许保留。
 
-在场景验收记录中保存 `reconstruction_method_pass` 和来源检查依据。发现上述替代方式时设为 `false`，保留失败证据并改为逐物体重建。`compare_views.py` 只检查图像与相机，不能判断建模方式是否合规；其 `metric_pass` 或退出码 0 不能覆盖此项失败。
+在场景验收记录中保存 `reconstruction_method_pass` 和来源检查依据。发现上述替代方式时设为 `false`，保留失败证据并改为逐物体重建。`ply-scene compare-views` 只检查图像与相机，不能判断建模方式是否合规；其 `metric_pass` 或退出码 0 不能覆盖此项失败。
 
 ## 阶段检查与修补循环
 
@@ -25,12 +25,12 @@
 
 ## 相机与空间合同
 
-`sample_views.py` 读取事先测量的 free-space PNG：纯白像素代表已知可用相机位置，黑色为障碍/未知区域。图像第 0 行对应最大 Y；`--origin X_MIN Y_MIN` 是图像左下角在世界中的坐标，`--resolution` 单位米/像素。地图不仅应考虑地面占用，还应避开所选相机高度范围内的柜体、悬挂物和未扫描空间。
+`ply-scene sample-views` 读取事先测量的 free-space PNG：纯白像素代表已知可用相机位置，黑色为障碍/未知区域。图像第 0 行对应最大 Y；`--origin X_MIN Y_MIN` 是图像左下角在世界中的坐标，`--resolution` 单位米/像素。地图不仅应考虑地面占用，还应避开所选相机高度范围内的柜体、悬挂物和未扫描空间。
 
 脚本在 clearance 内缩后的可用像素上随机选择位置、yaw、pitch 和高度。它不执行三维碰撞检查；生成后须在参考几何和重建中确认相机没有穿墙/置于物体内部。无效批次记录原因后整批重采样，不从评分差的相机中择优删除。需要覆盖独立房间或关键物体时可额外增加专项批次，不能用它们替代随机批次。
 
 ```bash
-uv run "$SKILL_DIR/scripts/sample_views.py" \
+python -m ply_scene_reconstructor sample-views \
   --free-space /work/free_space.png --origin -8 -5 --resolution 0.05 \
   --floor-z -0.19 --height 1.2 1.6 --clearance 0.35 --count 10 --seed 6101 \
   --output /work/evaluation/batch_6101/cameras.json
@@ -56,7 +56,7 @@ uv run "$SKILL_DIR/scripts/sample_views.py" \
 原始 3DGS 参考：在已经支持当前 GPU 的 torch/gsplat 环境中执行，不为运行这个脚本重装用户的 CUDA 栈。
 
 ```bash
-python "$SKILL_DIR/scripts/render_ply_views.py" \
+python -m ply_scene_reconstructor render-ply-views \
   --ply /data/scene.ply --cameras /work/evaluation/batch_6101/cameras.json \
   --output /work/evaluation/batch_6101/reference
 ```
@@ -66,14 +66,14 @@ python "$SKILL_DIR/scripts/render_ply_views.py" \
 Blender 建模预览（保留 `.blend` 的光照/色彩设置）：
 
 ```bash
-blender --background /work/scene.blend --python "$SKILL_DIR/scripts/render_blender_views.py" -- \
+blender --background --python-exit-code 1 /work/scene.blend --python "$(python -m ply_scene_reconstructor resource blender_entry.py)" -- render-blender-views \
   --cameras /work/evaluation/batch_6101/cameras.json --output /work/evaluation/batch_6101/blender
 ```
 
 供用户审查的场景使用 OmniGibson 或约定的独立 Isaac Sim 运行时渲染，标签写实际后端；Blender 仅用于内部建模调试。独立导出和验证见 [isaac_runtime.md](isaac_runtime.md)。在当前项目可工作的 OmniGibson 环境/容器内执行：
 
 ```bash
-python "$SKILL_DIR/scripts/render_og_views.py" \
+python -m ply_scene_reconstructor render-og-views \
   --socket /work/runtime/og.sock --cameras /work/evaluation/batch_6101/cameras.json \
   --output /work/evaluation/batch_6101/omnigibson
 ```
@@ -87,7 +87,7 @@ python "$SKILL_DIR/scripts/render_og_views.py" \
 初版、局部检查、进度消息和最终报告中的每个场景视角都遵守相同流程：用共享相机清单分别渲染 PLY 与当前 OmniGibson 场景，两侧完成后一起生成审查图。不要求两个后端在同一时刻占用 GPU，但必须使用同一组相机与本轮记录的输入；不能把“看起来角度差不多”的图片拼在一起。
 
 ```bash
-uv run "$SKILL_DIR/scripts/make_review_pairs.py" \
+python -m ply_scene_reconstructor make-review-pairs \
   --cameras /work/evaluation/batch_6101/cameras.json \
   --reference /work/evaluation/batch_6101/reference --candidate /work/evaluation/batch_6101/omnigibson \
   --output /work/evaluation/batch_6101/review
@@ -106,7 +106,7 @@ uv run "$SKILL_DIR/scripts/make_review_pairs.py" \
 每轮同时运行下述 RGB 比较器和 [SAM 3 双侧实例分割评估器](segmentation_evaluation.md)。后者分别分割同相机的两侧原图，输出逐物体指标和修补清单；通过要求包括完整类别覆盖核对。两个评估器都逐视角通过后，才进入冻结后的全新 10 视角复验；分割通过不能代替材质、颜色或交互检查。
 
 ```bash
-uv run "$SKILL_DIR/scripts/compare_views.py" \
+python -m ply_scene_reconstructor compare-views \
   --cameras /work/evaluation/batch_6101/cameras.json \
   --reference /work/evaluation/batch_6101/reference --candidate /work/evaluation/batch_6101/omnigibson \
   --output /work/evaluation/batch_6101/comparison --device cpu
@@ -114,7 +114,7 @@ uv run "$SKILL_DIR/scripts/compare_views.py" \
 
 已有匹配依赖时直接 `python`；LPIPS 首次使用可能下载官方 torchvision AlexNet 权重。没有权重/依赖时让错误显式出现，不能替换成未训练网络或跳过 LPIPS。
 
-默认 [acceptance.json](acceptance.json) 是此 skill 的严格工程验收配置，**不是“人眼无法分辨”的公认定理**：
+默认 `acceptance.json`（用 `ply-scene resource acceptance.json` 定位） 是此 skill 的严格工程验收配置，**不是“人眼无法分辨”的公认定理**：
 
 | 条件（每张图） | 默认阈值 |
 |---|---|

@@ -4,9 +4,9 @@
 
 需要量化两侧重建差异时，运行 [SAM 3 双侧实例分割评估器](segmentation_evaluation.md)。它在两侧独立推理并进行一对一匹配、逐实例评分与覆盖核对；下文的单侧测量不提供这些评估结果。
 
-已有参考深度和 SAM mask 时，可按 [物体几何查询](object_geometry.md) 使用 `inspect_object_geometry.py` 复核关键点、ROI、可见范围、空间关系和候选包围盒。它在 CPU 读取保存的证据，无需新的 SAM 推理；要求原图像素、相机 Z 深度和显式 `world_to_scene`，不自动确认跨视角物体身份或完整尺寸。
+已有参考深度和 SAM mask 时，可按 [物体几何查询](object_geometry.md) 使用 `ply-scene inspect-object-geometry` 复核关键点、ROI、可见范围、空间关系和候选包围盒。它在 CPU 读取保存的证据，无需新的 SAM 推理；要求原图像素、相机 Z 深度和显式 `world_to_scene`，不自动确认跨视角物体身份或完整尺寸。
 
-需要把这些观测落到原始 PLY 顶点索引、保留跨轮 ID 或人工修正时，使用 [可编辑点实例](point_instances.md) 的 `segment_point_instances.py`。它读取本工具的 `objects.json` 和 mask，生成浏览器配对编辑页，支持点选/框选、排除、拆分、合并与清单关联；不修改本工具的原始报告，也不把点标签当成完整几何或验收结果。
+需要把这些观测落到原始 PLY 顶点索引、保留跨轮 ID 或人工修正时，使用 [可编辑点实例](point_instances.md) 的 `ply-scene segment-point-instances`。它读取本工具的 `objects.json` 和 mask，生成浏览器配对编辑页，支持点选/框选、排除、拆分、合并与清单关联；不修改本工具的原始报告，也不把点标签当成完整几何或验收结果。
 
 ## 安装与本地权重
 
@@ -15,9 +15,10 @@
 ```bash
 uv venv --python 3.12 .venv-sam3
 uv pip install --python .venv-sam3/bin/python -r requirements-sam3.txt
+uv pip install --python .venv-sam3/bin/python --no-deps -e .
 git lfs install --local
 git lfs pull --include='models/sam3/sam3.pt.part-*'
-.venv-sam3/bin/python skills/reconstruct-ply-scene/scripts/checkpoint_parts.py restore \
+.venv-sam3/bin/python -m ply_scene_reconstructor checkpoint-parts restore \
   --manifest models/sam3/manifest.json --output models/sam3/sam3.pt
 ```
 
@@ -29,10 +30,10 @@ git lfs pull --include='models/sam3/sam3.pt.part-*'
 
 ## 分割一批参考视角
 
-`reference/` 必须包含 `render_ply_views.py` 生成的 RGB、alpha、相机 Z 深度与元数据；`candidate/` 必须有同相机的 OmniGibson / Isaac Sim RGB 和真实后端元数据。两目录中的 `cameras.json` 必须与输入逐字节相同。工具核对相机、来源和分辨率后，先生成未标注的审查配对图。
+`reference/` 必须包含 `ply-scene render-ply-views` 生成的 RGB、alpha、相机 Z 深度与元数据；`candidate/` 必须有同相机的 OmniGibson / Isaac Sim RGB 和真实后端元数据。两目录中的 `cameras.json` 必须与输入逐字节相同。工具核对相机、来源和分辨率后，先生成未标注的审查配对图。
 
 ```bash
-.venv-sam3/bin/python skills/reconstruct-ply-scene/scripts/segment_ply_views.py \
+.venv-sam3/bin/python -m ply_scene_reconstructor segment-ply-views \
   --checkpoint models/sam3/sam3.pt \
   --cameras outputs/round_01/cameras.json \
   --reference outputs/round_01/reference \
@@ -41,7 +42,7 @@ git lfs pull --include='models/sam3/sam3.pt.part-*'
   --stage 1 --granularity fine
 ```
 
-输出目录必须不存在。与评估器共用 [evaluation_prompts.json](evaluation_prompts.json) 和 `--stage` / `--granularity`：为兼容已有调用，测量工具省略粒度时默认阶段 1 / `coarse`（22 类），阶段 3 为 `fine`（49 类），阶段 4 为 `all`（77 类含部件）。当前工作流显式指定粒度：第一阶段清点从大件 `coarse` 扩展到小件 `fine`，颜色阶段保留覆盖范围，形状及最终阶段用 `all`；不等物理阶段才补小件。粒度累积增加类别，不降低阈值；按场景继续扩充提示词。原 [segmentation_prompts.json](segmentation_prompts.json) 的床、柜子、洗衣机三类仍可用 `--prompts` 显式传入做专项测量，不能当成全场覆盖。提示文件为 JSON：
+输出目录必须不存在。与评估器共用 `evaluation_prompts.json`（用 `ply-scene resource evaluation_prompts.json` 定位） 和 `--stage` / `--granularity`：为兼容已有调用，测量工具省略粒度时默认阶段 1 / `coarse`（22 类），阶段 3 为 `fine`（49 类），阶段 4 为 `all`（77 类含部件）。当前工作流显式指定粒度：第一阶段清点从大件 `coarse` 扩展到小件 `fine`，颜色阶段保留覆盖范围，形状及最终阶段用 `all`；不等物理阶段才补小件。粒度累积增加类别，不降低阈值；按场景继续扩充提示词。原 `segmentation_prompts.json`（用 `ply-scene resource segmentation_prompts.json` 定位） 的床、柜子、洗衣机三类仍可用 `--prompts` 显式传入做专项测量，不能当成全场覆盖。提示文件为 JSON：
 
 ```json
 {"cabinet": {"text": "cabinet", "min_granularity": "coarse", "asset_categories": ["wardrobe", "bottom_cabinet", "top_cabinet"]}}

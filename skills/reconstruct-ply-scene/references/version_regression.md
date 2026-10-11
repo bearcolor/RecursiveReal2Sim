@@ -1,6 +1,6 @@
 # 同相机比较场景版本
 
-`compare_scene_versions.py` 在 CPU 上读取共同的参考 RGB / alpha、修改前后的重建 RGB 和两个 manifest，比较固定相机下的逐视角及已确认物体区域。使用现有 NumPy、SciPy、Pillow、scikit-image，不启动模拟器、SAM 或 LPIPS，也不修改场景。
+`ply-scene compare-scene-versions` 在 CPU 上读取共同的参考 RGB / alpha、修改前后的重建 RGB 和两个 manifest，比较固定相机下的逐视角及已确认物体区域。使用现有 NumPy、SciPy、Pillow、scikit-image，不启动模拟器、SAM 或 LPIPS，也不修改场景。
 
 它回答“这次修改在这些固定画面里改善或退化了什么”。这份回归报告不能替代每轮新随机 10 视角、SAM 双侧评估、coverage、人工审查或物理验收；始终输出 `fresh_random_acceptance:false`、`overall_acceptance:"not_evaluated"`。
 
@@ -28,7 +28,7 @@
 ```
 
 ```bash
-python skills/reconstruct-ply-scene/scripts/compare_scene_versions.py \
+python -m ply_scene_reconstructor compare-scene-versions \
   --query /work/review/version_query.json \
   --output /work/review/version_report.json
 ```
@@ -78,4 +78,4 @@ python skills/reconstruct-ply-scene/scripts/compare_scene_versions.py \
 
 报告保存查询配置、工具、共同相机、三个目录的相机／render_info、两个 manifest、所有使用的参考 RGB / alpha、候选 RGB 和物体 mask 的路径及 SHA-256；区域 ROI、实际参数、worker 版本和不可核验设置断言直接写入报告。`manifest_changes` 仅比较 manifest 中的物体条目增删及改变，不解析外部资源依赖。
 
-逐视角与固定区域的进退证据应与同相机配对审查一起使用。此工具不生成审查图片；需要展示画面时，继续按 [评估流程](evaluation.md) 用 `make_review_pairs.py` 生成 PLY / 重建配对图。
+逐视角与固定区域的进退证据应与同相机配对审查一起使用。此工具不生成审查图片；需要展示画面时，继续按 [评估流程](evaluation.md) 用 `ply-scene make-review-pairs` 生成 PLY / 重建配对图。

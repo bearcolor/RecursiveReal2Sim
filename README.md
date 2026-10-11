@@ -1,8 +1,17 @@
 # PLY Scene Reconstructor
 
-用于 Codex 的 `reconstruct-ply-scene` skill：以 PLY / 3DGS 为参考，逐物体重建可交互的 OmniGibson 场景，并通过随机视角比较反复修正。
+以 PLY / 3DGS 为参考，逐物体重建可交互场景的 Python 程序。提供统一的 `ply-scene` CLI 和 Python API，支持测量、资产检索、渲染、分割、物理检查与搭建过程录制；Codex 通过 `reconstruct-ply-scene` skill 调用同一套程序。
 
-本仓库仅发布 skill、通用工具、相关测试及其 SAM 3 依赖。具体场景的建模脚本、布局配置、资产、检查点、对比图和实测记录保存在本地项目工作区，不提交到本仓库。本地 `examples/`、`scenes/`、`outputs/` 和 `artifacts/` 均已忽略。
+本仓库发布程序、skill、测试及其 SAM 3 依赖。具体场景的建模脚本、布局配置、资产、检查点、对比图和实测记录保存在本地项目工作区，不提交到本仓库。本地 `examples/`、`scenes/`、`outputs/` 和 `artifacts/` 均已忽略。
+
+```text
+src/ply_scene_reconstructor/       程序实现、CLI、配置与页面模板
+skills/reconstruct-ply-scene/      Codex 操作指南及旧命令的薄转发入口
+tests/                           程序、协议与安装兼容性测试
+models/sam3/                     独立管理的模型权重与许可
+```
+
+核心实现不依赖 skill 或 Codex。常驻模拟器负责场景执行，录制器作为客户端按步骤记录；各场景工作区保存自己的版本和日志。模块边界和兼容方式见 [架构说明](docs/architecture.md)。
 
 按四级优先级推进：
 
@@ -18,6 +27,7 @@
 工具与约束：
 
 - [常驻 OmniGibson](skills/reconstruct-ply-scene/references/resident_runtime.md)：启动一次，复用已加载场景处理连续渲染；位置、关节和颜色直接更新，模型/尺寸变化只重载相关物体，保留进程与场景版本来源。
+- [搭建过程日志与延时回放](skills/reconstruct-ply-scene/references/scene_recording.md)：默认按一次有意义的修改批次记录差异、清单与固定机位配对图；可选细粒度值差异和完整 USD 检查点，导出离线交互时间线、动态 WebP 或 MP4，支持按真实保存的版本补录历史。
 - 索引本地 BEHAVIOR 资产：`reuse` 严格筛选尺寸，`prototype` 返回近似占位候选及真实尺寸误差，`design-reference` 提供建模参照；不强行拉伸模型。
 - 进入形状阶段后，只有对照确认现有模型不合适时才用 Blender 建模或编辑，并参考相似物体的真实关节结构。
 - 第一阶段无可用模型时用逐物体简单几何明确占位；形状阶段简单物体用 Blender 绘制，复杂对象优先编辑原生模型。第四阶段经 SimReady 检查/转换后正式物理入场；仍无法解决的对象生成可填写 OBJ / Sketchfab 映射的[采购清单](skills/reconstruct-ply-scene/references/simready.md)。
@@ -40,7 +50,24 @@
 
 ## 安装与使用
 
-将 [skills/reconstruct-ply-scene](skills/reconstruct-ply-scene) 放入 `~/.codex/skills/reconstruct-ply-scene`，或设置了 `CODEX_HOME` 时放入其 `skills` 子目录。已有同名 skill 时先检查差异。
+在仓库根目录将程序安装到实际使用的 Python 环境。已有依赖时使用 editable 安装，共享这一份源码：
+
+```bash
+uv pip install --python /path/to/python --no-deps -e .
+/path/to/python -m ply_scene_reconstructor --help
+/path/to/python -m ply_scene_reconstructor scene-recorder --help
+```
+
+激活该环境后也可以直接使用 `ply-scene`。新建 CPU 环境按需安装 `.[geometry,recording,usd]`；RGB 评分需要 `evaluation` extra。SAM、gsplat、Blender、OG / Isaac Sim 继续使用各自已配置的环境，在每个环境安装基础包或挂载源码；具体见 [运行环境与迁移](skills/reconstruct-ply-scene/references/program.md)。基础包没有第三方依赖，查询索引和发送运行时请求不会加载模拟器。
+
+需要 Codex 工作流时，再将 [skills/reconstruct-ply-scene](skills/reconstruct-ply-scene) 链接到 `~/.codex/skills/reconstruct-ply-scene`，或设置了 `CODEX_HOME` 时链接到其 `skills` 子目录。已有同名目录先检查差异并保存备份；新安装可执行：
+
+```bash
+mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
+ln -s "$PWD/skills/reconstruct-ply-scene" "${CODEX_HOME:-$HOME/.codex}/skills/reconstruct-ply-scene"
+```
+
+skill 只提供流程与调用说明；单独复制 skill 不会安装程序。旧 `scripts/<tool>.py` 暂时转发到已安装包，新代码使用 CLI 或 `from ply_scene_reconstructor...`。
 
 在新会话中调用：
 
@@ -58,30 +85,31 @@
 
 | 工具 | 用途 | 环境 |
 |---|---|---|
-| `asset_index.py` | 建索引、查类别、严格尺寸匹配、初版占位和设计参照 | Python 标准库 |
-| `decode_asset.py` | 本地解码选中的 USD 和关节报告 | `uv run` / cryptography + usd-core |
-| `inspect_articulation.py` | 检查已有或新建 USD 关节 | `uv run` / usd-core |
-| `simready.py` / `admit_scene.py` | 物理检查、转换、估计记录及逐资产入场门槛 | NumPy + usd-core |
-| `check_scene_placement.py` / `settle_scene.py` | 实时碰撞部件穿透检查、有界重力落稳预览与场景恢复；[用法](skills/reconstruct-ply-scene/references/placement_physics.md) | 常驻 OG / PhysX；快照复核仅 NumPy + SciPy |
-| `procurement.py` / `import_obj_blender.py` | 缺失资产清单、ID → 文件/链接映射、米制 OBJ 导入 | Python 标准库 / Blender |
-| `tune_materials.py` | 检查原生材质槽、实例调色及 OmniPBR 粗糙度；CLI 覆盖文件和运行时 API | `uv run` / usd-core；真实渲染在 OmniGibson 内 |
-| `sample_views.py` | 按 free-space 地图随机采样相机 | `uv run` / NumPy + SciPy + Pillow |
-| `render_ply_views.py` | 3DGS 配对参考图、alpha、深度 | 已配置 CUDA 的 torch + gsplat + plyfile |
-| `render_blender_views.py` | Blender 建模预览 | Blender 的 Python |
-| `og_scene_service.py` / `og_scene_manifest.py` | 常驻服务、增量加载、状态与检查点导出 | 服务使用 OG；请求客户端仅标准库 |
-| `render_og_views.py` | 默认向常驻服务请求配对渲染；保留一次性兼容入口 | 客户端仅标准库；捕获在 OG 中 |
-| `export_isaac_scene.py` / `render_isaac_views.py` | 导出真实位姿及依赖，在独立 Isaac Sim 中验证和渲染 | 构建时 OG，交付运行时 Isaac Sim |
-| `make_review_pairs.py` | 核对相机与来源，生成左 PLY / 右重建的审查图，标注后端和 seed | `uv run` / Pillow |
-| `segment_ply_views.py` | SAM 3 分割、深度测量、跨视角关联候选和配对标注图 | 独立 Python 3.12 / CUDA / SAM 3，见分割说明 |
-| `segment_point_instances.py` | 原始点/Gaussian 索引、稳定实例 ID、浏览器修正、可见包围盒与清单关联 | CPU / NumPy + SciPy + Pillow + plyfile，无需新的 SAM 推理 |
-| `coarse_segment_ply.py` | 无模型三维粗分割、平面保留、几何/颜色图分块、原始点索引和粗包围盒 | CPU / NumPy + SciPy + Pillow + plyfile，无需相机或模型 |
-| `inspect_object_geometry.py` | 已有深度与关键点/ROI/mask 的几何查询、空间关系及候选盒/AABB 对照 | CPU / NumPy + SciPy + Pillow，无需新的 SAM 推理 |
-| `track_object_issues.py` | 已确认物体身份的 SAM 问题聚合、跨轮台账与明确证据关闭 | CPU / Python 标准库 |
-| `plan_object_views.py` | 目标近景相机候选生成及已有参考深度的视域/可见支持核验 | CPU / NumPy + SciPy + Pillow |
-| `compare_scene_versions.py` | 同相机版本回归、固定物体区域误差及渲染颜色统计 | CPU / NumPy + SciPy + Pillow + scikit-image |
-| `evaluate_sam3_views.py` | 两侧独立分割、一对一匹配、实例评分、修补清单和覆盖核对 | 同一 SAM 3 环境，见[评估用法](skills/reconstruct-ply-scene/references/segmentation_evaluation.md) |
-| `checkpoint_parts.py` | 无损拆分 / 校验还原 Git LFS checkpoint 分片 | Python 标准库 |
-| `compare_views.py` | 逐张严格评分和对照图 | `uv run` / torch + torchvision + LPIPS + scikit-image |
+| `ply-scene asset-index` | 建索引、查类别、严格尺寸匹配、初版占位和设计参照 | Python 标准库 |
+| `ply-scene decode-asset` | 本地解码选中的 USD 和关节报告 | cryptography + usd-core |
+| `ply-scene inspect-articulation` | 检查已有或新建 USD 关节 | usd-core |
+| `ply-scene simready` / `ply-scene admit-scene` | 物理检查、转换、估计记录及逐资产入场门槛 | NumPy + usd-core |
+| `ply-scene check-scene-placement` / `ply-scene settle-scene` | 实时碰撞部件穿透检查、有界重力落稳预览与场景恢复；[用法](skills/reconstruct-ply-scene/references/placement_physics.md) | 常驻 OG / PhysX；快照复核仅 NumPy + SciPy |
+| `ply-scene procurement` / `ply-scene import-obj-blender` | 缺失资产清单、ID → 文件/链接映射、米制 OBJ 导入 | Python 标准库 / Blender |
+| `ply-scene tune-materials` | 检查原生材质槽、实例调色及 OmniPBR 粗糙度；CLI 覆盖文件和运行时 API | usd-core；真实渲染在 OmniGibson 内 |
+| `ply-scene sample-views` | 按 free-space 地图随机采样相机 | NumPy + SciPy + Pillow |
+| `ply-scene render-ply-views` | 3DGS 配对参考图、alpha、深度 | 已配置 CUDA 的 torch + gsplat + plyfile |
+| `ply-scene render-blender-views` | Blender 建模预览 | Blender 的 Python |
+| `ply-scene og-scene-service` / `og_scene_manifest.py` | 常驻服务、增量加载、状态与检查点导出 | 服务使用 OG；请求客户端仅标准库 |
+| `ply-scene render-og-views` | 默认向常驻服务请求配对渲染；保留一次性兼容入口 | 客户端仅标准库；捕获在 OG 中 |
+| `export_isaac_scene.py` / `ply-scene render-isaac-views` | 导出真实位姿及依赖，在独立 Isaac Sim 中验证和渲染 | 构建时 OG，交付运行时 Isaac Sim |
+| `ply-scene make-review-pairs` | 核对相机与来源，生成左 PLY / 右重建的审查图，标注后端和 seed | Pillow |
+| `ply-scene scene-recorder` | 搭建步骤记录、版本差异、可选 USD 检查点、历史导入及离线时间线/延时动画 | Pillow；实时捕获用常驻 OG，MP4 另需 FFmpeg |
+| `ply-scene segment-ply-views` | SAM 3 分割、深度测量、跨视角关联候选和配对标注图 | 独立 Python 3.12 / CUDA / SAM 3，见分割说明 |
+| `ply-scene segment-point-instances` | 原始点/Gaussian 索引、稳定实例 ID、浏览器修正、可见包围盒与清单关联 | CPU / NumPy + SciPy + Pillow + plyfile，无需新的 SAM 推理 |
+| `ply-scene coarse-segment-ply` | 无模型三维粗分割、平面保留、几何/颜色图分块、原始点索引和粗包围盒 | CPU / NumPy + SciPy + Pillow + plyfile，无需相机或模型 |
+| `ply-scene inspect-object-geometry` | 已有深度与关键点/ROI/mask 的几何查询、空间关系及候选盒/AABB 对照 | CPU / NumPy + SciPy + Pillow，无需新的 SAM 推理 |
+| `ply-scene track-object-issues` | 已确认物体身份的 SAM 问题聚合、跨轮台账与明确证据关闭 | CPU / Python 标准库 |
+| `ply-scene plan-object-views` | 目标近景相机候选生成及已有参考深度的视域/可见支持核验 | CPU / NumPy + SciPy + Pillow |
+| `ply-scene compare-scene-versions` | 同相机版本回归、固定物体区域误差及渲染颜色统计 | CPU / NumPy + SciPy + Pillow + scikit-image |
+| `ply-scene evaluate-sam3-views` | 两侧独立分割、一对一匹配、实例评分、修补清单和覆盖核对 | 同一 SAM 3 环境，见[评估用法](skills/reconstruct-ply-scene/references/segmentation_evaluation.md) |
+| `ply-scene checkpoint-parts` | 无损拆分 / 校验还原 Git LFS checkpoint 分片 | Python 标准库 |
+| `ply-scene compare-views` | 逐张严格评分和对照图 | torch + torchvision + LPIPS + scikit-image |
 
 渲染脚本不会替用户安装或重配 CUDA / OmniGibson。LPIPS 首次使用可能下载 torchvision 的 AlexNet 权重。没有 Blender skill 时可以直接使用本机 Blender CLI。
 
@@ -101,4 +129,4 @@ python -m unittest discover -s tests -v
 
 SimReady 测试验证缺失物理参数的转换、原有关节保留、缺关节拒绝、空腔保护、材质绑定、资源或合同变更使旧报告失效，以及用户提供来源后仍须检查。这是项目入场协议，不是 NVIDIA 官方认证；落地/关节运动与最终视觉验收须另行验证。
 
-仓库包含 skill、脚本、测试，以及通过 **Git LFS** 管理的 SAM 3 权重无损分片；[权重来源、许可与还原方法](models/sam3/README.md)。原始 PLY、BEHAVIOR 资产、解码文件和密钥不入库。使用资产时沿用相应项目的许可与既有授权。
+仓库包含程序、skill、测试，以及通过 **Git LFS** 管理的 SAM 3 权重无损分片；[权重来源、许可与还原方法](models/sam3/README.md)。原始 PLY、BEHAVIOR 资产、解码文件和密钥不入库。使用资产时沿用相应项目的许可与既有授权。

@@ -8,8 +8,7 @@ from unittest.mock import Mock, patch
 
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills/reconstruct-ply-scene/scripts'))
-from sam3_runtime import load_model
+from ply_scene_reconstructor.sam3_runtime import load_model
 
 
 class RuntimeTests(unittest.TestCase):

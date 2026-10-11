@@ -9,9 +9,8 @@ import unittest
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"))
-from checkpoint_parts import pack, restore
-from segment_ply_views import annotated_pair, associate, lift_mask, visible_geometry
+from ply_scene_reconstructor.checkpoint_parts import pack, restore
+from ply_scene_reconstructor.segment_ply_views import annotated_pair, associate, lift_mask, visible_geometry
 
 
 class SegmentationGeometryTests(unittest.TestCase):

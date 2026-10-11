@@ -1,6 +1,6 @@
 # 查询物体位置、尺寸与空间关系
 
-`inspect_object_geometry.py` 从已保存的相机 Z 深度、alpha、关键点、ROI 或已有 SAM mask 提取几何证据，比较候选包围盒与运行时 AABB。适合复核相邻、前后、支撑高度、可见尺寸及摆放冲突。它只在 CPU 使用 NumPy、SciPy、Pillow，不启动模拟器或新的 SAM 推理，也不修改场景。
+`ply-scene inspect-object-geometry` 从已保存的相机 Z 深度、alpha、关键点、ROI 或已有 SAM mask 提取几何证据，比较候选包围盒与运行时 AABB。适合复核相邻、前后、支撑高度、可见尺寸及摆放冲突。它只在 CPU 使用 NumPy、SciPy、Pillow，不启动模拟器或新的 SAM 推理，也不修改场景。
 
 ## 输入与坐标合同
 
@@ -20,7 +20,7 @@
 下面的路径、ID 和像素仅示范格式，运行前替换为项目中已核实的值。输出父目录须存在，输出文件须不存在。
 
 ```bash
-python skills/reconstruct-ply-scene/scripts/inspect_object_geometry.py \
+python -m ply_scene_reconstructor inspect-object-geometry \
   --query /work/measurements/geometry_query.json \
   --output /work/measurements/geometry_report.json
 ```

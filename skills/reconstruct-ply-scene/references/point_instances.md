@@ -1,8 +1,8 @@
 # 可编辑的原始 PLY 点实例
 
-需要跨视角、跨轮保留物体身份，修正 SAM 漏检/误选，或把测量关联到重建清单时，运行 `segment_point_instances.py`。它补充现有 `segment_ply_views.py`，不替代 SAM 双侧评估、完整尺寸核验或场景验收。
+需要跨视角、跨轮保留物体身份，修正 SAM 漏检/误选，或把测量关联到重建清单时，运行 `ply-scene segment-point-instances`。它补充现有 `ply-scene segment-ply-views`，不替代 SAM 双侧评估、完整尺寸核验或场景验收。
 
-工具在 CPU 使用 NumPy、SciPy、Pillow、plyfile；可使用已有渲染环境，或通过 `uv run` 安装脚本声明的依赖。不启动模拟器、不重新推理 SAM、不下载模型。已有的配对图、参考深度和 alpha 即可使用；SAM 结果可选。
+工具在 CPU 使用 NumPy、SciPy、Pillow、plyfile；可使用已有渲染环境，或安装程序的 `geometry` extra。不启动模拟器、不重新推理 SAM、不下载模型。已有的配对图、参考深度和 alpha 即可使用；SAM 结果可选。
 
 初次建场、尚无图像 mask 时，可以先用 [无模型三维粗分割](coarse_segmentation.md) 直接处理 PLY。获得配对捕获后，在本工具查询中加入 `"proposals": "coarse/v001/proposals.json"` 导入候选；省略 `segmentation` 即可不依赖 SAM。导入核对输入哈希、相同 `frame` 和原始点索引，类别保持未知；重复导入同一报告不重复创建。粗分割输出本身不需要配对捕获，浏览器审查仍需要两侧同相机图像。
 
@@ -31,10 +31,10 @@
 ```
 
 ```bash
-python scripts/segment_point_instances.py --query scene/instances.query.json --output scene/instances/v001
+python -m ply_scene_reconstructor segment-point-instances --query scene/instances.query.json --output scene/instances/v001
 ```
 
-`sources` 可以包含多批视角，每个 ID 不重复；`segmentation` 可省略以便从人工选择开始。参考目录须有 `render_ply_views.py` 的相机 Z 深度、alpha、来源信息及 RGB；候选须是真实 OmniGibson / Isaac Sim 渲染，并使用逐字节相同的相机文件。普通点云也可输入，但仍需要上述深度/相机契约的配对捕获，本工具不额外提供普通点云渲染器。
+`sources` 可以包含多批视角，每个 ID 不重复；`segmentation` 可省略以便从人工选择开始。参考目录须有 `ply-scene render-ply-views` 的相机 Z 深度、alpha、来源信息及 RGB；候选须是真实 OmniGibson / Isaac Sim 渲染，并使用逐字节相同的相机文件。普通点云也可输入，但仍需要上述深度/相机契约的配对捕获，本工具不额外提供普通点云渲染器。
 
 `scene_manifest` 可选，读取 `objects` 和 `visual_prototypes`，不会修改清单或场景。绑定后可查看对应资产条目；条目提供 `bbox_center`、局部 `size_xyz_m` 和 `yaw_deg` 或 `orientation_xyzw` 时，报告可见点落在候选包围盒外的比例、局部范围差及可见点中位数偏移。它们不等于完整尺寸误差或自动位姿修正。
 
@@ -56,7 +56,7 @@ python scripts/segment_point_instances.py --query scene/instances.query.json --o
 ```
 
 ```bash
-python scripts/segment_point_instances.py --query scene/revision.query.json \
+python -m ply_scene_reconstructor segment-point-instances --query scene/revision.query.json \
   --edits scene/instance_edits.json --output scene/instances/v002
 ```
 

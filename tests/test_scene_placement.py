@@ -8,9 +8,8 @@ import unittest
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"))
-from check_scene_placement import check_snapshot, convex, convex_contact
-from settle_scene import pose_change, supported, validate_query, within_limits
+from ply_scene_reconstructor.check_scene_placement import check_snapshot, convex, convex_contact
+from ply_scene_reconstructor.settle_scene import pose_change, supported, validate_query, within_limits
 
 
 def box(center, size, yaw=0):

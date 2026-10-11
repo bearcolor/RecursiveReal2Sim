@@ -9,7 +9,6 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts/track_object_issues.py"
 
 
 class ObjectIssueSmokeTests(unittest.TestCase):
@@ -56,7 +55,7 @@ class ObjectIssueSmokeTests(unittest.TestCase):
         query = {"schema_version": 1, "round_id": round_id, "manifest": "manifest.json", "evaluations": reports, **options}
         query_path = self.root / self.save(f"{round_id}.query.json", query)
         output = self.root / f"{round_id}.ledger.json"
-        result = subprocess.run([sys.executable, str(SCRIPT), "--query", str(query_path), "--output", str(output)],
+        result = subprocess.run([sys.executable, "-m", "ply_scene_reconstructor", "track-object-issues", "--query", str(query_path), "--output", str(output)],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(output.read_text()), output.name
@@ -87,7 +86,7 @@ class ObjectIssueSmokeTests(unittest.TestCase):
         bad_query = {"schema_version": 1, "round_id": "bad", "manifest": "manifest.json", "evaluations": ["sam.json"],
                      "mappings": [{**self.mapping(report), "evaluation_sha256": "0" * 64}]}
         query = self.root / self.save("bad.query.json", bad_query)
-        result = subprocess.run([sys.executable, str(SCRIPT), "--query", str(query), "--output", str(self.root / "bad.json")],
+        result = subprocess.run([sys.executable, "-m", "ply_scene_reconstructor", "track-object-issues", "--query", str(query), "--output", str(self.root / "bad.json")],
                                 capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.root / "bad.json").exists())

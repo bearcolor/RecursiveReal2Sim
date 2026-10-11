@@ -1,6 +1,6 @@
 # 物体问题台账
 
-`track_object_issues.py` 在 CPU 用 Python 标准库读取已有 SAM 双侧评估、当前 manifest、已核实的身份映射和上一版台账。它按稳定 `scene_object_id` 归并诊断，保留阶段中的 `keep/defer` 意见，不启动推理或模拟器，也不增删场景物体。
+`ply-scene track-object-issues` 在 CPU 用 Python 标准库读取已有 SAM 双侧评估、当前 manifest、已核实的身份映射和上一版台账。它按稳定 `scene_object_id` 归并诊断，保留阶段中的 `keep/defer` 意见，不启动推理或模拟器，也不增删场景物体。
 
 ## 最小运行
 
@@ -18,7 +18,7 @@
 在仓库根目录运行：
 
 ```bash
-python3 skills/reconstruct-ply-scene/scripts/track_object_issues.py \
+python3 -m ply_scene_reconstructor track-object-issues \
   --query outputs/round_01/object_issues.query.json \
   --output outputs/round_01/object_issues.json
 ```

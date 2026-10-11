@@ -1,12 +1,12 @@
 # 无模型的三维粗分割
 
-重建开始时，需要快速得到物体候选和初始空间范围，先运行 `coarse_segment_ply.py`。直接使用 PLY 的三维点和可选颜色，不需要 SAM、模型权重、相机、参考深度或已有重建。用于粗清点和摆放原型，之后结合视角确认类别、合并碎片、拆分粘连。
+重建开始时，需要快速得到物体候选和初始空间范围，先运行 `ply-scene coarse-segment-ply`。直接使用 PLY 的三维点和可选颜色，不需要 SAM、模型权重、相机、参考深度或已有重建。用于粗清点和摆放原型，之后结合视角确认类别、合并碎片、拆分粘连。
 
 它输出的是**未知类别的几何候选**，不保证一块对应一个完整物体。相邻/接触物体可能合并，同物体可能按颜色、棱边、遮挡分成几块。不能自动把候选数写成真实物体总数，不能用可见包围盒代替完整尺寸，也不将候选扫描点导出为重建几何或贴图。
 
 ## 独立运行
 
-使用 CPU 环境中的 NumPy、SciPy、Pillow、plyfile，或 `uv run` 自动安装脚本声明的依赖。在项目工作区创建 `coarse.query.json`，路径相对该文件；先核验米制和 Z-up。`world_to_scene` 只允许保持 Z-up 的刚体变换，不能隐式猜测尺度。
+使用 CPU 环境中的 NumPy、SciPy、Pillow、plyfile，或安装程序的 `geometry` extra。在项目工作区创建 `coarse.query.json`，路径相对该文件；先核验米制和 Z-up。`world_to_scene` 只允许保持 Z-up 的刚体变换，不能隐式猜测尺度。
 
 ```json
 {
@@ -24,7 +24,7 @@
 在 skill 根目录运行，输出目录必须不存在：
 
 ```bash
-python scripts/coarse_segment_ply.py --query /path/to/project/coarse.query.json --output /path/to/project/coarse/v001
+python -m ply_scene_reconstructor coarse-segment-ply --query /path/to/project/coarse.query.json --output /path/to/project/coarse/v001
 ```
 
 普通 PLY 使用 XYZ，可选 `red/green/blue`（整数 0–255 或浮点 0–1）。标准未压缩 3DGS 使用 Gaussian 中心，先按 sigmoid opacity 和 exp(scale) 筛选；颜色取裁剪到 0–1 的 SH DC 近似，只用于分块。它不是精确表面，也不使用完整视角相关 SH。压缩 PLY 应先解码，不能当作普通点云。

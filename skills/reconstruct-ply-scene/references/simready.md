@@ -48,8 +48,8 @@
 `required_movable_joints` 根据目标物体应有的交互填写，不能为了放行无关节的候选而改成 0。`expected_size_xyz_m` 可指定物体局部 XYZ 尺寸，默认相对容差 0.15；不自动缩放几何。单位和朝向不符要真实变换几何，不能只改 metadata。
 
 ```bash
-python scripts/simready.py check --usd source.usd --spec spec.json --report before.json
-python scripts/simready.py convert --usd source.usd --spec spec.json --output ready.usd --report report.json
+python -m ply_scene_reconstructor simready check --usd source.usd --spec spec.json --report before.json
+python -m ply_scene_reconstructor simready convert --usd source.usd --spec spec.json --output ready.usd --report report.json
 ```
 
 失败返回非零，报告列出原因。转换输出必须是新路径，保留原件。转换器补千克单位、物理材质、缺失质量/质心/惯量及所选碰撞近似；已有有效质量和惯量默认保留，确需重估可显式设 `reestimate_mass: true`。`link_mass_kg` 可按 link 的完整 prim 路径指定质量。所有估计写入报告。
@@ -71,7 +71,7 @@ Blender 导入导出可能丢失原生 MDL 与关节。必须用源 USD/原生�
 }
 ```
 
-运行 `python scripts/admit_scene.py --manifest scene_manifest.json`，或正式物理加载器在创建物体前调用 `preflight(manifest_path)`，**只加载返回的已检查 USD**，不能检查转换副本却再加载原始 `DatasetObject`。它复查 USD 与合同、核对报告指纹及完整对象覆盖；编辑几何、关节、外部纹理或合同后旧报告失效。正式入口必须接入此门槛；旧视觉原型没有报告时必须先完成转换和检查，不能直接把原型标签改成物理就绪。
+运行 `python -m ply_scene_reconstructor admit-scene --manifest scene_manifest.json`，或正式物理加载器在创建物体前调用 `preflight(manifest_path)`，**只加载返回的已检查 USD**，不能检查转换副本却再加载原始 `DatasetObject`。它复查 USD 与合同、核对报告指纹及完整对象覆盖；编辑几何、关节、外部纹理或合同后旧报告失效。正式入口必须接入此门槛；旧视觉原型没有报告时必须先完成转换和检查，不能直接把原型标签改成物理就绪。
 
 预飞检查不包括运行时创建的不可见诊断球/相机，它们不是待重建物体。材质调色与场景摆放在已检查资产实例上进行；改变几何、碰撞、质量或关节须重新检查，场景实例的运行物理仍需测试。指纹使用原始 USD 层及实际资产依赖的内容，避免不同 USD 版本重新序列化造成误报；内置 OmniGlass/OmniPBR 等模块由渲染器安装提供，版本兼容性通过真实运行验证。
 
@@ -84,8 +84,8 @@ Blender 导入导出可能丢失原生 MDL 与关节。必须用源 USD/原生�
 - `sourcing_attempts`：逐项 `{method, result, reason}`。method 包含 `native_search`、`blender_scratch`、`edit_native`、`simready_conversion`；result 为 `failed`、`no_match`、`impractical` 或有具体原因的 `not_applicable`。不能假造已尝试记录；无资产可转换时明确写“不适用：尚无几何”。
 
 ```bash
-python scripts/procurement.py build --manifest scene_manifest.json --output sourcing_round_1
-python scripts/procurement.py bind --mapping sourcing_round_1/procurement.json \
+python -m ply_scene_reconstructor procurement build --manifest scene_manifest.json --output sourcing_round_1
+python -m ply_scene_reconstructor procurement bind --mapping sourcing_round_1/procurement.json \
   --id lamp_desk_north --source /path/to/lamp.obj --units-m 0.01 --up-axis Z
 ```
 
@@ -94,7 +94,7 @@ python scripts/procurement.py bind --mapping sourcing_round_1/procurement.json \
 接收 OBJ 后，以明确的源单位和朝向导入：
 
 ```bash
-blender --background --python scripts/import_obj_blender.py -- \
+blender --background --python-exit-code 1 --python "$(python -m ply_scene_reconstructor resource blender_entry.py)" -- import-obj-blender \
   --obj /path/to/lamp.obj --units-m 0.01 --up-axis Z --output imported_lamp
 ```
 

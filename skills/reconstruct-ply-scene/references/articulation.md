@@ -7,10 +7,10 @@
 ## 先看参照，再设计
 
 1. 按类别、部件数、开合方式筛选设计参照。尺寸不符的资产可以作为参照，但不因此成为可复用替代品。柜门优先参考柜门铰链，抽屉优先参考抽屉滑轨。
-2. 用 `decode_asset.py` 查看原模型和 `.inspection.json`，或对已有 USD 运行：
+2. 用 `ply-scene decode-asset` 查看原模型和 `.inspection.json`，或对已有 USD 运行：
 
    ```bash
-   uv run "$SKILL_DIR/scripts/inspect_articulation.py" \
+   python -m ply_scene_reconstructor inspect-articulation \
      --usd /work/reference/cabinet.usda --output /work/reference/cabinet_joints.json
    ```
 

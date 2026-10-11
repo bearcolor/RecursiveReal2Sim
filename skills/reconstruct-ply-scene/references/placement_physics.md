@@ -7,7 +7,7 @@
 常驻服务加载本版工具后运行：
 
 ```bash
-python "$SKILL_DIR/scripts/check_scene_placement.py" \
+python -m ply_scene_reconstructor check-scene-placement \
   --socket /work/runtime/og.sock --output /work/physics/placement_v01
 ```
 
@@ -29,7 +29,7 @@ python "$SKILL_DIR/scripts/check_scene_placement.py" \
 独立 CPU 复核无需启动模拟器，使用 NumPy / SciPy：
 
 ```bash
-python "$SKILL_DIR/scripts/check_scene_placement.py" \
+python -m ply_scene_reconstructor check-scene-placement \
   --snapshot /work/physics/placement_v01/collision_snapshot.json --output /work/physics/replay_v01
 ```
 
@@ -59,7 +59,7 @@ python "$SKILL_DIR/scripts/check_scene_placement.py" \
 ```
 
 ```bash
-python "$SKILL_DIR/scripts/settle_scene.py" --socket /work/runtime/og.sock \
+python -m ply_scene_reconstructor settle-scene --socket /work/runtime/og.sock \
   --query /work/physics/settle_query.json --output /work/physics/settle_v01
 ```
 

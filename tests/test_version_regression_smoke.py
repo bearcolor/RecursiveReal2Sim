@@ -13,7 +13,6 @@ from PIL import Image
 from skimage.color import rgb2lab
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts/compare_scene_versions.py"
 
 
 class VersionRegressionSmokeTests(unittest.TestCase):
@@ -61,7 +60,7 @@ class VersionRegressionSmokeTests(unittest.TestCase):
         (self.root / path).write_text(json.dumps(value, indent=2) + "\n")
 
     def cli(self, output="report.json"):
-        return subprocess.run([sys.executable, str(SCRIPT), "--query", str(self.root / "query.json"),
+        return subprocess.run([sys.executable, "-m", "ply_scene_reconstructor", "compare-scene-versions", "--query", str(self.root / "query.json"),
                                "--output", str(self.root / output)], capture_output=True, text=True)
 
     def test_cli_changes_fixed_masks_and_no_overwrite(self):

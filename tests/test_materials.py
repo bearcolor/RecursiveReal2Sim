@@ -9,9 +9,7 @@ import unittest
 
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"
-sys.path.insert(0, str(SCRIPTS))
-from tune_materials import apply_overrides, inspect_materials
+from ply_scene_reconstructor.tune_materials import apply_overrides, inspect_materials
 
 
 class MaterialTests(unittest.TestCase):
@@ -57,7 +55,7 @@ class MaterialTests(unittest.TestCase):
         return {"schema_version": 1, "overrides": [{"object": "bed_a", "material": "Looks/cloth", "parameters": parameters}]}
 
     def test_isolated_instance_preserves_textures_geometry_and_articulation(self):
-        from inspect_articulation import inspect
+        from ply_scene_reconstructor.inspect_articulation import inspect
         joints_before = inspect(self.stage)
         mesh = UsdGeom.Mesh(self.stage.GetPrimAtPath("/World/bed_a/bedding"))
         points = mesh.GetPointsAttr().Get()
@@ -136,7 +134,7 @@ class MaterialTests(unittest.TestCase):
         config = self.root / "overrides.json"
         config.write_text(json.dumps(self.config(diffuse_tint=[.8, .4, 1.0], albedo_add=.2)))
         output = self.root / "tuned.usda"
-        result = subprocess.run([sys.executable, str(SCRIPTS / "tune_materials.py"), "apply", "--usd", str(self.asset),
+        result = subprocess.run([sys.executable, "-m", "ply_scene_reconstructor", "tune-materials", "apply", "--usd", str(self.asset),
                                  "--object", "bed_a=/asset", "--config", str(config), "--output", str(output)],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)

@@ -12,9 +12,7 @@ import unittest
 import numpy as np
 from plyfile import PlyData, PlyElement
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"
-sys.path.insert(0, str(SCRIPTS))
-from coarse_segment_ply import build, estimate_normals, parameters_from, read_colors, segment_geometry, voxelize
+from ply_scene_reconstructor.coarse_segment_ply import build, estimate_normals, parameters_from, read_colors, segment_geometry, voxelize
 
 
 def sphere(center):
@@ -102,7 +100,7 @@ class CoarseSegmentationTests(unittest.TestCase):
         path = self.root / "query.json"
         path.write_text(json.dumps(query))
         output = self.root / "output"
-        process = subprocess.run([sys.executable, str(SCRIPTS / "coarse_segment_ply.py"), "--query", str(path), "--output", str(output)],
+        process = subprocess.run([sys.executable, "-m", "ply_scene_reconstructor", "coarse-segment-ply", "--query", str(path), "--output", str(output)],
                                  capture_output=True, text=True)
         self.assertEqual(process.returncode, 0, process.stderr)
         report = json.loads((output / "proposals.json").read_text())

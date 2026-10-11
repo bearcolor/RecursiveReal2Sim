@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ply-scene-reconstructor"
+dynamic = ["version"]
+description = "Tools for measuring, rebuilding, evaluating and recording interactive scenes from PLY / 3DGS references"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+geometry = ["numpy>=1.24,<3", "scipy>=1.10,<2", "Pillow>=10,<13", "plyfile>=1,<2"]
+recording = ["Pillow>=10,<13"]
+usd = ["numpy>=1.24,<3", "usd-core>=24", "cryptography>=41"]
+evaluation = ["numpy>=1.24,<3", "scipy>=1.10,<2", "Pillow>=10,<13", "scikit-image>=0.21", "torch>=2", "torchvision", "lpips>=0.1.4"]
+
+[project.scripts]
+ply-scene = "ply_scene_reconstructor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = {attr = "ply_scene_reconstructor.__version__"}
+
+[tool.setuptools.package-data]
+ply_scene_reconstructor = ["data/*.json", "data/*.html", "data/*.py"]

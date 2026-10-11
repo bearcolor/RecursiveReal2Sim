@@ -4,11 +4,10 @@ import json
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"))
 import omnigibson as og
 from omnigibson.macros import gm
-from check_scene_placement import write_check
-from settle_scene import settle
+from ply_scene_reconstructor.check_scene_placement import write_check
+from ply_scene_reconstructor.settle_scene import settle
 
 gm.ENABLE_OBJECT_STATES = False
 gm.ENABLE_TRANSITION_RULES = False

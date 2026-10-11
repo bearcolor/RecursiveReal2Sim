@@ -12,9 +12,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"
-sys.path.insert(0, str(SCRIPTS))
-import asset_index
+from ply_scene_reconstructor import asset_index
 
 
 class IndexTests(unittest.TestCase):
@@ -61,7 +59,7 @@ class IndexTests(unittest.TestCase):
         self.assertAlmostEqual(result["candidates"][0]["uniform_scale"], 1.1)
 
     def test_prototype_cli_returns_ranked_placeholders_without_relaxing_reuse(self):
-        command = [sys.executable, str(SCRIPTS / "asset_index.py"), "--index", str(self.index), "search",
+        command = [sys.executable, "-m", "ply_scene_reconstructor", "asset-index", "--index", str(self.index), "search",
                    "--category", "cabinet", "--size", "12", "12", "12"]
         reuse = json.loads(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
         self.assertEqual(reuse["status"], "no_match")
@@ -86,7 +84,7 @@ class CameraTests(unittest.TestCase):
             mask = np.zeros((100, 100), dtype=np.uint8)
             mask[10:90, 10:90] = 255
             Image.fromarray(mask).save(root / "map.png")
-            command = [sys.executable, str(SCRIPTS / "sample_views.py"), "--free-space", str(root / "map.png"),
+            command = [sys.executable, "-m", "ply_scene_reconstructor", "sample-views", "--free-space", str(root / "map.png"),
                        "--origin", "-2.5", "-2.5", "--resolution", ".05", "--floor-z", "-.2", "--seed", "123"]
             for name in ("first", "second"):
                 subprocess.run(command + ["--output", str(root / f"{name}.json")], check=True, capture_output=True)
@@ -105,7 +103,7 @@ class CameraTests(unittest.TestCase):
 
 class ReviewPairTests(unittest.TestCase):
     def test_lossless_single_view_pair_and_reject_mismatched_sources(self):
-        from make_review_pairs import make_pairs
+        from ply_scene_reconstructor.make_review_pairs import make_pairs
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             reference, candidate = root / "reference", root / "candidate"
@@ -156,7 +154,7 @@ class ReviewPairTests(unittest.TestCase):
 
 class ComparisonTests(unittest.TestCase):
     def test_identical_images_pass_but_one_local_defect_fails_the_batch(self):
-        from compare_views import DEFAULT_PROFILE, compare
+        from ply_scene_reconstructor.compare_views import DEFAULT_PROFILE, compare
         import torch
         torch.set_num_threads(2)
         with tempfile.TemporaryDirectory() as directory:

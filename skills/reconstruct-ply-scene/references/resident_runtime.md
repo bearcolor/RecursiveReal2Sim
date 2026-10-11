@@ -7,7 +7,7 @@
 在当前已可工作的 OG 环境中启动服务；容器需要把 socket 目录和项目工作区挂载到客户端使用的同一绝对路径。数据集/key 沿用已有只读挂载，不传进请求或日志。容器以 root 运行时传 `--owner-uid` 为宿主用户 UID，socket 权限为 0600。
 
 ```bash
-OMNIGIBSON_HEADLESS=1 python "$SKILL_DIR/scripts/og_scene_service.py" serve \
+OMNIGIBSON_HEADLESS=1 python -m ply_scene_reconstructor og-scene-service serve \
   --scene-builder /work/build_scene.py --scene-dir /work/reconstruction_v1 \
   --socket /work/runtime/og.sock > /work/runtime/worker.log 2>&1
 ```
@@ -15,16 +15,18 @@ OMNIGIBSON_HEADLESS=1 python "$SKILL_DIR/scripts/og_scene_service.py" serve \
 这是持续运行的前台命令，放入项目的持久进程/容器管理方式中。等 `og.ready.json` 出现并且 `status` 返回后再发送任务；ready 文件不是实时健康检查。不要为每个请求再次执行启动命令。
 
 ```bash
-python "$SKILL_DIR/scripts/og_scene_service.py" status --socket /work/runtime/og.sock
-python "$SKILL_DIR/scripts/og_scene_service.py" update --socket /work/runtime/og.sock --scene-dir /work/reconstruction_v2
-python "$SKILL_DIR/scripts/render_og_views.py" --socket /work/runtime/og.sock \
+python -m ply_scene_reconstructor og-scene-service status --socket /work/runtime/og.sock
+python -m ply_scene_reconstructor og-scene-service update --socket /work/runtime/og.sock --scene-dir /work/reconstruction_v2
+python -m ply_scene_reconstructor render-og-views --socket /work/runtime/og.sock \
   --cameras /work/batch_6102/cameras.json --output /work/batch_6102/omnigibson
-python "$SKILL_DIR/scripts/og_scene_service.py" export --socket /work/runtime/og.sock --output /work/checkpoint_v2
+python -m ply_scene_reconstructor og-scene-service export --socket /work/runtime/og.sock --output /work/checkpoint_v2
 ```
 
 `update` 成功才捕获该版本；先把改动持久化到项目 manifest 和版本化资产中，再请求增量加载。结果包含 session ID、进程 PID、revision、已加载 manifest 的 hash、首次加载耗时和增量更新耗时。每次捕获保存这些来源及实际相机位姿/内参；不能把磁盘上新 manifest 的 hash 冒充尚未加载的场景。输出目录必须是新的。
 
-`render_og_views.py --scene-builder ...` 保留为明确的一次性兼容入口，不再作为迭代默认方式。需要结束时显式发送 `og_scene_service.py shutdown --socket ...`。客户端超时不代表任务没执行，不能自动重放更新或渲染；先查进程、日志和输出。命令失败会使服务退出，禁止从半更新状态继续出图。发现遗留 socket/ready 文件时先核实原进程已退出，再清理并从保存的 manifest 重启。
+正常搭建过程默认经 [过程录制器](scene_recording.md) 记录：用 `record --scene-dir 新版本 --title 修改说明` 包住一次增量更新与固定机位捕获，按有意义的修改批次保存日志，不逐 API 记录。此入口使用现有 `status/update/render/export` 命令，无需升级或重启 worker；后续随机视角评估仍单独执行。
+
+`ply-scene render-og-views --scene-builder ...` 保留为明确的一次性兼容入口，不再作为迭代默认方式。需要结束时显式发送 `ply-scene og-scene-service shutdown --socket ...`。客户端超时不代表任务没执行，不能自动重放更新或渲染；先查进程、日志和输出。命令失败会使服务退出，禁止从半更新状态继续出图。发现遗留 socket/ready 文件时先核实原进程已退出，再清理并从保存的 manifest 重启。
 
 ## 场景加载器接口
 
@@ -37,7 +39,7 @@ python "$SKILL_DIR/scripts/og_scene_service.py" export --socket /work/runtime/og
 使用本技能 `objects` / `simready` / `visual_prototypes` 格式的项目可以使用 `og_scene_manifest.py`：
 
 ```python
-from og_scene_manifest import read_manifest, apply_update
+from ply_scene_reconstructor.og_scene_manifest import read_manifest, apply_update
 
 # 首次 build_scene 完成后，保存与实际加载输入一致的快照。
 env._reconstruction_manifest = read_manifest(scene_dir / "scene_manifest.json")
@@ -57,10 +59,10 @@ def update_scene(env, scene_dir):
 
 ## 显存与成对审查
 
-服务支持 `check_placement` 和 `settle_preview` 请求，分别由 `check_scene_placement.py --socket`、`settle_scene.py --socket` 调用，见 [摆放物理检查](placement_physics.md)。前者只读实时碰撞几何；后者有界推进物理并恢复对象状态，保存待采用位姿，不修改 manifest 或 revision。采用结果仍须新建 manifest 后调用 `update`。旧服务进程未加载新命令时，先保存检查点，再为此次服务代码升级重启一次；不能向旧进程试发未知命令，也不为每次检查重启。
+服务支持 `check_placement` 和 `settle_preview` 请求，分别由 `ply-scene check-scene-placement --socket`、`ply-scene settle-scene --socket` 调用，见 [摆放物理检查](placement_physics.md)。前者只读实时碰撞几何；后者有界推进物理并恢复对象状态，保存待采用位姿，不修改 manifest 或 revision。采用结果仍须新建 manifest 后调用 `update`。旧服务进程未加载新命令时，先保存检查点，再为此次服务代码升级重启一次；不能向旧进程试发未知命令，也不为每次检查重启。
 
 常驻会保留显存。PLY 与 SAM 3 按显存余量安排：可先渲染本轮 PLY，再在常驻进程空闲时运行能容纳的评估；不要求多个 GPU 任务并发。显存确实不足时记录原因并保存检查点后显式关闭服务，为重任务让出显存，再恢复。不能把每轮无条件关闭包装成常驻。
 
-相机随机采样和审查合同保持不变：每轮新 seed 的 10 视角加必要局部诊断，PLY 与 OG 共用相机文件，输出由 `make_review_pairs.py` 配对。服务提速不允许复用过期重建图、减少视角、改分辨率或放宽评分。
+相机随机采样和审查合同保持不变：每轮新 seed 的 10 视角加必要局部诊断，PLY 与 OG 共用相机文件，输出由 `ply-scene make-review-pairs` 配对。服务提速不允许复用过期重建图、减少视角、改分辨率或放宽评分。
 
 验证常驻实现时，至少连续捕获两次并核实 session ID/PID 相同、没有第二次全场加载，再更新一个位姿及一个资产，确认仅预期对象变化。记录实际耗时；不要把省下的启动时间当作 GPU 渲染本身也等比例加速。

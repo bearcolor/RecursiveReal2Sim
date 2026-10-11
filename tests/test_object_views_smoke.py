@@ -11,7 +11,6 @@ import numpy as np
 from PIL import Image
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts/plan_object_views.py"
 
 
 class ObjectViewsSmokeTests(unittest.TestCase):
@@ -36,7 +35,7 @@ class ObjectViewsSmokeTests(unittest.TestCase):
         (self.root / path).write_text(json.dumps(value, indent=2) + "\n")
 
     def cli(self, *args, check=True):
-        return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], check=check, capture_output=True, text=True)
+        return subprocess.run([sys.executable, "-m", "ply_scene_reconstructor", "plan-object-views", *map(str, args)], check=check, capture_output=True, text=True)
 
     def plan(self, output="plan"):
         self.write("query.json", self.query)

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>场景搭建回放</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.6 system-ui, sans-serif; background: #15191f; color: #e9eef4; }
+  body { max-width: 1600px; margin: auto; padding: 24px; }
+  h1 { margin: 0; font-size: 25px; } p { color: #b9c4d0; }
+  .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 18px 0; }
+  button, select { font: inherit; padding: 6px 12px; color: inherit; background: #28333e; border: 1px solid #566474; border-radius: 6px; }
+  button { cursor: pointer; } input { flex: 1; min-width: 180px; accent-color: #70c9be; }
+  img { width: 100%; height: auto; background: #202831; border: 1px solid #3c4856; }
+  #caption { font-size: 20px; margin-bottom: 0; } #time { color: #a7b5c6; }
+  #changes { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 280px; overflow: auto; }
+  a { color: #89d6cd; } #pending { color: #e9bf7a; }
+</style>
+<h1 id="title"></h1>
+<p>固定机位 · 左侧 PLY，右侧重建。播放真实记录的步骤；步骤间没有补造的物体运动，也不代表验收通过。</p>
+<div class="controls">
+  <button id="previous" aria-label="上一步">←</button><button id="play">播放</button><button id="next" aria-label="下一步">→</button>
+  <label>机位 <select id="view"></select></label>
+  <label>每步 <select id="speed"><option value=".5">0.5 秒</option><option value="1">1 秒</option><option value="2">2 秒</option><option value="4">4 秒</option></select></label>
+  <input id="step" aria-label="搭建步骤" type="range" min="0" value="0"><span id="count"></span>
+</div>
+<img id="frame" alt="同相机 PLY 与重建的配对画面">
+<p id="caption"></p><div id="time"></div><p id="note"></p>
+<p><a id="manifest">本步场景清单</a> · <a id="record">本步完整记录</a> · <a id="movie">下载动画</a></p>
+<div id="changes"></div><p id="pending"></p>
+<script>
+const data = __TIMELINE_DATA__;
+const el = id => document.getElementById(id);
+let index = 0, timer = null;
+el('title').textContent = data.title;
+document.title = data.title + ' · 搭建回放';
+for (const view of data.views) el('view').add(new Option(view, view));
+el('view').value = data.movie.view;
+el('step').max = data.steps.length - 1;
+el('movie').href = data.movie.file;
+el('movie').download = data.movie.file;
+el('speed').value = String(data.seconds_per_step);
+if (!el('speed').value) { el('speed').add(new Option(data.seconds_per_step + ' 秒', data.seconds_per_step)); el('speed').value = data.seconds_per_step; }
+if (data.pending_transactions.length) el('pending').textContent = '有 ' + data.pending_transactions.length + ' 个未完成记录，未加入回放；请检查日志 pending 目录。';
+function show() {
+  const s = data.steps[index], base = 'steps/' + s.id + '/';
+  el('frame').src = base + el('view').value + '_pair.png';
+  el('step').value = index;
+  el('count').textContent = (index + 1) + ' / ' + data.steps.length;
+  el('caption').textContent = s.title;
+  el('time').textContent = '阶段 ' + (s.stage ?? '未注明') + ' · 版本 ' + (s.version ?? '未注明') + ' · ' +
+    (s.origin === 'historical_import' ? '历史导入，原始时间未知' : new Date(s.occurred_at).toLocaleString());
+  el('note').textContent = s.note;
+  el('manifest').href = base + 'scene_manifest.json'; el('record').href = base + 'step.json';
+  const c = s.changes;
+  el('changes').textContent = ['新增：' + (c.added.join('、') || '无'), '移除：' + (c.removed.join('、') || '无'),
+    '修改：' + (Object.entries(c.changed).map(([id, fields]) => id + ' [' + fields.join(', ') + ']').join('；') || '无'),
+    '场景字段：' + (c.scene_fields.join('、') || '无')].join('\n');
+}
+function pause() { clearInterval(timer); timer = null; el('play').textContent = '播放'; }
+function play() {
+  pause(); el('play').textContent = '暂停';
+  timer = setInterval(() => { index = (index + 1) % data.steps.length; show(); }, Number(el('speed').value) * 1000);
+}
+el('play').onclick = () => timer ? pause() : play();
+el('previous').onclick = () => { pause(); index = Math.max(0, index - 1); show(); };
+el('next').onclick = () => { pause(); index = Math.min(data.steps.length - 1, index + 1); show(); };
+el('step').oninput = () => { pause(); index = Number(el('step').value); show(); };
+el('view').onchange = show;
+el('speed').onchange = () => { if (timer) play(); };
+show();
+</script>
+</html>

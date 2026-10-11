@@ -13,9 +13,8 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/reconstruct-ply-scene/scripts"))
-from evaluate_sam3_views import REFERENCES, annotated_pair, audit_report, compare_category, coverage_audit, evaluate
-from segmentation_scope import select_prompts
+from ply_scene_reconstructor.evaluate_sam3_views import REFERENCES, annotated_pair, audit_report, compare_category, coverage_audit, evaluate
+from ply_scene_reconstructor.segmentation_scope import select_prompts
 
 PROFILE = json.loads((REFERENCES / "segmentation_acceptance.json").read_text())
 
@@ -219,10 +218,10 @@ class PrecisionProvenanceTests(unittest.TestCase):
             reports = []
             module = SimpleNamespace(Sam3Processor=lambda *args, **kwargs: object())
             with patch.dict(sys.modules, {'sam3.model.sam3_image_processor': module}):
-                with patch('evaluate_sam3_views.load_model', return_value=(object(), {'policy': 'test-mixed-policy'})), \
-                        patch('evaluate_sam3_views.make_pairs'), \
-                        patch('evaluate_sam3_views.importlib.metadata.version', return_value='local-test'), \
-                        patch('evaluate_sam3_views.infer_image', return_value=fake_inference) as infer:
+                with patch('ply_scene_reconstructor.evaluate_sam3_views.load_model', return_value=(object(), {'policy': 'test-mixed-policy'})), \
+                        patch('ply_scene_reconstructor.evaluate_sam3_views.make_pairs'), \
+                        patch('ply_scene_reconstructor.evaluate_sam3_views.importlib.metadata.version', return_value='local-test'), \
+                        patch('ply_scene_reconstructor.evaluate_sam3_views.infer_image', return_value=fake_inference) as infer:
                     for dtype in ['float32', 'bfloat16']:
                         args = argparse.Namespace(checkpoint=root / 'checkpoint.pt', cameras=root / 'cameras.json',
                                                   reference=root / 'reference', candidate=root / 'candidate',
