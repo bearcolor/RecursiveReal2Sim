@@ -57,6 +57,8 @@ def update_scene(env, scene_dir):
 
 ## 显存与成对审查
 
+服务支持 `check_placement` 和 `settle_preview` 请求，分别由 `check_scene_placement.py --socket`、`settle_scene.py --socket` 调用，见 [摆放物理检查](placement_physics.md)。前者只读实时碰撞几何；后者有界推进物理并恢复对象状态，保存待采用位姿，不修改 manifest 或 revision。采用结果仍须新建 manifest 后调用 `update`。旧服务进程未加载新命令时，先保存检查点，再为此次服务代码升级重启一次；不能向旧进程试发未知命令，也不为每次检查重启。
+
 常驻会保留显存。PLY 与 SAM 3 按显存余量安排：可先渲染本轮 PLY，再在常驻进程空闲时运行能容纳的评估；不要求多个 GPU 任务并发。显存确实不足时记录原因并保存检查点后显式关闭服务，为重任务让出显存，再恢复。不能把每轮无条件关闭包装成常驻。
 
 相机随机采样和审查合同保持不变：每轮新 seed 的 10 视角加必要局部诊断，PLY 与 OG 共用相机文件，输出由 `make_review_pairs.py` 配对。服务提速不允许复用过期重建图、减少视角、改分辨率或放宽评分。

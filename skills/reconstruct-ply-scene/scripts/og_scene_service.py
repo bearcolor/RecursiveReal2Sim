@@ -86,6 +86,12 @@ class SceneWorker:
             report = self.builder["update_scene"](self.env, Path(payload["scene_dir"]).resolve())
             self.revision += 1
             return {**self.status(), "update_seconds": time.monotonic() - started, "changes": report}
+        if command == "check_placement":
+            from check_scene_placement import write_check
+            return write_check(self.env, payload["output"], payload["settings"], self.status())
+        if command == "settle_preview":
+            from settle_scene import settle
+            return settle(self.env, payload["query"], payload["output"], self.status())
         if command == "export":
             from export_isaac_scene import export_scene
             import omnigibson as og

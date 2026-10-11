@@ -62,6 +62,7 @@
 | `decode_asset.py` | 本地解码选中的 USD 和关节报告 | `uv run` / cryptography + usd-core |
 | `inspect_articulation.py` | 检查已有或新建 USD 关节 | `uv run` / usd-core |
 | `simready.py` / `admit_scene.py` | 物理检查、转换、估计记录及逐资产入场门槛 | NumPy + usd-core |
+| `check_scene_placement.py` / `settle_scene.py` | 实时碰撞部件穿透检查、有界重力落稳预览与场景恢复；[用法](skills/reconstruct-ply-scene/references/placement_physics.md) | 常驻 OG / PhysX；快照复核仅 NumPy + SciPy |
 | `procurement.py` / `import_obj_blender.py` | 缺失资产清单、ID → 文件/链接映射、米制 OBJ 导入 | Python 标准库 / Blender |
 | `tune_materials.py` | 检查原生材质槽、实例调色及 OmniPBR 粗糙度；CLI 覆盖文件和运行时 API | `uv run` / usd-core；真实渲染在 OmniGibson 内 |
 | `sample_views.py` | 按 free-space 地图随机采样相机 | `uv run` / NumPy + SciPy + Pillow |
