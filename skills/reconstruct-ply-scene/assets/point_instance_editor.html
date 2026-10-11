@@ -81,6 +81,7 @@ function updateDetails() {
     const g = item.geometry, support = item.measurement_support, comparison = item.scene_comparison;
     const vector = values => values.map(value => value.toFixed(3)).join(" × ");
     const lines = [`物体：${item.id}`, `类别：${item.category}`, `身份：${item.identity_status === 'confirmed' ? '已核对' : '待核对'}`];
+    if (item.proposal_kind) lines.push(`三维粗分割：${item.proposal_kind === 'planar_patch' ? '平面候选' : '物体候选'}${item.category === 'unknown' ? '（类别待确认）' : ''}`);
     if (item.pending) lines.push("新物体待应用，尚无测量。");
     else lines.push(`所选点：${item.point_count}　可测点：${item.uncontested_point_count}`);
     if (support) lines.push(`支持视角：${support.independent_view_count}　冲突点：${support.contested_point_count}`);

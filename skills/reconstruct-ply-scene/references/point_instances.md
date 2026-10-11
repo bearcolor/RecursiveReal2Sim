@@ -4,6 +4,8 @@
 
 工具在 CPU 使用 NumPy、SciPy、Pillow、plyfile；可使用已有渲染环境，或通过 `uv run` 安装脚本声明的依赖。不启动模拟器、不重新推理 SAM、不下载模型。已有的配对图、参考深度和 alpha 即可使用；SAM 结果可选。
 
+初次建场、尚无图像 mask 时，可以先用 [无模型三维粗分割](coarse_segmentation.md) 直接处理 PLY。获得配对捕获后，在本工具查询中加入 `"proposals": "coarse/v001/proposals.json"` 导入候选；省略 `segmentation` 即可不依赖 SAM。导入核对输入哈希、相同 `frame` 和原始点索引，类别保持未知；重复导入同一报告不重复创建。粗分割输出本身不需要配对捕获，浏览器审查仍需要两侧同相机图像。
+
 ## 建立第一版
 
 在场景工作区保存查询 JSON，路径相对查询文件解析。PLY 顶点和相机世界坐标必须已经是同一米制 Z-up 坐标系。`world_to_scene` 是从该世界到重建场景的刚体变换，必须保持 Z-up；不靠它猜测或改变尺度。`scale_evidence` 记录已有尺度核验依据。

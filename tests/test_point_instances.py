@@ -229,6 +229,33 @@ class PointInstanceTests(unittest.TestCase):
                            "scene_object_id": "absent"}]}, "wrong_binding")
         self.assertFalse((self.root / "wrong_binding").exists())
 
+    def test_standalone_3d_proposals_seed_editable_ids_without_sam_and_remain_editable(self):
+        from coarse_segment_ply import build as coarse_build
+        self.save("coarse.query.json", {"ply": "source.ply", "frame": self.query["frame"], "parameters": {
+            "voxel_size_m": .1, "outlier_radius_m": .4, "normal_radius_m": .6,
+            "normal_min_neighbors": 3, "cluster_radius_m": .36, "plane_min_voxels": 30}})
+        coarse_build(argparse.Namespace(query=self.root / "coarse.query.json", output=self.root / "coarse"))
+        query = copy.deepcopy(self.query)
+        del query["sources"][0]["segmentation"]
+        query["proposals"] = "coarse/proposals.json"
+        first = self.run_build(query, "v1")
+        self.assertEqual(first["summary"]["active_instances"], 1)
+        self.assertEqual(first["objects"]["coarse_000001"]["category"], "unknown")
+        self.assertEqual(first["objects"]["coarse_000001"]["proposal_kind"], "planar_patch")
+        next_query = {"previous": "v1/instances.json", "proposals": "coarse/proposals.json", "operations": [
+            {"op": "category", "object_id": "coarse_000001", "category": "surface"},
+            {"op": "split", "object_id": "coarse_000001", "new_object_id": "left_surface",
+             "selection": {"source": "a", "view": "front", "box_xyxy": [0, 0, 8, 12]}}]}
+        second = self.run_build(next_query, "v2")
+        self.assertEqual(second["summary"]["active_instances"], 2)
+        self.assertEqual(second["objects"]["coarse_000001"]["label"], first["objects"]["coarse_000001"]["label"])
+        report_path = self.root / "coarse/proposals.json"
+        report = json.loads(report_path.read_text())
+        report["source"]["sha256"] = "wrong"
+        report_path.write_text(json.dumps(report))
+        with self.assertRaisesRegex(ValueError, "different source"):
+            self.run_build(query, "bad_source")
+
 
 if __name__ == "__main__":
     unittest.main()

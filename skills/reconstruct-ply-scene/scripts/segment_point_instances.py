@@ -192,6 +192,34 @@ def active(state, identifier):
     return item
 
 
+def import_proposals(state, clouds, exclusions, path):
+    """Seed editable identities from a standalone 3D run without treating geometric fragments as recognized objects."""
+    report = read_json(path)
+    record = provenance(path)
+    imports = state.setdefault("proposal_imports", [])
+    if any(item["sha256"] == record["sha256"] for item in imports):
+        return
+    if report["source"]["sha256"] != state["source"]["sha256"] or report["source"]["point_count"] != state["source"]["point_count"]:
+        raise ValueError("3D proposals belong to a different source PLY")
+    if report["frame"] != state["frame"] or report["geometry_use"] != "measurement_reference_only":
+        raise ValueError("3D proposals require the same verified frame and measurement-only contract")
+    for candidate in report["candidates"]:
+        point_path = path.parent / candidate["points"]["path"]
+        if provenance(point_path)["sha256"] != candidate["points"]["sha256"]:
+            raise ValueError("3D proposal point indices changed")
+        indices = np.load(point_path, allow_pickle=False)
+        if indices.ndim != 1 or not np.issubdtype(indices.dtype, np.integer) or len(indices) != candidate["point_count"]:
+            raise ValueError("3D proposal requires a one-dimensional original vertex index array of the recorded length")
+        if len(indices) and (indices[0] < 0 or indices[-1] >= state["source"]["point_count"] or (np.diff(indices) <= 0).any()):
+            raise ValueError("3D proposal indices must be sorted, unique and within the PLY")
+        item = new_object(state, clouds, exclusions, "unknown", candidate["id"])
+        clouds[item["id"]] = indices
+        item["proposal_kind"] = candidate["proposal_kind"]
+        item["observations"].append({"kind": "geometric_3d_proposal", "report": record, "proposal_id": candidate["id"],
+                                     "selected_point_count": len(indices), "semantic_identity_confirmed": False})
+    imports.append(record)
+
+
 def apply_edits(state, clouds, exclusions, operations, sources, projections, root, manifest):
     for operation in operations:
         kind = operation["op"]
@@ -399,6 +427,8 @@ def build(args):
         raise ValueError("At least one paired camera source is required")
     projections = {(source["id"], view["id"]): project_visible(xyz, eligible, source, view, parameters)
                    for source in sources.values() for view in source["camera_data"]["views"]}
+    if "proposals" in query:
+        import_proposals(state, clouds, exclusions, (root / query["proposals"]).resolve())
     import_observations(state, clouds, exclusions, sources, projections, root)
     manifest_path = query.get("scene_manifest", state.get("scene_manifest", {}).get("path"))
     manifest = {}
