@@ -95,6 +95,8 @@ OmniGibson 提供资产加载、原生材质、关节结构及构建 API。用�
 
 已有深度与 mask 或人工关键点/ROI 时，按 [物体几何查询](references/object_geometry.md) 使用 `inspect_object_geometry.py` 在 CPU 复核尺寸、相邻关系和候选盒摆放；显式统一参考世界与场景坐标，保留无效深度和部分几何，不用表面中位数代替物体包围盒中心。此查询无需重新运行 SAM。
 
+SAM 差异需要跨视角、跨轮跟踪时，按 [物体问题台账](references/object_issues.md) 使用 `track_object_issues.py` 关联已确认的场景物体 ID，保留未确认身份、阶段保留与关闭证据。局部实例编号不跨轮通用，新批次未检测到不能自动关闭旧问题。
+
 - 每个候选保留来源视角、提示词、置信度、mask 和深度证据。检查同相机配对图后再确认类别、数量及关联；SAM 3 的漏检、重复分割和跨视角关联不能直接变成场景物体清单。
 - 可见范围不是完整物体尺寸，朝向轴也不确定正反；尤其不能用遮挡后的短边直接筛选严格复用资产。结合其他视角核实尺寸和朝向，再使用资产索引。类别映射只是检索建议，用 `asset_index.py categories` 核实库中真实类别。
 - mask、提取的扫描点和颜色只作测量证据，禁止转成重建几何、贴图或背景。分割置信度不表示重建相似度，不改变原有图像评分或交互验收标准。
@@ -115,6 +117,8 @@ OmniGibson 提供资产加载、原生材质、关节结构及构建 API。用�
 - 第一阶段尽早打开复用原型，继续补齐全场物体并校核姿态、尺寸；之后依次迭代颜色、形状和 SimReady 正确性。每轮保存配对图、原阈值分数和待办；早期不要求最终 RGB、分割细边界或完整物理验证通过才推进。
 - **每轮必须使用新 seed，重新 roll 10 个视角，不能一直围着同一批相机修补。** 用 `sample_views.py` 从有证据支持的室内可通行区域随机采样相机位置、高度、水平朝向及适度俯仰；记录 seed、地图及相机参数。地图应避开未知区域和相机高度处的障碍物，不能从重建中挑选“看起来最好”的区域。新批次要逐张审查，不能只挑熟悉方向；无效相机按参考覆盖或占用证据判定并记录原因，不按相似度挑选。
 - 旧批次只作为修改前后的回归对照，桌面等固定近景只作专项诊断；二者均不能抵消每轮新增的随机 10 视角。在清单中分别记录 `fresh_random_seed`、回归批次和专项近景，持续记录各区域、方位与高度的覆盖缺口，补充有依据的专项视角。
+- 目标区域看不清时，按 [目标诊断相机](references/object_views.md) 使用 `plan_object_views.py` 生成近景候选，再用参考捕获核验视域与深度支持。二维通行图及部分障碍记录不能证明完整三维净空，深度支持也不确认物体身份。
+- 修改前后的数值回归使用 [compare_scene_versions.py](references/version_regression.md)，核对同相机、同参考及渲染设置，绑定两版 manifest；颜色阶段可统计已确认的固定物体区域。它报告局部改善或退化，不替代原有 RGB/SAM 验收、新随机批次或人工审查，颜色统计不自动判断材质根因。
 - 对同一批相机渲染原始 PLY 和当前重建。3DGS 使用 `render_ply_views.py`；Blender 开发预览用 `render_blender_views.py`；重建侧使用 `render_og_views.py`，独立 Isaac Sim 交付使用 `render_isaac_views.py`。位姿、内参、分辨率、坐标系必须相同；禁止对图像事后配准、裁剪、缩放、挑选视角或套用参考图来骗过评分。
 - `compare_views.py` 输出逐视角 PSNR、SSIM、LPIPS、局部块分数、差分图和总览图。默认阈值是每张 **PSNR ≥ 35 dB、SSIM ≥ 0.98、LPIPS ≤ 0.03**，还必须通过局部误差和参考覆盖率检查，详见 [acceptance.json](references/acceptance.json)。不是 10 张的平均值通过即可。
 - **每轮新增 SAM 3 双侧实例评估**：按 [references/segmentation_evaluation.md](references/segmentation_evaluation.md) 运行 `evaluate_sam3_views.py compare`，以相同权重、提示词和置信度分别分割 PLY 与 OmniGibson 原图，逐类别一对一匹配，比较数量、mask IoU、边界、位置及面积；禁止从参考侧复制 mask 到候选侧。
