@@ -25,6 +25,7 @@
 - [材质调色](skills/reconstruct-ply-scene/references/materials.md)：第二优先级检查真实材质槽并按物体实例调整颜色乘数和亮度；重要形状问题处理后再迭代粗糙度等表面参数。保存可重放配置，保留原生纹理与物理结构；共用槽的部件一起变化，不自动按分割拆面。
 - 按需使用本地 `omnigibson.key` 解码选中资产，检查关节类型、轴、局部坐标、限位和父子 link。
 - 使用本地 SAM 3 权重分割 PLY 视角，结合深度生成可见尺寸、朝向轴及跨视角关联候选，辅助物体清点和资产检索；人工核实遮挡和完整尺寸后再使用。
+- [物体几何查询](skills/reconstruct-ply-scene/references/object_geometry.md)：在 CPU 读取已有深度、关键点/ROI/SAM mask，复核可见尺寸、空间关系和候选盒摆放，保留坐标转换与来源哈希。
 - 每轮用 SAM 3 分别分割 PLY 和 OmniGibson 的同相机画面，逐物体比较数量、IoU、边界、位置和面积，输出修补清单；扩展并核实所有可见类别的覆盖，未通过持续修改和复测。
 - 每轮随机 10 视角；原始 PLY 与重建共用相机，逐张比较 PSNR、SSIM、LPIPS、局部差异，输出差分图。
 - **所有供审查的视角都提供同相机对比图**：左 PLY、右 OmniGibson，位姿、内参和分辨率一致。初版、进度更新、局部检查及最终报告均使用配对图，不单独提供重建截图。
@@ -66,6 +67,7 @@
 | `export_isaac_scene.py` / `render_isaac_views.py` | 导出真实位姿及依赖，在独立 Isaac Sim 中验证和渲染 | 构建时 OG，交付运行时 Isaac Sim |
 | `make_review_pairs.py` | 核对相机与来源，生成左 PLY / 右重建的审查图，标注后端和 seed | `uv run` / Pillow |
 | `segment_ply_views.py` | SAM 3 分割、深度测量、跨视角关联候选和配对标注图 | 独立 Python 3.12 / CUDA / SAM 3，见分割说明 |
+| `inspect_object_geometry.py` | 已有深度与关键点/ROI/mask 的几何查询、空间关系及候选盒/AABB 对照 | CPU / NumPy + SciPy + Pillow，无需新的 SAM 推理 |
 | `evaluate_sam3_views.py` | 两侧独立分割、一对一匹配、实例评分、修补清单和覆盖核对 | 同一 SAM 3 环境，见[评估用法](skills/reconstruct-ply-scene/references/segmentation_evaluation.md) |
 | `checkpoint_parts.py` | 无损拆分 / 校验还原 Git LFS checkpoint 分片 | Python 标准库 |
 | `compare_views.py` | 逐张严格评分和对照图 | `uv run` / torch + torchvision + LPIPS + scikit-image |

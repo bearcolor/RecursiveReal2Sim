@@ -4,6 +4,8 @@
 
 需要量化两侧重建差异时，运行 [SAM 3 双侧实例分割评估器](segmentation_evaluation.md)。它在两侧独立推理并进行一对一匹配、逐实例评分与覆盖核对；下文的单侧测量不提供这些评估结果。
 
+已有参考深度和 SAM mask 时，可按 [物体几何查询](object_geometry.md) 使用 `inspect_object_geometry.py` 复核关键点、ROI、可见范围、空间关系和候选包围盒。它在 CPU 读取保存的证据，无需新的 SAM 推理；要求原图像素、相机 Z 深度和显式 `world_to_scene`，不自动确认跨视角物体身份或完整尺寸。
+
 ## 安装与本地权重
 
 在仓库根目录创建独立 Python 3.12 环境，避免修改 OmniGibson 的 torch / NumPy 环境：
