@@ -6,6 +6,8 @@
 
 已有参考深度和 SAM mask 时，可按 [物体几何查询](object_geometry.md) 使用 `inspect_object_geometry.py` 复核关键点、ROI、可见范围、空间关系和候选包围盒。它在 CPU 读取保存的证据，无需新的 SAM 推理；要求原图像素、相机 Z 深度和显式 `world_to_scene`，不自动确认跨视角物体身份或完整尺寸。
 
+需要把这些观测落到原始 PLY 顶点索引、保留跨轮 ID 或人工修正时，使用 [可编辑点实例](point_instances.md) 的 `segment_point_instances.py`。它读取本工具的 `objects.json` 和 mask，生成浏览器配对编辑页，支持点选/框选、排除、拆分、合并与清单关联；不修改本工具的原始报告，也不把点标签当成完整几何或验收结果。
+
 ## 安装与本地权重
 
 在仓库根目录创建独立 Python 3.12 环境，避免修改 OmniGibson 的 torch / NumPy 环境：

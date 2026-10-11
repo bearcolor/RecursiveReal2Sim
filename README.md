@@ -25,6 +25,7 @@
 - [材质调色](skills/reconstruct-ply-scene/references/materials.md)：第二优先级检查真实材质槽并按物体实例调整颜色乘数和亮度；重要形状问题处理后再迭代粗糙度等表面参数。保存可重放配置，保留原生纹理与物理结构；共用槽的部件一起变化，不自动按分割拆面。
 - 按需使用本地 `omnigibson.key` 解码选中资产，检查关节类型、轴、局部坐标、限位和父子 link。
 - 使用本地 SAM 3 权重分割 PLY 视角，结合深度生成可见尺寸、朝向轴及跨视角关联候选，辅助物体清点和资产检索；人工核实遮挡和完整尺寸后再使用。
+- [可编辑点实例](skills/reconstruct-ply-scene/references/point_instances.md)：将已有 mask 和深度映射回原始 PLY/Gaussian 索引，跨轮保留稳定 ID；浏览器点选、框选、排除、拆分、合并并关联重建清单，保留冲突点和部分几何。
 - [物体几何查询](skills/reconstruct-ply-scene/references/object_geometry.md)：在 CPU 读取已有深度、关键点/ROI/SAM mask，复核可见尺寸、空间关系和候选盒摆放，保留坐标转换与来源哈希。
 - [物体问题台账](skills/reconstruct-ply-scene/references/object_issues.md)：把已确认的 SAM 差异关联到稳定物体 ID，跨轮保留待核实、待修复和阶段保留记录；新视角未检测到不能自动关闭问题。
 - [目标诊断相机](skills/reconstruct-ply-scene/references/object_views.md)：为目标区域生成近景候选，再用已有参考深度与 alpha 核验视域和可见支持；固定近景不替代随机批次。
@@ -70,6 +71,7 @@
 | `export_isaac_scene.py` / `render_isaac_views.py` | 导出真实位姿及依赖，在独立 Isaac Sim 中验证和渲染 | 构建时 OG，交付运行时 Isaac Sim |
 | `make_review_pairs.py` | 核对相机与来源，生成左 PLY / 右重建的审查图，标注后端和 seed | `uv run` / Pillow |
 | `segment_ply_views.py` | SAM 3 分割、深度测量、跨视角关联候选和配对标注图 | 独立 Python 3.12 / CUDA / SAM 3，见分割说明 |
+| `segment_point_instances.py` | 原始点/Gaussian 索引、稳定实例 ID、浏览器修正、可见包围盒与清单关联 | CPU / NumPy + SciPy + Pillow + plyfile，无需新的 SAM 推理 |
 | `inspect_object_geometry.py` | 已有深度与关键点/ROI/mask 的几何查询、空间关系及候选盒/AABB 对照 | CPU / NumPy + SciPy + Pillow，无需新的 SAM 推理 |
 | `track_object_issues.py` | 已确认物体身份的 SAM 问题聚合、跨轮台账与明确证据关闭 | CPU / Python 标准库 |
 | `plan_object_views.py` | 目标近景相机候选生成及已有参考深度的视域/可见支持核验 | CPU / NumPy + SciPy + Pillow |

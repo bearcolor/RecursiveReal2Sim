@@ -95,6 +95,8 @@ OmniGibson 提供资产加载、原生材质、关节结构及构建 API。用�
 
 已有深度与 mask 或人工关键点/ROI 时，按 [物体几何查询](references/object_geometry.md) 使用 `inspect_object_geometry.py` 在 CPU 复核尺寸、相邻关系和候选盒摆放；显式统一参考世界与场景坐标，保留无效深度和部分几何，不用表面中位数代替物体包围盒中心。此查询无需重新运行 SAM。
 
+需要持久的原始点/Gaussian 归属或交互修正时，按 [可编辑点实例](references/point_instances.md) 使用 `segment_point_instances.py`：从已有 SAM mask 和配对深度映射回原始 PLY 顶点索引，跨轮保留稳定 ID，浏览器点选/框选、排除、拆分、合并并关联重建清单。保存冲突和未知点，核对后才确认身份；3DGS 中心投影只是近似归属，可见包围盒不是完整尺寸。编辑只改测量记录，不直接改场景或替代独立双侧评估。
+
 SAM 差异需要跨视角、跨轮跟踪时，按 [物体问题台账](references/object_issues.md) 使用 `track_object_issues.py` 关联已确认的场景物体 ID，保留未确认身份、阶段保留与关闭证据。局部实例编号不跨轮通用，新批次未检测到不能自动关闭旧问题。
 
 - 每个候选保留来源视角、提示词、置信度、mask 和深度证据。检查同相机配对图后再确认类别、数量及关联；SAM 3 的漏检、重复分割和跨视角关联不能直接变成场景物体清单。
