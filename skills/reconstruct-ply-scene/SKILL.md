@@ -36,6 +36,7 @@ In this mode, reconstruction images may come from OmniGibson or Isaac Sim and mu
 - Final reused assets must satisfy category, dimensions, appearance, and interaction requirements. Use independent geometry for custom models. Final doors and drawers need real links, colliders, and joints. Preserve native physics early and explicitly record unfinished interactions; static display is not real articulation.
 - **SimReady correctness is priority four; every asset must pass before physics delivery.** Early visual prototypes need only checks required to load, inspect, and hold the intended pose. Record `simready_status: pending` and retain existing passing asset reports. Formal physics admission uses `ply-scene simready` and `ply-scene admit-scene`; never fabricate or bypass their results. See [SimReady](references/simready.md).
 - **Prefer OmniGibson native material sources.** Preserve materials while iterating objects and dimensions. Bind existing same-category materials to custom placeholders so they display normally. Tune colors in the color stage, then precisely match materials after important shape issues. Native asset textures are allowed; scan textures are not. Record unresolved material gaps.
+- **Build windows as frames, glazing, and exterior illumination.** Read [windows of arbitrary dimensions](references/windows.md) when constructing or resizing windows. Inspect a native prototype, then parameterize frame/sash sections when dimensions differ, preserving their cross-sections instead of stretching the complete asset. Bind glass only to glazing, keep the wall aperture open, and use an exterior light facing indoors when outside geometry is unknown. A white rectangle does not verify a window.
 - Early material fixes should address only problems that obstruct inspection, such as missing materials, black surfaces, or incorrect transparency. In the color stage, inspect actual slots with `ply-scene tune-materials` and save multiplier/brightness settings. Defer texture, roughness, and lighting refinement. Shared slots change together; SAM segmentation does not establish independent materials. See [materials](references/materials.md).
 - These requirements take precedence over image scores. A violating version cannot be accepted even if its metrics pass.
 
@@ -60,7 +61,7 @@ Read [four-stage iteration and asset decisions](references/iteration_workflow.md
 
 Read tool references as needed:
 
-- [Asset index](references/assets.md), [articulation](references/articulation.md), [material tuning](references/materials.md), and [SimReady](references/simready.md).
+- [Asset index](references/assets.md), [windows and exterior daylight](references/windows.md), [articulation](references/articulation.md), [material tuning](references/materials.md), and [SimReady](references/simready.md).
 - [Coarse 3D segmentation](references/coarse_segmentation.md), [SAM measurements](references/segmentation.md), [geometry queries](references/object_geometry.md), and [editable point instances](references/point_instances.md).
 - [Placement physics](references/placement_physics.md), [diagnostic object cameras](references/object_views.md), [object issue ledger](references/object_issues.md), and [version regression](references/version_regression.md).
 
