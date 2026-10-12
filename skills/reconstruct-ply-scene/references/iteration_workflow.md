@@ -2,6 +2,8 @@
 
 ## Follow the four priorities strictly
 
+Before these stages, complete [coordinate alignment](coordinate_alignment.md): verify metric scale, level the confirmed floor at `z=0`, align dominant room axes to X/Y, and verify the transformed PLY/camera pair. Initial source inspection may establish floor and wall evidence, but do not begin object inventory, segmentation, placement, or fixed recording cameras in an unnormalized frame. Reuse an existing verified aligned reference when resuming.
+
 **1. Object presence, pose, and dimensions → 2. Color → 3. Shape → 4. SimReady correctness.** Apply this order across the whole scene: place corresponding objects first, then improve fidelity in successive rounds. Do not complete all four stages for one object before placing the next. The user's latest explicit scope or priority changes take precedence.
 
 - Keep objects that are adequate for the current stage. After inventory or verification, record `good_enough_for_stage: true` with evidence and move to other gaps. Reopen only for important new evidence, the relevant later stage, or an explicit user request. This flag is not final acceptance and does not erase unresolved differences.

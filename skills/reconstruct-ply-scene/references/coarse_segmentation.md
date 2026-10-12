@@ -1,12 +1,12 @@
 # Model-free coarse 3D segmentation
 
-At the start of reconstruction, run `ply-scene coarse-segment-ply` to quickly obtain object proposals and initial spatial extents. It uses PLY 3D points and optional colors directly, without SAM, model weights, cameras, reference depth, or an existing reconstruction. Use proposals for rough inventory and prototype placement, then confirm categories from views, merge fragments, and split touching objects.
+After [floor and room-axis alignment](coordinate_alignment.md), run `ply-scene coarse-segment-ply` on the verified aligned PLY to quickly obtain object proposals and initial spatial extents. It uses PLY 3D points and optional colors directly, without SAM, model weights, cameras, reference depth, or an existing reconstruction. Use proposals for rough inventory and prototype placement, then confirm categories from views, merge fragments, and split touching objects.
 
 Outputs are **geometric proposals with unknown categories**, not guaranteed complete objects. Adjacent/contacting objects may merge, while one object may split by color, edges, or occlusion. Do not treat proposal counts as actual object counts, visible bounds as full dimensions, or export proposal scan points as reconstructed geometry or textures.
 
 ## Standalone execution
 
-Use NumPy, SciPy, Pillow, and plyfile in a CPU environment, or install the program's `geometry` extra. Create `coarse.query.json` in the project workspace with paths relative to that file. Verify metric scale and Z-up first. `world_to_scene` accepts only Z-up-preserving rigid transforms and never guesses scale implicitly.
+Use NumPy, SciPy, Pillow, and plyfile in a CPU environment, or install the program's `geometry` extra. Create `coarse.query.json` in the project workspace with paths relative to that file. Use the aligned PLY and its alignment report as frame evidence; normally `world_to_scene` is identity. Do not apply `source_to_aligned` a second time. `world_to_scene` accepts only Z-up-preserving rigid transforms and never guesses scale implicitly.
 
 ```json
 {

@@ -26,6 +26,8 @@ Capture a version only after `update` succeeds. Persist changes in the project m
 
 Record ordinary construction through the [scene recorder](scene_recording.md) by wrapping incremental update and fixed-camera capture with `record --scene-dir NEW_VERSION --title "Edit description"`. Log meaningful edit batches, not every API call. This uses existing `status/update/render/export` commands and does not require upgrading or restarting the worker. Random-view evaluation remains separate.
 
+After interruption, inspect the same log with `scene-recorder status --log LOG` and finish pending steps with `scene-recorder resume --log LOG` before further edits. Completed captures can recover offline; supply `--socket` if missing outputs require the saved version loaded in OG. Recovery verifies state before any update, preserves original attempts, and labels new captures with their actual time. It does not restart the worker itself or reproduce unrecorded physics motion.
+
 `ply-scene render-og-views --scene-builder ...` remains an explicit one-shot compatibility entry point, not the default for iteration. Stop the service explicitly with `ply-scene og-scene-service shutdown --socket ...`. Client timeout does not mean a task was never executed: inspect the process, logs, and outputs before retrying updates or renders. A command failure terminates the service; never render from a partially updated state. Verify the old process has exited before removing stale socket/ready files and restarting from the saved manifest.
 
 ## Scene builder interface

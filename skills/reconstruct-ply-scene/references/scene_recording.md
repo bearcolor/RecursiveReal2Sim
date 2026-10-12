@@ -35,7 +35,7 @@ python -m ply_scene_reconstructor scene-recorder record \
   --note "Adjust support relations using reference depth" --artifact /work/room/scripts/prepare_v005.py
 ```
 
-By default, the manifest and current builder source are snapshotted. The builder snapshot reflects the file on disk at recording time, not proof that the worker imported identical bytes. Use repeated `--artifact FILE` options for material configurations, modeling scripts, and measured reports. Keep referenced assets and dependencies at immutable version paths. Do not pass keys, credentials, or entire private datasets.
+By default, the manifest and current builder source are snapshotted before any scene update. The builder snapshot reflects the file on disk at recording time, not proof that the worker imported identical bytes. Use repeated `--artifact FILE` options for material configurations, modeling scripts, and measured reports. Keep referenced assets and dependencies at immutable version paths. Do not pass keys, credentials, or entire private datasets.
 
 `--checkpoint` additionally exports a complete USD package from the current runtime, preserving actual poses, joints, and material dependencies for major milestones. It is off by default to avoid duplicating large packages for small steps. Writing the package does not establish standalone Isaac validation or physics acceptance. Manifest-and-image logs replay recorded views and expose construction configuration; they cannot guarantee restoration of unarchived external assets or complete physical state.
 
@@ -43,7 +43,41 @@ By default, the manifest and current builder source are snapshotted. The builder
 
 A recording checks the loaded manifest hash, capture session/revision/hash, and post-capture state. It rejects mixed states if another client inserts an update. Successful step directories append sequentially without overwriting old steps, retaining file hashes and the preceding step's hash.
 
-Create `pending/<transaction ID>/intent.json` before requests; a successful update writes an `update.json` receipt. Atomically move the transaction into `steps/000001` only after capture, optional checkpoint, and pairing complete. On failure, retain pending files and the original exception; do not include partial results in animation or automatically retry, roll back, or resend updates. **Capture failure or timeout does not mean the scene was not updated**: inspect worker state, receipts, and outputs first. Once current state is confirmed, record again without `--scene-dir`. The exported page flags unfinished transactions.
+Before any update, the recorder persists the title, note, detail level, checkpoint choice, immutable manifest/artifact snapshots, and prior history position in `pending/<transaction ID>/`. Each render/export attempt gets its own output directory. Metadata uses atomic writes and filesystem syncs; a complete step is atomically moved into `steps/000001` after its images, optional checkpoint, and pairs are verified. Exceptions remain visible and all partial attempts are retained. A failed capture or timeout does not mean the scene was not updated.
+
+After a task, client, or simulator interruption, keep the **same log and fixed cameras**. Inspect it and finish the pending step before making the next scene edit; do not initialize another log simply because a conversation or process restarted:
+
+```bash
+python -m ply_scene_reconstructor scene-recorder status --log /work/room/history/build
+python -m ply_scene_reconstructor scene-recorder resume --log /work/room/history/build
+```
+
+Complete saved captures and checkpoints can finish offline, including when the worker finished but its reply was lost. `resume` rebuilds partial review pairs and finishes an interrupted final rename. It retains the original step options and snapshots even if their source files have changed or disappeared. Repeating `resume --transaction ID` after completion returns `already_completed`; it never appends the same transaction twice. A bare `resume` with no unfinished transaction returns `no_pending`.
+
+If a capture or requested checkpoint is incomplete, the command reports that a live worker is required. Keep or restore the saved version in OG, then run:
+
+```bash
+python -m ply_scene_reconstructor scene-recorder resume \
+  --log /work/room/history/build --socket /work/room/runtime/og.sock
+```
+
+Recovery checks the worker session, revision, and loaded manifest hash before proceeding. It does not blindly replay an update or rewind a newer scene. An update that was never applied can proceed only when the original worker is still at its exact pre-update state and the source manifest still matches the frozen snapshot. `resume` does not start or restore a simulator itself; follow [resident runtime](resident_runtime.md) if the worker has exited. `status` provides the snapshot path and requested scene directory for restoration. Preserve versioned assets and use milestone checkpoints when actual runtime state matters.
+
+If new images are needed, they are labeled `recovered_capture` with the actual new capture time. They do not establish the exact physical state at the interruption. A checkpoint must match its capture's worker session and revision; restoring a different worker requires a new matching capture and checkpoint. Existing completed images retain their original capture time. The timeline distinguishes reused captures from new recovery captures.
+
+New recording/import commands refuse to append while a transaction is unfinished. Select one with `--transaction ID` if multiple transactions exist. `status` also lists `.preparing-*` directories left by interruptions while freezing inputs: no scene update was submitted by those preparations, so the original recording command can be retried. They are retained for inspection and excluded from replay.
+
+If the required version cannot be restored, preserve the transaction as an explicit gap before continuing:
+
+```bash
+python -m ply_scene_reconstructor scene-recorder mark-gap \
+  --log /work/room/history/build --transaction TRANSACTION_ID \
+  --reason "The runtime was lost before capture and its versioned assets are unavailable"
+```
+
+This archives all available evidence under `gaps/`; it does not delete or fabricate the missing step. HTML lists each gap and reason, and exported animations flag the incomplete history. Use it only for genuinely unrecoverable history. Existing completed logs remain readable. Old unfinished transactions without the new recovery metadata require explicit gap archival and, where possible, import of verified saved captures; missing options and timestamps are not inferred.
+
+Recovery preserves saved step history, not unsaved changes or every physics frame. Keep the log on persistent storage: deleting it or losing the disk is outside interruption recovery. Original attempts and adopted captures/checkpoints are both retained, so allow additional disk space, especially for full USD checkpoints.
 
 The log's transaction lock does not prevent other OG clients from operating on the scene. Runtime version checks detect intervening updates but cannot establish the absence of unrecorded direct USD edits. For complete history, route every meaningful change through versioned manifests and this recording entry point.
 

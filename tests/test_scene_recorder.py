@@ -99,7 +99,7 @@ class RecorderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "OmniGibson or Isaac Sim"):
             self.first_step()
         self.assertEqual(list((self.log / "steps").iterdir()), [])
-        self.assertEqual(len(list((self.log / "pending").iterdir())), 3)
+        self.assertEqual(list((self.log / "pending").iterdir()), [])
 
     def test_tampering_and_reordered_history_fail_verification(self):
         self.first_step()

@@ -9,6 +9,7 @@ from . import __version__
 
 COMMANDS = {
     "admit-scene": "Verify SimReady reports before loading assets",
+    "align-ply-scene": "Align reference floor, room axes, Gaussians and cameras before reconstruction",
     "asset-index": "Index and search local asset metadata",
     "check-scene-placement": "Check inter-object collision geometry",
     "checkpoint-parts": "Split and restore model checkpoint files",

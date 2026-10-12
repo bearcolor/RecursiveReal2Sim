@@ -13,7 +13,7 @@ models/sam3/                    Separately managed model weights and license
 
 The core implementation does not depend on the skill or Codex. A resident simulator executes the scene, while a client recorder captures meaningful steps; each scene workspace holds its own versions and logs. See [architecture](docs/architecture.md) for module boundaries and compatibility.
 
-Work through four priorities:
+First [normalize the reference coordinates](skills/reconstruct-ply-scene/references/coordinate_alignment.md): verify scale, put the confirmed floor at `z=0`, and align dominant room directions to X/Y. The alignment tool transforms point/Gaussian geometry, directional SH colors, and cameras together while preserving raw inputs and scene IDs. Then work through four priorities:
 
 1. **Object presence, pose, and dimensions**: open a visual prototype using existing models, add large and small objects by region, and correct counts, positions, orientations, joint poses, and dimensions. Keep objects that are adequate for this stage and move to other missing items.
 2. **Color**: once objects, poses, and dimensions are broadly correct across the scene, keep geometry stable and align the main colors.
@@ -26,8 +26,9 @@ Record `good_enough_for_stage: true` with evidence for adequate objects; defer c
 
 Tools and constraints:
 
+- [Coordinate alignment](skills/reconstruct-ply-scene/references/coordinate_alignment.md): inspect floor and wall evidence, then create an aligned RGB / 3DGS PLY and matching cameras before segmentation or placement. Retain a reversible, source-hashed rigid transform; do not distort non-orthogonal rooms.
 - [Resident OmniGibson](skills/reconstruct-ply-scene/references/resident_runtime.md): start once and reuse the loaded scene for successive renders. Update poses, joints, and colors directly; reload only affected objects when models or dimensions change. Preserve process and scene-version provenance.
-- [Build logs and timelapse replay](skills/reconstruct-ply-scene/references/scene_recording.md): record diffs, manifests, and fixed-camera pairs for each meaningful edit batch. Optionally include detailed value changes and full USD checkpoints. Export offline interactive timelines, animated WebP, or MP4, and import history only from genuinely saved versions.
+- [Build logs and timelapse replay](skills/reconstruct-ply-scene/references/scene_recording.md): record diffs, manifests, and fixed-camera pairs for each meaningful edit batch. Resume interrupted steps from saved transactions without duplicating completed updates. Optionally include detailed value changes and full USD checkpoints. Export offline interactive timelines, animated WebP, or MP4 with explicit history gaps, and import history only from genuinely saved versions.
 - Index local BEHAVIOR assets: `reuse` strictly filters dimensions, `prototype` returns approximate placeholders with actual dimensional errors, and `design-reference` provides modeling references. Do not distort models to force a fit.
 - In the shape stage, use Blender modeling or editing only when comparisons show the existing model is unsuitable. Refer to real joint structures from similar objects.
 - When no usable model exists in stage 1, use explicitly marked simple geometry for each missing object. In the shape stage, model simple objects in Blender and prefer editing native models for complex ones. Perform formal physics admission after SimReady checks/conversion in stage 4. For unresolved objects, generate a [procurement list](skills/reconstruct-ply-scene/references/simready.md) with fillable OBJ / Sketchfab mappings.
@@ -99,7 +100,8 @@ Entry point: [SKILL.md](skills/reconstruct-ply-scene/SKILL.md). Detailed instruc
 | `ply-scene render-og-views` | Paired rendering through the resident service by default; legacy one-shot entry retained | Standard-library-only client; capture in OG |
 | `export_isaac_scene.py` / `ply-scene render-isaac-views` | Export actual poses and dependencies; validate and render in standalone Isaac Sim | OG for construction, Isaac Sim for delivery |
 | `ply-scene make-review-pairs` | Verify cameras and provenance; produce PLY-left / reconstruction-right pairs labeled with backend and seed | Pillow |
-| `ply-scene scene-recorder` | Build steps, version diffs, optional USD checkpoints, history import, offline timelines, and timelapse animation | Pillow; resident OG for live capture, FFmpeg for MP4 |
+| `ply-scene scene-recorder` | Build steps, diffs, optional USD checkpoints, interruption recovery, explicit gaps, history import, and timelapse replay | Pillow; resident OG for live capture, FFmpeg for MP4 |
+| `ply-scene align-ply-scene` | Fit floor/wall axes; rigidly transform PLY coordinates, normals, Gaussian rotations/SH, and cameras | CPU / NumPy + SciPy + Pillow + plyfile |
 | `ply-scene segment-ply-views` | SAM 3 segmentation, depth measurements, cross-view association proposals, and paired annotations | Separate Python 3.12 / CUDA / SAM 3 environment; see segmentation instructions |
 | `ply-scene segment-point-instances` | Original point/Gaussian indices, stable instance IDs, browser corrections, visible boxes, and manifest links | CPU / NumPy + SciPy + Pillow + plyfile; no new SAM inference |
 | `ply-scene coarse-segment-ply` | Model-free 3D segmentation, plane retention, geometry/color graph grouping, original indices, and coarse boxes | CPU / NumPy + SciPy + Pillow + plyfile; no cameras or models |

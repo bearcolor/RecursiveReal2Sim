@@ -25,6 +25,8 @@ Use the [object issue ledger](object_issues.md) to associate confirmed SAM diffe
 
 ## Camera and spatial contract
 
+Complete [coordinate alignment](coordinate_alignment.md) before building camera maps or sampling batches. Render the verified aligned PLY and reconstruction in the same aligned world. Keep raw source poses as provenance; apply the exact source-to-aligned transform once to imported cameras. Rigid normalization preserves scene identity and reference appearance and is not per-image registration. Do not align images after rendering. Regenerate source-frame occupancy rasters and geometry measurements after alignment.
+
 `ply-scene sample-views` reads a previously measured free-space PNG. Pure white pixels mark known valid camera positions; black marks obstacles or unknown regions. Image row 0 corresponds to maximum Y. `--origin X_MIN Y_MIN` locates the lower-left corner in world coordinates; `--resolution` is meters per pixel. Account for floor occupancy, cabinets, hanging objects within the selected camera-height range, and unscanned space.
 
 The script randomly samples position, yaw, pitch, and height from valid pixels after clearance erosion. It does not perform 3D collision checks. Confirm in both reference geometry and reconstruction that cameras are not inside walls or objects. Record reasons and resample an entire invalid batch; do not selectively discard low-scoring views. Add dedicated batches for separate rooms or key objects if needed, without replacing random batches.

@@ -13,10 +13,11 @@
   img { width: 100%; height: auto; background: #202831; border: 1px solid #3c4856; }
   #caption { font-size: 20px; margin-bottom: 0; } #time { color: #a7b5c6; }
   #changes { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 280px; overflow: auto; }
-  a { color: #89d6cd; } #pending { color: #e9bf7a; }
+  a { color: #89d6cd; } #pending, #gaps, #recovery { color: #e9bf7a; }
 </style>
 <h1 id="title"></h1>
 <p>Fixed cameras · PLY left, reconstruction right. Replay recorded steps without inventing motion between them. A recording does not establish acceptance.</p>
+<div id="gaps" hidden><strong>History gaps</strong><ul id="gap-list"></ul></div>
 <div class="controls">
   <button id="previous" aria-label="Previous step">←</button><button id="play">Play</button><button id="next" aria-label="Next step">→</button>
   <label>Camera <select id="view"></select></label>
@@ -25,6 +26,7 @@
 </div>
 <img id="frame" alt="Same-camera PLY and reconstruction pair">
 <p id="caption"></p><div id="time"></div><p id="note"></p>
+<p id="recovery" hidden></p>
 <p><a id="manifest">Step manifest</a> · <a id="record">Full step record</a> · <a id="movie">Download animation</a></p>
 <div id="changes"></div><p id="pending"></p>
 <script>
@@ -40,7 +42,14 @@ el('movie').href = data.movie.file;
 el('movie').download = data.movie.file;
 el('speed').value = String(data.seconds_per_step);
 if (!el('speed').value) { el('speed').add(new Option(data.seconds_per_step + ' s', data.seconds_per_step)); el('speed').value = data.seconds_per_step; }
-if (data.pending_transactions.length) el('pending').textContent = data.pending_transactions.length + ' unfinished recordings excluded from replay; inspect the log pending directory.';
+if (data.pending_transactions.length) el('pending').textContent = data.pending_transactions.length + ' unfinished recordings excluded from replay; resume them in the original log.';
+for (const gap of data.gaps || []) {
+  el('gaps').hidden = false;
+  const item = document.createElement('li');
+  item.textContent = (gap.after_step ? 'After step ' + gap.after_step : 'Before the first step') + ' · ' +
+    (gap.title || 'Interrupted step') + ': ' + gap.reason;
+  el('gap-list').append(item);
+}
 function show() {
   const s = data.steps[index], base = 'steps/' + s.id + '/';
   el('frame').src = base + el('view').value + '_pair.png';
@@ -48,8 +57,13 @@ function show() {
   el('count').textContent = (index + 1) + ' / ' + data.steps.length;
   el('caption').textContent = s.title;
   el('time').textContent = 'Stage ' + (s.stage ?? 'Unspecified') + ' · Version ' + (s.version ?? 'Unspecified') + ' · ' +
-    (s.origin === 'historical_import' ? 'Historical import; original time unknown' : new Date(s.occurred_at).toLocaleString('en'));
+    (s.origin === 'historical_import' ? 'Historical import; original time unknown' :
+      (s.origin === 'recovered_capture' ? 'Recovered capture at ' : '') + new Date(s.occurred_at).toLocaleString('en'));
   el('note').textContent = s.note;
+  el('recovery').hidden = !s.recovery;
+  el('recovery').textContent = s.origin === 'recovered_capture' ?
+    'Captured after recovery. This image does not establish the exact runtime state at the interruption.' :
+    'Recovered from saved captures; the original capture time is preserved when known.';
   el('manifest').href = base + 'scene_manifest.json'; el('record').href = base + 'step.json';
   const c = s.changes;
   el('changes').textContent = ['Added: ' + (c.added.join(', ') || 'None'), 'Removed: ' + (c.removed.join(', ') || 'None'),

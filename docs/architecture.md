@@ -22,6 +22,10 @@ The initial migration preserves existing module names and behavior without simul
 
 `scene_recorder` is a regular client module that performs an update and capture through the existing runtime protocol. It records meaningful edit batches by default, with detailed value diffs and USD checkpoints available on demand. HTML and video exports depend only on saved logs and do not require a running simulator.
 
+Before mutation, a schema-2 transaction freezes its recording options, manifest, artifacts, and previous step hash. Atomic metadata writes, filesystem syncs, separate attempt directories, and an atomic final rename keep partial work distinct from committed steps. `status` inspects history; `resume` reuses verified completed outputs or captures missing outputs against the saved scene version. Recovery is idempotent by transaction ID and never blindly resends an update. New recovery captures carry their actual new time; unrecoverable transactions remain as explicit `mark-gap` archives. Matching worker identities bind each capture/checkpoint pair. See [recovery procedures and limits](../skills/reconstruct-ply-scene/references/scene_recording.md).
+
+Recording configuration and finalized step schemas remain at version 1 with additive fields; existing completed logs stay readable. Old incomplete intents lack enough information for automatic recovery and require explicit gap archival and verified history import. The recorder does not restart the simulator, restore external assets, or reconstruct unsaved physical motion.
+
 There is currently no automatic watcher process. A future event subscriber can wrap the same recording API in a sidecar without moving the workflow or log format back into the skill.
 
 ## Compatibility contract
