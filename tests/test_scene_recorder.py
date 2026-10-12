@@ -23,7 +23,7 @@ class RecorderTests(unittest.TestCase):
         self.reference = self.root / "reference"
         self.capture(self.reference, {"source": "/original/room.ply"}, (60, 70, 80))
         self.log = self.root / "recording"
-        recorder.initialize(self.log, self.cameras, self.reference, "卧室搭建")
+        recorder.initialize(self.log, self.cameras, self.reference, "Bedroom build — initial")
         self.builder = self.root / "build_scene.py"
         self.builder.write_text("# fixture builder\n")
         self.manifest = self.root / "scene_manifest.json"
@@ -44,7 +44,7 @@ class RecorderTests(unittest.TestCase):
             Image.new("RGB", (24, 16), color).save(directory / f"{view}.png")
 
     def first_step(self):
-        return recorder.import_capture(self.log, self.manifest, self.candidate, "初版布局", artifacts=[self.builder])
+        return recorder.import_capture(self.log, self.manifest, self.candidate, "Initial layout", artifacts=[self.builder])
 
     def test_snapshots_survive_source_deletion_and_changes_include_global_fields(self):
         first = self.first_step()
@@ -56,7 +56,7 @@ class RecorderTests(unittest.TestCase):
         recorder.write_json(self.manifest, manifest)
         second = self.root / "candidate2"
         self.capture(second, self.info(), (150, 160, 170))
-        recorder.import_capture(self.log, self.manifest, second, "移动床并换桌子", detail="fine")
+        recorder.import_capture(self.log, self.manifest, second, "Move bed and replace desk", detail="fine")
         shutil.rmtree(self.candidate)
         shutil.rmtree(self.reference)
         self.manifest.unlink()
@@ -130,7 +130,7 @@ class RecorderTests(unittest.TestCase):
 
         with patch.object(recorder, "request", side_effect=fake_request):
             with self.assertRaises(TimeoutError):
-                recorder.record_live(self.log, "socket", "摆放床", scene_dir=self.root)
+                recorder.record_live(self.log, "socket", "Place bed", scene_dir=self.root)
         self.assertEqual(calls, ["status", "update", "status", "render"])
         pending = next((self.log / "pending").iterdir())
         self.assertTrue((pending / "update.json").exists())
@@ -150,7 +150,7 @@ class RecorderTests(unittest.TestCase):
             return self.info()
 
         with patch.object(recorder, "request", side_effect=fake_request):
-            recorder.record_live(self.log, "socket", "床面高度修正", checkpoint=True)
+            recorder.record_live(self.log, "socket", "Correct bed height", checkpoint=True)
         _, steps = recorder.load_steps(self.log)
         self.assertEqual(calls, ["status", "status", "render", "export", "status"])
         self.assertEqual(steps[0]["checkpoint"], "checkpoint/scene.usd")
@@ -169,7 +169,7 @@ class RecorderTests(unittest.TestCase):
 
         with patch.object(recorder, "request", side_effect=fake_request):
             with self.assertRaisesRegex(ValueError, "between status and capture"):
-                recorder.record_live(self.log, "socket", "不一致的记录")
+                recorder.record_live(self.log, "socket", "Inconsistent record")
         self.assertEqual(list((self.log / "steps").iterdir()), [])
 
     def test_bad_reference_or_empty_title_never_mutates_runtime(self):
@@ -178,7 +178,7 @@ class RecorderTests(unittest.TestCase):
                 recorder.record_live(self.log, "socket", " ", scene_dir=self.root)
             (self.log / "reference/front.png").write_bytes(b"changed reference")
             with self.assertRaisesRegex(ValueError, "Recorded file changed"):
-                recorder.record_live(self.log, "socket", "修改", scene_dir=self.root)
+                recorder.record_live(self.log, "socket", "Edit", scene_dir=self.root)
             request.assert_not_called()
 
     def test_coarse_change_distinguishes_absent_fields_from_null(self):

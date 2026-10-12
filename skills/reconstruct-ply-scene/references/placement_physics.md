@@ -1,51 +1,51 @@
-# 摆放穿透检查与重力落稳
+# Placement penetration checks and gravity settling
 
-`simready_pass` 证明逐资产的结构合同通过，不证明实例摆放无穿透，也不证明物体会落在预期支撑面。第一阶段可以运行只读穿透检查；第四阶段在正式入场后执行落稳、接触及交互验证。早期原型的诊断结果不能升级为 SimReady 通过。
+`simready_pass` establishes a per-asset structural contract, not penetration-free placement or landing on the intended support. Run read-only penetration diagnostics in stage 1; perform settling, contact, and interaction validation after formal admission in stage 4. Early prototype diagnostics cannot become a SimReady pass.
 
-## 只读穿透检查
+## Read-only penetration checks
 
-常驻服务加载本版工具后运行：
+Run after the resident service has loaded this tool version:
 
 ```bash
 python -m ply_scene_reconstructor check-scene-placement \
   --socket /work/runtime/og.sock --output /work/physics/placement_v01
 ```
 
-工具不推进物理、不移动对象，读取当前刚体位姿与碰撞几何，先做物体 AABB 粗筛，再逐凸部件执行分离轴检查。支持：
+The tool neither steps physics nor moves objects. It reads current rigid-body poses and collision geometry, uses object AABBs for broad-phase filtering, then checks each convex piece with separating axes. Supported representations:
 
-- `convexHull`、`convexDecomposition`：调用 PhysX cooking 接口获取碰撞表示的各凸部件，逐个检查，保留空腔。不会把整张凹网格或整件家具强行当成一个凸包。
-- `boundingCube` 和 USD Cube：按实际局部盒及变换检查。
-- SDF、三角网格、球/胶囊等当前未支持的表示，以及缺少有效碰撞几何的物体：记录 `coverage_issues`，不会作为“无穿透”通过。需要支持时扩展对应几何算法，不允许静默改成包围盒精检。
+- `convexHull`, `convexDecomposition`: retrieve individual cooked convex pieces through PhysX and inspect them separately, preserving cavities. Do not collapse an entire concave mesh or furniture object into a single convex hull.
+- `boundingCube` and USD Cube: inspect the actual local box and transform.
+- Unsupported representations such as SDF, triangle meshes, spheres/capsules, or objects lacking valid collision geometry produce `coverage_issues`, not a penetration-free pass. Extend the corresponding geometry algorithm when needed; do not silently replace narrow-phase checks with bounding boxes.
 
-使用实时 link 位姿更新碰撞部件的位置；无渲染的物理步可能尚未刷新 Fabric 世界矩阵，不能直接拿缓存矩阵判定落稳后的接触。
+Update collision pieces using live link poses. Physics steps without rendering may not refresh Fabric world matrices, so cached transforms cannot establish post-settling contact.
 
-输出：
+Outputs:
 
-- `collision_snapshot.json`：逐物体、link、碰撞部件及世界坐标顶点，记录常驻 session/revision 和已加载 manifest 来源；仅作诊断，不成为场景可见几何。
-- `report.json`：物体对、碰撞部件、各凸对穿透深度和分离方向、近似位置，以及覆盖缺口。`location_world_m` 是重叠 AABB 中心，**不是 PhysX 接触点**；`max_piece_penetration_m` 不是整个复合物体的全局最小移动距离。
+- `collision_snapshot.json`: objects, links, collision pieces, and world-space vertices, with resident session/revision and loaded-manifest provenance. This is diagnostic data, never visible scene geometry.
+- `report.json`: object pairs, collision pieces, per-convex-pair penetration depth/separation direction, approximate locations, and coverage gaps. `location_world_m` is the overlapping AABB center, **not a PhysX contact point**. `max_piece_penetration_m` is not the globally minimal translation for a composite object.
 
-默认容差 `--tolerance-m 0.003` 米。小于容差的轻微穿透和间隙标为 `within_tolerance`，超过容差标为 `penetrating`；保留具体数值。容差用于接触数值误差，不能为了掩盖穿模反复放宽。正常相邻接触不等同穿模，物体完全陷入实心碰撞体仍须检出。
+Default tolerance is `--tolerance-m 0.003` meters. Small penetrations/gaps are `within_tolerance`; penetrations exceeding tolerance are `penetrating`. Preserve actual values. Tolerance accommodates numerical contact error and must not be repeatedly relaxed to hide overlaps. Normal adjacent contact is not penetration; complete containment inside a solid collider must still be detected.
 
-独立 CPU 复核无需启动模拟器，使用 NumPy / SciPy：
+Independent CPU verification requires NumPy / SciPy without starting a simulator:
 
 ```bash
 python -m ply_scene_reconstructor check-scene-placement \
   --snapshot /work/physics/placement_v01/collision_snapshot.json --output /work/physics/replay_v01
 ```
 
-只检查不同物体之间的碰撞代理，不检查同物体 link 自碰撞，也不验证可见网格。检查几何重叠时不采用仿真碰撞过滤；被过滤的物体对仍可能发生视觉穿模。建筑有意交接等例外可用 `--exclusions exclusions.json`，列表每项必须包含两个物体 ID 和具体理由：
+Checks cover collision proxies between different objects, not self-collision between links of one object or visible meshes. Geometric overlap checks do not apply simulation collision filters: filtered pairs can still visibly intersect. Use `--exclusions exclusions.json` for justified exceptions such as intentional architectural joins; each entry must contain two object IDs and a specific reason:
 
 ```json
-[{"objects": ["wall_east", "wall_north"], "reason": "独立墙体在已测量的建筑角点交接；不涉及通道或家具"}]
+[{"objects": ["wall_east", "wall_north"], "reason": "Independent walls join at a measured architectural corner, without affecting passages or furniture"}]
 ```
 
-例外在报告中显式列出，不能自动忽略“固定—固定”物体对或家具与支撑面的严重穿透。`collision_proxy_check_pass` 仅覆盖当前支持的碰撞代理、物体范围和明确例外；不替代全场物理、导航或图像验收。未知表示或未检查对象保留为未完成。
+Exceptions appear explicitly in the report. Never automatically ignore fixed-fixed pairs or severe furniture/support penetration. `collision_proxy_check_pass` covers only supported proxies, the inspected objects, and explicit exclusions; it does not replace full-scene physics, navigation, or image acceptance. Unknown representations and unchecked objects remain unfinished.
 
-## 有界落稳预览
+## Bounded settling previews
 
-可以把杯子、书、箱子等动态刚体放在目标支撑面上方一小段距离，再通过重力落稳。先确认水平位置、朝向与目标支撑面；重力不会替你纠正桌子左右位置，也可能让物体倾倒或滑落。布料形变、门铰链和抽屉运动不适用此刚体落稳工具。
+Dynamic rigid objects such as cups, books, and boxes may start slightly above their target support and settle under gravity. Confirm horizontal placement, orientation, and intended support first. Gravity will not correct a table's horizontal offset and can tip or slide objects. This rigid-body tool does not handle cloth deformation, door hinges, or drawer motion.
 
-查询明确选择物体及预期支撑对象，并限制下落/上移、水平偏移和旋转：
+Queries explicitly select objects and intended supports and bound downward/upward movement, horizontal drift, and rotation:
 
 ```json
 {
@@ -63,17 +63,17 @@ python -m ply_scene_reconstructor settle-scene --socket /work/runtime/og.sock \
   --query /work/physics/settle_query.json --output /work/physics/settle_v01
 ```
 
-- 选择对象必须已是未固定、无运动关节、启用重力的动态刚体；工具不会自动解除固定基座、改变碰撞或重写质量。动态支撑对象也须纳入选择列表，避免只采用上层物体位姿却遗漏下层移动。
-- 初始穿透检查失败或碰撞覆盖不完整时，不推进物理，保存拒绝原因。可用查询中的 `exclusions` 显式记录建筑交接等例外，格式同上。
-- 最多模拟指定时长，上限 30 秒；逐步记录速度、位移与转角，越界立即停止。需要持续低速、最终支撑接触且无超容差穿透；最终支撑是碰撞几何的向上接触证据，不是接触力或承载能力测量。
-- 预览推进整个物理场景，结束时恢复全部对象状态，包含位姿、速度和关节；模拟时钟仍有推进，不用于回滚时间相关任务。未选择物体发生超过 3 毫米、0.1 度或关节位置变化时记录并拒绝落稳通过，避免采用局部结果破坏相邻关系。
-- 输出前后碰撞快照/报告、逐步轨迹、原位姿与 `proposed_poses.json`。候选位姿是 **root 世界位置和 xyzw 四元数，不是包围盒中心**；即使未通过也保存结果用于定位。失败结果不能直接采用。
-- `settling_pass` 仅表示选择对象在本次约束下通过落稳预览，不表示逐资产 admission、完整动态稳定性、关节或导航通过。物理错误抛出，恢复失败时终止服务，不能继续从未知状态渲染。
+- Selected objects must already be unfixed dynamic rigid bodies with gravity enabled and no movable joints. The tool does not release fixed bases, change collisions, or rewrite mass. Select dynamic support objects too, so adopting an upper object's pose does not omit movement underneath it.
+- If initial penetration checks fail or collision coverage is incomplete, do not advance physics; save the rejection reason. Query `exclusions` can explicitly record architectural joins in the format above.
+- Simulate no longer than the requested duration, capped at 30 seconds. Track speed, displacement, and rotation each step and stop immediately on a bound violation. Require sustained low speed, final support contact, and no penetration beyond tolerance. Final support is upward-contact evidence from collision geometry, not a contact-force or load-bearing measurement.
+- The preview advances the entire physics scene, then restores every object's pose, velocity, and joints. Simulation time still advances; this does not rewind time-dependent tasks. Reject settling if an unselected object changes by more than 3 mm, 0.1 degree, or in joint position, preventing partial adoption from breaking nearby relationships.
+- Save before/after collision snapshots/reports, step trajectories, original poses, and `proposed_poses.json`. Proposed poses are **root world positions and xyzw quaternions, not bounding-box centers**. Save failed results for diagnosis, but never adopt them directly.
+- `settling_pass` covers selected objects under this preview's constraints, not per-asset admission, complete dynamic stability, joints, or navigation. Physics errors propagate; restoration failure terminates the service rather than rendering an unknown state.
 
-确认通过后，将候选位姿写入新版本 manifest，通过常驻 `update` 加载并重新检查；工具不自动覆盖原布局。需要 bbox-center 的原型入口须根据 root 位姿与该资产的中心偏移转换，不能直接复制字段。重新捕获受影响区域的 PLY / 重建同相机对照，并保留本轮全新随机 10 视角及 RGB/SAM 评估。姿态变化若破坏参考布局，优先修正初始摆放或碰撞代理，不把“物理会处理”作为放置错误的理由。
+After verifying a pass, write proposed poses into a new manifest, load it through resident `update`, and recheck. The tool never automatically overwrites the original layout. Prototype interfaces expecting box centers must convert root poses using asset center offsets instead of copying fields. Recapture affected regions as same-camera PLY / reconstruction pairs, retaining the iteration's 10 fresh random views and RGB/SAM evaluation. If settled poses break the reference layout, correct initial placement or collision proxies rather than assuming physics will fix placement errors.
 
-## 验证与接口依据
+## Validation and API references
 
-普通测试运行 `python -m unittest discover -s tests -p 'test_scene_placement.py' -v`。在现有 OmniGibson / Isaac Sim 环境显式执行 `python tests/placement_runtime_smoke.py /work/new_smoke_output`，验证碰撞快照、真实重力下落、场景恢复、初始穿模拒绝和固定物体拒绝；该合成夹具不是场景的 SimReady 入场报告。
+Run ordinary tests with `python -m unittest discover -s tests -p 'test_scene_placement.py' -v`. Explicitly run `python tests/placement_runtime_smoke.py /work/new_smoke_output` inside an existing OmniGibson / Isaac Sim environment to test collision snapshots, real gravity drops, restoration, initial-penetration rejection, and fixed-object rejection. This synthetic fixture is not a scene's SimReady admission report.
 
-实现依据本机 OmniGibson 实时刚体接口及 [PhysX cooking / scene-query API](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/107.3/extensions/runtime/source/omni.physx/docs/api/python.html)。普通 `overlap_mesh` 会对输入网格使用凸近似，因此不直接把其结果用作凹物体内腔的确定穿透证据。
+The implementation uses installed OmniGibson live rigid-body interfaces and the [PhysX cooking / scene-query API](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/107.3/extensions/runtime/source/omni.physx/docs/api/python.html). Ordinary `overlap_mesh` uses a convex approximation of the input mesh, so its results alone are not definitive penetration evidence inside concave cavities.

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>点云物体分割辅助</title>
+<title>Point Cloud Instance Editor</title>
 <style>
 body { margin: 20px; font: 15px/1.55 system-ui, sans-serif; background: #f4f5f7; color: #17212d; }
 h1 { font-size: 24px; margin-bottom: 4px; } p { margin-top: 4px; }
@@ -16,34 +16,34 @@ section { background: white; padding: 14px; border-radius: 6px; margin-top: 14px
 #status { min-height: 24px; font-weight: 600; } .hint { color: #465667; }
 @media (max-width: 800px) { .details { grid-template-columns: 1fr; } }
 </style>
-<h1>点云物体分割辅助</h1>
-<p>左侧 PLY、右侧同相机重建。仅在左图选择；颜色表示已有点归属，洋红色表示冲突。</p>
-<p class="hint">修改先加入操作队列，导出后运行工具生成新版本。当前图和测量不会假装已应用排队操作；隐藏表面保持未知。</p>
+<h1>Point Cloud Instance Editor</h1>
+<p>PLY on the left, same-camera reconstruction on the right. Select in the left image only. Colors show saved point ownership; magenta marks conflicts.</p>
+<p class="hint">Edits enter a queue. Export and apply them with the tool to create a new version. Images and measurements reflect saved data, not pending edits; hidden surfaces remain unknown.</p>
 <div class="bar">
-  <label>视角 <select id="view"></select></label>
-  <label>物体 <select id="object"></select></label>
-  <label>选择方式 <select id="mode"><option value="pick">点选已有物体</option><option value="point">点选局部点</option><option value="box">框选可见点</option></select></label>
-  <label>点选半径 <input id="radius" type="number" min="1" max="100" value="8" style="width:60px"> px</label>
-  <label><input id="overlay" type="checkbox" checked> 显示归属</label>
+  <label>View <select id="view"></select></label>
+  <label>Object <select id="object"></select></label>
+  <label>Selection mode <select id="mode"><option value="pick">Select existing object</option><option value="point">Select nearby points</option><option value="box">Box-select visible points</option></select></label>
+  <label>Point radius <input id="radius" type="number" min="1" max="100" value="8" style="width:60px"> px</label>
+  <label><input id="overlay" type="checkbox" checked> Show ownership</label>
 </div>
-<canvas id="canvas" aria-label="同相机 PLY 与重建对比，可在左图点选或框选"></canvas>
+<canvas id="canvas" aria-label="Same-camera PLY and reconstruction comparison; select points or boxes in the left image"></canvas>
 <div id="versionHint" class="hint"></div>
-<div id="status" role="status">正在加载视角…</div>
+<div id="status" role="status">Loading view…</div>
 <div class="bar">
-  <button id="add">加入当前物体</button><button id="remove">从当前物体排除</button>
-  <input id="newId" placeholder="新物体 ID，例如 bucket_red" aria-label="新物体 ID">
-  <input id="category" placeholder="类别，例如 bucket" aria-label="物体类别">
-  <button id="create">创建物体</button><button id="split">选区拆成新物体</button><button id="rename">修正当前类别</button>
+  <button id="add">Add to current object</button><button id="remove">Exclude from current object</button>
+  <input id="newId" placeholder="New object ID, e.g. bucket_red" aria-label="New object ID">
+  <input id="category" placeholder="Category, e.g. bucket" aria-label="Object category">
+  <button id="create">Create object</button><button id="split">Split selection into new object</button><button id="rename">Correct current category</button>
 </div>
 <div class="bar">
-  <label>合并来源 <select id="mergeSource"></select></label><button id="merge">合并到当前物体</button>
-  <input id="sceneId" placeholder="重建清单的物体 ID" aria-label="重建物体 ID"><button id="bind">关联清单</button><button id="unbind">取消关联</button>
-  <input id="note" placeholder="核对依据（确认身份时必填）" aria-label="核对依据"><button id="confirm">确认身份</button>
+  <label>Merge source <select id="mergeSource"></select></label><button id="merge">Merge into current object</button>
+  <input id="sceneId" placeholder="Object ID in reconstruction inventory" aria-label="Reconstruction object ID"><button id="bind">Bind inventory</button><button id="unbind">Unbind</button>
+  <input id="note" placeholder="Review evidence (required to confirm identity)" aria-label="Review evidence"><button id="confirm">Confirm identity</button>
 </div>
-<div class="bar"><button id="undo">撤销最后操作</button><button id="download" class="primary">导出修改 JSON</button></div>
-<div class="details"><section><strong>物体测量与重建关联</strong><pre id="details"></pre>
-<details><summary>查看原始测量记录</summary><pre id="rawDetails"></pre></details></section>
-<section><strong>待应用操作</strong><pre id="operations"></pre></section></div>
+<div class="bar"><button id="undo">Undo last operation</button><button id="download" class="primary">Export edits JSON</button></div>
+<div class="details"><section><strong>Object measurements and reconstruction binding</strong><pre id="details"></pre>
+<details><summary>View raw measurements</summary><pre id="rawDetails"></pre></details></section>
+<section><strong>Pending operations</strong><pre id="operations"></pre></section></div>
 <script type="application/json" id="instance-data">__INSTANCE_DATA__</script>
 <script>
 "use strict";
@@ -70,7 +70,7 @@ function rebuildObjects(selected) {
   const old = selected || $("object").value;
   for (const target of [$("object"), $("mergeSource")]) {
     target.replaceChildren();
-    for (const item of localObjects) option(target, item.id, `${item.id} · ${item.category}${item.pending ? "（待创建）" : ""}`);
+    for (const item of localObjects) option(target, item.id, `${item.id} · ${item.category}${item.pending ? " (pending creation)" : ""}`);
   }
   if (localObjects.some(item => item.id === old)) $("object").value = old;
   updateDetails();
@@ -80,26 +80,26 @@ function updateDetails() {
   if (item) {
     const g = item.geometry, support = item.measurement_support, comparison = item.scene_comparison;
     const vector = values => values.map(value => value.toFixed(3)).join(" × ");
-    const lines = [`物体：${item.id}`, `类别：${item.category}`, `身份：${item.identity_status === 'confirmed' ? '已核对' : '待核对'}`];
-    if (item.proposal_kind) lines.push(`三维粗分割：${item.proposal_kind === 'planar_patch' ? '平面候选' : '物体候选'}${item.category === 'unknown' ? '（类别待确认）' : ''}`);
-    if (item.pending) lines.push("新物体待应用，尚无测量。");
-    else lines.push(`所选点：${item.point_count}　可测点：${item.uncontested_point_count}`);
-    if (support) lines.push(`支持视角：${support.independent_view_count}　冲突点：${support.contested_point_count}`);
-    if (g) lines.push(`可见范围尺寸：${vector(g.visible_obb_size_xyz_m)} 米`,
-      `可见范围中心：${vector(g.visible_obb_center_m)} 米`,
-      `水平主轴：${g.yaw_axis_deg.toFixed(1)}°（正反相差 180°，${g.yaw_stable ? '轴向较稳定' : '轴向不稳定'}）`);
-    else if (!item.pending) lines.push("可测点不足，暂不估计包围盒。");
-    lines.push("遮挡部分未知；可见范围不代表完整物体尺寸。");
+    const lines = [`Object: ${item.id}`, `Category: ${item.category}`, `Identity: ${item.identity_status === 'confirmed' ? 'Reviewed' : 'Needs review'}`];
+    if (item.proposal_kind) lines.push(`Coarse 3D segmentation: ${item.proposal_kind === 'planar_patch' ? 'Planar candidate' : 'Object candidate'}${item.category === 'unknown' ? ' (category unconfirmed)' : ''}`);
+    if (item.pending) lines.push("New object pending application; no measurements yet.");
+    else lines.push(`Selected points: ${item.point_count}; measurable points: ${item.uncontested_point_count}`);
+    if (support) lines.push(`Supporting views: ${support.independent_view_count}; disputed points: ${support.contested_point_count}`);
+    if (g) lines.push(`Visible dimensions: ${vector(g.visible_obb_size_xyz_m)} m`,
+      `Visible-bounds center: ${vector(g.visible_obb_center_m)} m`,
+      `Horizontal principal axis: ${g.yaw_axis_deg.toFixed(1)}° (180° direction ambiguity; ${g.yaw_stable ? 'relatively stable axis' : 'unstable axis'})`);
+    else if (!item.pending) lines.push("Too few measurable points to estimate a bounding box.");
+    lines.push("Occluded regions are unknown; visible bounds are not full object dimensions.");
     if (comparison) {
-      lines.push(`关联清单：${comparison.scene_object_id}`);
+      lines.push(`Inventory binding: ${comparison.scene_object_id}`);
       const config = comparison.candidate.config;
-      if (config && config.model) lines.push(`资产：${config.category}/${config.model}`);
-      if (comparison.outside_bbox_fraction !== undefined) lines.push(`候选包围盒外的可见点：${(100*comparison.outside_bbox_fraction).toFixed(1)}%`);
-    } else lines.push("尚未关联重建清单。");
+      if (config && config.model) lines.push(`Asset: ${config.category}/${config.model}`);
+      if (comparison.outside_bbox_fraction !== undefined) lines.push(`Visible points outside the candidate box: ${(100*comparison.outside_bbox_fraction).toFixed(1)}%`);
+    } else lines.push("No reconstruction inventory binding.");
     $("details").textContent = lines.join("\n");
     $("rawDetails").textContent = JSON.stringify({geometry:g,support,scene_comparison:comparison},null,2);
-  } else { $("details").textContent = "尚无物体，可以框选后创建。"; $("rawDetails").textContent = ""; }
-  $("operations").textContent = operations.length ? JSON.stringify(operations, null, 2) : "尚无修改。";
+  } else { $("details").textContent = "No objects yet. Select a box and create one."; $("rawDetails").textContent = ""; }
+  $("operations").textContent = operations.length ? JSON.stringify(operations, null, 2) : "No edits yet.";
 }
 function draw() {
   if (!pair) return;
@@ -118,10 +118,10 @@ function draw() {
 function loadImage(url) { return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = url; }); }
 async function loadView() {
   const ticket = ++generation, view = currentView(); selection = null; pair = null; map = null; layer = null;
-  $("versionHint").textContent = !data.scene_manifest ? "尚未提供重建清单。" : !view.candidate_manifest_sha256 ?
-    "捕获记录没有清单哈希，截图与所关联清单的版本尚未核验。" : view.candidate_manifest_sha256 === data.scene_manifest.sha256 ?
-    "截图与所关联重建清单的版本一致。" : "此视角来自较早或不同的重建版本；下方尺寸诊断使用当前关联清单。";
-  status("正在加载视角…");
+  $("versionHint").textContent = !data.scene_manifest ? "No reconstruction inventory supplied." : !view.candidate_manifest_sha256 ?
+    "Capture has no manifest hash; its version has not been verified against the bound inventory." : view.candidate_manifest_sha256 === data.scene_manifest.sha256 ?
+    "Capture matches the bound reconstruction inventory version." : "This view comes from an earlier or different reconstruction version; dimension diagnostics below use the currently bound inventory.";
+  status("Loading view…");
   const [picture, labels] = await Promise.all([loadImage(view.pair), loadImage(view.labels)]);
   if (ticket !== generation) return;
   pair = picture; canvas.width = picture.width; canvas.height = picture.height;
@@ -138,7 +138,7 @@ async function loadView() {
     color.data[i+2] = conflict ? 255 : 60 + (label*137)%180;
     color.data[i+3] = 125;
   }
-  ctx.putImageData(color,0,0); layer = buffer; draw(); status("可点选已有物体，或切换框选来修改点归属。");
+  ctx.putImageData(color,0,0); layer = buffer; draw(); status("Select an existing object, or switch to box selection to edit point ownership.");
 }
 function pixel(event) {
   const rect = canvas.getBoundingClientRect(), view = currentView();
@@ -148,7 +148,7 @@ function pixel(event) {
 }
 canvas.addEventListener("pointerdown", event => {
   if (!map) return;
-  start = pixel(event); if (!start) { status("请在左侧 PLY 图像内选择。"); return; }
+  start = pixel(event); if (!start) { status("Select within the left PLY image."); return; }
   canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener("pointerup", event => {
@@ -157,23 +157,23 @@ canvas.addEventListener("pointerup", event => {
   if (mode === "pick") {
     const i = (end[1]*view.width+end[0])*4, label = map[i]+256*map[i+1]+65536*map[i+2];
     const item = localObjects.find(obj => obj.label === label);
-    if (item) { $("object").value = item.id; updateDetails(); status(`已选中 ${item.id}`); }
-    else status(label === 0xffffff ? "这里存在归属冲突，请框选并从误选物体排除。" : "这里没有已分配的可见点，可切换到点选局部点或框选。");
+    if (item) { $("object").value = item.id; updateDetails(); status(`Selected ${item.id}`); }
+    else status(label === 0xffffff ? "Point ownership is disputed here. Box-select and exclude points from the incorrect object." : "No assigned visible points here. Switch to nearby-point or box selection.");
   } else {
     selection = {source: view.source, view: view.id};
     if (mode === "box") selection.box_xyxy = [Math.min(start[0],end[0]),Math.min(start[1],end[1]),Math.max(start[0],end[0])+1,Math.max(start[1],end[1])+1];
     else { selection.point_xy = end; selection.radius_px = Number($("radius").value); }
-    status("选区已记录；选择加入、排除或拆分。可见点将由参考深度过滤。"); draw();
+    status("Selection saved. Choose add, exclude, or split. Reference depth will filter visible points."); draw();
   }
   start = null;
 });
-function enqueue(operation, selected) { operations.push(operation); rebuildObjects(selected); status("操作已排队，导出并应用后可查看新版本。"); }
-function requireObject() { if (!currentObject()) { status("请先创建或选择物体。"); return false; } return true; }
-function requireSelection() { if (!selection) { status("请先选择局部点或框选区域。"); return false; } return true; }
+function enqueue(operation, selected) { operations.push(operation); rebuildObjects(selected); status("Operation queued. Export and apply edits to view the new version."); }
+function requireObject() { if (!currentObject()) { status("Create or select an object first."); return false; } return true; }
+function requireSelection() { if (!selection) { status("Select nearby points or a box first."); return false; } return true; }
 function newFields() {
   const id = $("newId").value.trim(), category = $("category").value.trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id) || !category || localObjects.some(item => item.id === id)) {
-    status("请输入未使用的字母/数字/下划线物体 ID，以及类别。"); return null;
+    status("Enter an unused object ID using letters, digits, underscores, or hyphens, and a category."); return null;
   }
   return {id,category};
 }
@@ -192,24 +192,24 @@ $("rename").onclick = () => {
 $("merge").onclick = () => {
   if (!requireObject()) return;
   const source = $("mergeSource").value;
-  if (!source || source === currentObject().id) { status("请选择不同的合并来源。"); return; }
+  if (!source || source === currentObject().id) { status("Choose a different merge source."); return; }
   enqueue({op:"merge", object_id:currentObject().id, sources:[source]});
 };
 for (const id of ["bind", "unbind"]) $(id).onclick = () => {
   if (!requireObject()) return;
   const sceneId = id === "unbind" ? null : $("sceneId").value.trim();
-  if (sceneId === "") { status("请输入重建清单中的 ID。"); return; }
+  if (sceneId === "") { status("Enter an ID from the reconstruction inventory."); return; }
   enqueue({op:"bind", object_id:currentObject().id, scene_object_id:sceneId});
 };
 $("confirm").onclick = () => {
   if (requireObject() && $("note").value.trim()) enqueue({op:"confirm",object_id:currentObject().id,review_note:$("note").value.trim()});
-  else status("请选择物体并填写核对依据。");
+  else status("Select an object and provide review evidence.");
 };
-$("undo").onclick = () => { operations.pop(); rebuildObjects(); status("已撤销最后一项待应用操作。"); };
+$("undo").onclick = () => { operations.pop(); rebuildObjects(); status("Last pending operation undone."); };
 $("download").onclick = () => {
   const blob = new Blob([JSON.stringify({schema_version:1,base_sha256:data.base_sha256,operations},null,2)],{type:"application/json"});
   const link = document.createElement("a"), url = URL.createObjectURL(blob); link.href = url; link.download = "instance_edits.json"; link.click();
-  setTimeout(() => URL.revokeObjectURL(url),1000); status("已导出修改；用 --edits 应用到该页面对应的版本。");
+  setTimeout(() => URL.revokeObjectURL(url),1000); status("Edits exported. Use --edits to apply them to this page's saved version.");
 };
 data.views.forEach((view,index) => option($("view"),index,`${view.source} / ${view.id}`));
 $("view").onchange = loadView; $("object").onchange = updateDetails; $("overlay").onchange = draw;

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,8 +7,14 @@ name = "ply-scene-reconstructor"
 dynamic = ["version"]
 description = "Tools for measuring, rebuilding, evaluating and recording interactive scenes from PLY / 3DGS references"
 readme = "README.md"
+license = "0BSD"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.10"
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/xuao575/ply-scene-reconstructor"
+Issues = "https://github.com/xuao575/ply-scene-reconstructor/issues"
 
 [project.optional-dependencies]
 geometry = ["numpy>=1.24,<3", "scipy>=1.10,<2", "Pillow>=10,<13", "plyfile>=1,<2"]

@@ -1,23 +1,23 @@
-# 查询物体位置、尺寸与空间关系
+# Query Object Position, Dimensions, and Spatial Relations
 
-`ply-scene inspect-object-geometry` 从已保存的相机 Z 深度、alpha、关键点、ROI 或已有 SAM mask 提取几何证据，比较候选包围盒与运行时 AABB。适合复核相邻、前后、支撑高度、可见尺寸及摆放冲突。它只在 CPU 使用 NumPy、SciPy、Pillow，不启动模拟器或新的 SAM 推理，也不修改场景。
+`ply-scene inspect-object-geometry` extracts geometric evidence from saved camera-Z depth, alpha, keypoints, ROIs, or existing SAM masks and compares candidate bounding boxes with runtime AABBs. Use it to verify adjacency, front/back relations, support height, visible dimensions, and placement conflicts. It runs on CPU with NumPy, SciPy, and Pillow, starts no simulator or new SAM inference, and does not modify the scene.
 
-## 输入与坐标合同
+## Input and coordinate contract
 
-查询 JSON 必须包含 `schema_version: 1`、`depth_convention: "camera_z_m"`、显式 `world_to_scene` 和 `sources`。所有文件路径相对查询文件所在目录解析，也可使用绝对路径。`world_to_scene` 把参考相机的世界坐标变到当前场景坐标；即使两者一致，也要写出单位矩阵。只接受有限的 4×4 刚体变换，不接受缩放、剪切或反射。
+Query JSON must contain `schema_version: 1`, `depth_convention: "camera_z_m"`, explicit `world_to_scene`, and `sources`. Paths resolve relative to the query directory or may be absolute. `world_to_scene` transforms reference-camera world coordinates to the current scene frame; write the identity matrix even if they coincide. Only finite 4×4 rigid transforms are accepted, without scale, shear, or reflection.
 
-每个 source 提供 `cameras`、`reference`、`view_id`：
+Each source supplies `cameras`, `reference`, and `view_id`:
 
-- `reference/cameras.json` 必须与所选相机文件逐字节一致；相机 `units` 为 `meters`，`up_axis` 为 `Z`，并有 `intrinsics`、宽高及所选视角的 `camera_to_world_opencv`。
-- `reference/render_info.json` 必须声明 `depth: "Expected camera-space Z, meters"`；同目录有原始分辨率的 `<view_id>.depth.npy` 和 `<view_id>.alpha.npy`。alpha 的有限值必须在 `[0,1]`，不能传入 `0/255` 灰度图。
-- 深度是相机 Z 米值，不能传入欧氏距离或归一化深度。工具使用 `(x + 0.5, y + 0.5)` 像素中心反投影，再应用 `world_to_scene`。
-- 关键点与 ROI 坐标取自未经缩放的参考原图，使用整数像素索引。配对图的标题、留白、左右列偏移必须先明确扣除；不能直接把配对图坐标当成原图坐标。
+- `reference/cameras.json` must match the selected camera file byte for byte. Cameras declare `units: meters`, `up_axis: Z`, intrinsics, width/height, and the selected view's `camera_to_world_opencv`.
+- `reference/render_info.json` must declare `depth: "Expected camera-space Z, meters"`. The directory contains original-resolution `<view_id>.depth.npy` and `<view_id>.alpha.npy`. Finite alpha values must be in `[0,1]`; do not pass a `0/255` grayscale image.
+- Depth is camera-Z in meters, not Euclidean distance or normalized depth. The tool backprojects pixel centers `(x + 0.5, y + 0.5)`, then applies `world_to_scene`.
+- Keypoint and ROI coordinates use integer pixel indices from unscaled reference originals. Explicitly subtract paired-image titles, padding, and column offsets first; paired-image coordinates are not original-image coordinates.
 
-输出 `provenance` 保存查询、工具及可见几何模块、manifest、运行时 AABB、相机、渲染元数据、深度、alpha 和所用 mask 的路径及 SHA-256，并记录相机内参、原始 `camera_to_world_opencv` 和组合后的 `camera_to_scene_opencv`。它记录读取来源；group 中的物体身份仍由调用者核实。
+Output `provenance` saves paths and SHA-256 hashes for the query, tool and visible-geometry module, manifest, runtime AABBs, cameras, rendering metadata, depth, alpha, and masks. It also records intrinsics, original `camera_to_world_opencv`, and combined `camera_to_scene_opencv`. These identify input sources; the caller must still verify object identity within groups.
 
-## 查询示例
+## Example query
 
-下面的路径、ID 和像素仅示范格式，运行前替换为项目中已核实的值。输出父目录须存在，输出文件须不存在。
+Paths, IDs, and pixels below illustrate the format only; replace them with verified project values. The output parent directory must exist and the output file must not exist.
 
 ```bash
 python -m ply_scene_reconstructor inspect-object-geometry \
@@ -57,57 +57,57 @@ python -m ply_scene_reconstructor inspect-object-geometry \
 }
 ```
 
-`sources` 的键是查询内视角别名，`view_id` 是相机文件中的原始 ID；`selection.view` 和 `box_checks.views` 使用别名。查询至少包含非空 `sources`，以及一个 selection 或 box check。`selections`、`groups`、`relations`、`correspondences`、`box_checks` 可按需要省略，各列表内的 `id` 须唯一。只测量点或面时可省略 manifest 和运行时文件；候选比较及 box check 需要 manifest 中对应物体。
+`sources` keys are query-local view aliases; `view_id` is the original camera-file ID. `selection.view` and `box_checks.views` use aliases. A query needs nonempty `sources` and at least one selection or box check. Omit `selections`, `groups`, `relations`, `correspondences`, or `box_checks` as needed; IDs must be unique within each list. Point/surface measurements can omit the manifest and runtime files. Candidate comparisons and box checks require corresponding manifest objects.
 
-## 关键点、表面、合并与关系
+## Keypoints, surfaces, grouping, and relations
 
-每个 selection 必须恰好选择一种输入：`keypoints`、`roi_xyxy` 或 `mask`。关键点是名称到 `[x,y]` 的映射；ROI 是 `[x0,y0,x1,y1]`，右、下界不包含在内。mask 使用已有 SAM 或人工核实的同分辨率二值 `.npy` 或灰度 PNG，只接受值 `0/1/255`。mask 默认收缩 2 像素；ROI 与 mask 默认隔 2 像素采样，并过滤无效深度及 alpha < 0.95 的点。
+Each selection chooses exactly one input: `keypoints`, `roi_xyxy`, or `mask`. Keypoints map names to `[x,y]`. ROIs are `[x0,y0,x1,y1]` with exclusive right/bottom bounds. Masks are existing SAM or manually verified, same-resolution binary `.npy` or grayscale PNG files with values `0/1/255` only. Masks default to 2-pixel erosion. ROI/mask sampling defaults to stride 2, filtering invalid depth and alpha < 0.95.
 
-关键点默认检查半径 1 的局部 patch：中心像素自身必须有效，有效比例至少 0.8，patch 深度最大值减最小值不超过 0.05 米，中位数与中心深度相差不超过 0.02 米。合格点使用 patch 深度中位数；报告保留 `central_camera_z_m`、`median_minus_center_m` 和深度跨度。缺少支持返回 `insufficient_depth`，跨度或中心偏差过大返回 `unstable_depth`，二者均不输出三维点。不要把物体边缘或遮挡交界的失败点当作可靠尺寸。
+Keypoints check a radius-1 local patch by default. The center pixel must be valid, valid fraction at least 0.8, depth range at most 0.05 m, and median-to-center depth difference at most 0.02 m. Accepted points use median patch depth; reports retain `central_camera_z_m`, `median_minus_center_m`, and depth spread. Insufficient support returns `insufficient_depth`; excessive spread or center deviation returns `unstable_depth`. Neither outputs a 3D point. Failed points at edges or occlusion boundaries are not reliable dimensions.
 
-ROI/mask 不足 32 个有效点时记录 `insufficient_depth`；达到 32 点但有效比例低于 `surface_valid_fraction: 0.8` 时为 `low_support`。比例分母是收缩及步长采样后选中的像素数。非 `ok` selection 保留有效样本的部分几何，但 `eligible_for_group_measurement: false`，拒绝平面拟合并从 group 测量中排除。几何汇总不足 3 点也不估计范围；`geometry.status: ok` 不表示 selection 通过深度支持检查。
+ROI/mask selections with fewer than 32 valid points record `insufficient_depth`. With at least 32 but valid fraction below `surface_valid_fraction: 0.8`, they record `low_support`. The denominator is selected pixels after erosion and stride sampling. Non-`ok` selections retain partial geometry of valid samples but set `eligible_for_group_measurement: false`, reject plane fitting, and are excluded from group measurements. Fewer than 3 points do not produce extent estimates. `geometry.status: ok` does not mean selection depth-support checks passed.
 
-`geometry` 返回可见点的中位中心、2%–98% 分位 AABB、XY 主轴下的可见 OBB 尺寸和方向轴；始终保留 `partial_geometry: true`。表面点中位数不是完整物体的 `bbox_center`，可见范围也不是完整尺寸。`yaw_axis_deg` 有 180° 歧义；`yaw_axis_reliable: false` 时不要据此设置物体朝向。
+`geometry` returns the visible-point median center, 2%–98% quantile AABB, visible OBB dimensions along XY principal axes, and orientation axis, always retaining `partial_geometry: true`. A surface median is not the complete object's `bbox_center`, and visible bounds are not full dimensions. `yaw_axis_deg` has a 180° ambiguity; do not use it to orient objects when `yaw_axis_reliable: false`.
 
-`fit_plane: true` 对选中点拟合平面；至少需要 32 点，第二主轴标准差至少 0.02 米。点近似共线时返回 `degenerate`；95% 残差超过 0.02 米或最小/次小特征值比大于 0.1 时返回 `nonplanar`。仅 `status: ok` 提供平面中心和法向；法向正负仍有歧义，法向的 XY 朝向也不是物体正面朝向。不同面的混合点不应共拟合一个平面。
+`fit_plane: true` fits selected points, requiring at least 32 points and second-axis standard deviation at least 0.02 m. Nearly collinear points return `degenerate`; 95th-percentile residual above 0.02 m or smallest/second-smallest eigenvalue ratio above 0.1 returns `nonplanar`. Only `status: ok` provides plane center and normal. Normal sign remains ambiguous, and its XY direction is not the object's front. Do not fit points from different faces as one plane.
 
-group 合并指定 selection 中通过检查的有效点，可增加视角覆盖；`point_counts_by_selection` 和 `excluded_selections` 分别记录各 selection 的点数及被排除原因。合并不按视角均衡加权，大 ROI 可能主导结果。`association: "user_asserted_not_automatically_verified"` 表明这是调用者断言的同一物体，不做自动身份关联。
+A group combines valid points from passing selections to increase view coverage. `point_counts_by_selection` and `excluded_selections` retain counts and exclusion reasons. Groups do not balance weights across views, so large ROIs may dominate. `association: "user_asserted_not_automatically_verified"` marks the caller's same-object assertion, not automatic identity association.
 
-`relations.from/to` 引用 `[selection_id, keypoint_name]`，输出后者减前者的 `delta_scene_xyz_m`、三维距离与水平距离。任一端点无效则关系返回 `insufficient_depth`。数值距离需要结合物体表面与遮挡解释，不能单独证明支撑或接触。
+`relations.from/to` reference `[selection_id, keypoint_name]`. Outputs include `delta_scene_xyz_m` (to minus from), 3D distance, and horizontal distance. Invalid endpoints yield `insufficient_depth`. Interpret distances alongside surfaces and occlusion; distances alone do not prove support or contact.
 
-`correspondences.points` 用同样的引用格式声明跨视角的同一个物理特征点；至少两个不同关键点，来自至少两个 source 视角，且必须显式提供正有限值 `tolerance_m`。它记录 `identity: "user_asserted_same_physical_point"` 和 `maximum_pairwise_distance_m`：最大两两距离不超过容差为 `consistent`，否则 `inconsistent`；任一点深度无效则为 `insufficient_depth`。只有一致时提供 `mean_point_scene_m`。一致性检验帮助发现坐标、像素或深度矛盾，不能自动证明调用者认定的身份。
+`correspondences.points` uses the same reference format to assert the same physical feature across views. Require at least two distinct keypoints from at least two source views and an explicit positive finite `tolerance_m`. The report records `identity: "user_asserted_same_physical_point"` and `maximum_pairwise_distance_m`. A maximum pairwise distance within tolerance is `consistent`, otherwise `inconsistent`; any invalid point yields `insufficient_depth`. Only consistent results include `mean_point_scene_m`. This detects coordinate, pixel, or depth contradictions but does not automatically establish the asserted identity.
 
-## 比较候选盒与运行时 AABB
+## Compare candidate boxes and runtime AABBs
 
-manifest 从 `objects` 和 `visual_prototypes` 中按 `id` 查找候选。参与比较的条目必须明确提供盒中心、沿物体局部轴的尺寸和旋转，例如：
+Candidates are located by `id` in manifest `objects` and `visual_prototypes`. Compared entries must explicitly provide a box center, dimensions along local object axes, and rotation, for example:
 
 ```json
 {"id": "cabinet_1", "bbox_center": [1.2, 2.3, 0.7], "size_xyz_m": [0.7, 0.45, 1.2], "yaw_deg": 90}
 ```
 
-`bbox_center` 是场景坐标中的包围盒中心，`position` 是资产/root 位姿，二者不能互换。`size_xyz_m` 是旋转前局部 XYZ 轴的完整盒尺寸，不是旋转后的世界 AABB 尺寸。提供单位四元数 `orientation_xyzw` 时它优先于 `yaw_deg`；否则必须提供绕场景 Z 轴的 `yaw_deg`。
+`bbox_center` is the bounding-box center in scene coordinates; `position` is the asset/root pose and is not interchangeable. `size_xyz_m` gives complete local XYZ dimensions before rotation, not the rotated world AABB. A unit `orientation_xyzw` takes precedence over `yaw_deg`; otherwise `yaw_deg` around scene Z is required.
 
-group 的 `scene_object_id` 启用 `candidate_comparison`，输出可见点落入候选 OBB 的比例、到盒的有符号距离分位数（内部为负）及沿候选局部轴的观测跨度。盒内容纳点只表示位置兼容，不证明物体身份、完整尺寸或表面吻合。
+A group's `scene_object_id` enables `candidate_comparison`: fraction of visible points inside the candidate OBB, signed box-distance quantiles (negative inside), and observed spans along candidate local axes. Containment means positional compatibility only, not confirmed identity, full dimensions, or matching surfaces.
 
-`runtime_objects` 是 JSON 列表，每项包含 `id`、`aabb_min`、`aabb_max`。它须已使用当前场景坐标；通常是相同 scene frame 下的 OmniGibson 世界 AABB。工具不再对它应用 `world_to_scene`，不能把不同坐标系的运行时世界值直接混用。group 返回最近的 5 个 `runtime_aabb_neighbors`，按可见点到 AABB 的距离中位数排序；包围盒重叠不能确认身份。
+`runtime_objects` is a JSON list containing `id`, `aabb_min`, and `aabb_max` per entry. Values must already use current scene coordinates, typically OmniGibson world AABBs in the same scene frame. The tool does not apply `world_to_scene` to them; never mix runtime values from another frame. Groups return the 5 nearest `runtime_aabb_neighbors`, ranked by median visible-point-to-AABB distance. Box overlap cannot confirm identity.
 
-`box_checks` 从指定视角采样射线，与候选 OBB 求入口/出口并对照参考深度。可选 `entry_scene_z_range_m` 筛选**射线进入盒时**的场景 Z 高度，用于聚焦局部高度段；它不是相机深度区间，也不是在整个射线上裁剪盒体。
+`box_checks` samples rays from selected views, intersects candidate OBB entry/exit, and compares reference depth. Optional `entry_scene_z_range_m` filters scene Z height **where each ray enters the box**, focusing on a height band. It is neither a camera-depth interval nor clipping the box along the entire ray.
 
-| 结果 | 可解释的证据 |
+| Result | Interpretable evidence |
 | --- | --- |
-| `foreground` / `foreground_occluded` | 深度在盒入口之前，可能有前景遮挡；不能据此否定被遮物体。 |
-| `in_volume` / `depth_compatible_with_candidate_volume` | 深度在盒内或容差内，与候选体积兼容；不确认身份或表面。 |
-| `behind` / `depth_contradicts_candidate_volume` | 深度在盒出口之后，挑战该处实心体积的摆放；先审查空隙、空腔、透明性和混合深度。 |
-| `invalid` / `insufficient_depth` | alpha 或深度不足，或有效射线数量/比例不足，无法判断。 |
-| `mixed_depth_evidence` | 多类证据混合，需逐视角核实；不是通过状态。 |
+| `foreground` / `foreground_occluded` | Depth precedes box entry, possibly indicating foreground occlusion; it does not disprove an occluded object. |
+| `in_volume` / `depth_compatible_with_candidate_volume` | Depth lies inside the box or tolerance, compatible with its volume but not confirming identity or surfaces. |
+| `behind` / `depth_contradicts_candidate_volume` | Depth is beyond box exit, challenging solid-volume placement there; first review gaps, cavities, transparency, and blended depth. |
+| `invalid` / `insufficient_depth` | Insufficient alpha/depth or valid-ray count/fraction prevents a conclusion. |
+| `mixed_depth_evidence` | Mixed evidence requires per-view review; this is not a pass. |
 
-所有 box check 保留 `review_required: true` 和视角间状态分歧，不能自动据此删除物体或宣称区域为空。Gaussian 的期望深度可能混合多个表面，即使 alpha 很高也不是经校准的置信度；玻璃与镜面反射尤其不能直接提供实体表面或隐藏完整尺寸。
+All box checks retain `review_required: true` and disagreements between views. Do not automatically delete objects or declare space empty from these results. Expected Gaussian depth may blend multiple surfaces; even high alpha is not calibrated confidence. Glass and mirrors especially do not directly establish physical surfaces or hidden full dimensions.
 
-## 参数与结果保存
+## Parameters and saved results
 
-可在查询中用 `parameters` 覆盖以下默认值；未知键直接报错。
+Override the following defaults through query `parameters`; unknown keys raise errors.
 
-| 参数 | 默认值 |
+| Parameter | Default |
 | --- | --- |
 | `alpha_min` / `patch_valid_fraction` | `0.95` / `0.8` |
 | `patch_radius_px` / `patch_depth_spread_max_m` | `1` / `0.05` |
@@ -118,6 +118,6 @@ group 的 `scene_object_id` 启用 `candidate_comparison`，输出可见点落�
 | `box_min_valid_rays` / `box_min_valid_fraction` | `32` / `0.8` |
 | `box_contradiction_fraction` | `0.9` |
 
-`box_contradiction_fraction` 同时用于多数 behind、foreground 或 in_volume 的分类门槛。像素半径和收缩次数可为 0，采样步长及最少射线数须为正整数；比例参数在 `(0,1]`，米制容差为正有限值。所有采样网格从原图 `(0,0)` 开始；改变步长会改变射线计数。
+`box_contradiction_fraction` is the majority threshold for behind, foreground, and in_volume classifications. Pixel radius and erosion count may be 0; stride and minimum ray count must be positive integers. Ratios are in `(0,1]`, and metric tolerances are positive finite values. Sampling grids begin at original pixel `(0,0)`; changing stride changes ray counts.
 
-结果保存 `selections`、`groups`、`relations`、`correspondences`、`box_checks`、实际参数与来源哈希。只把经过配对图和其他视角核实的结论写回场景 manifest；保留不完整几何、失败点、遮挡和未知区域的记录。这个查询补充 [SAM 3 测量](segmentation.md)，原有双侧评估、配对审查和新随机 10 视角仍按 [评估流程](evaluation.md) 执行。
+Results retain `selections`, `groups`, `relations`, `correspondences`, `box_checks`, effective parameters, and source hashes. Write only conclusions verified through paired images and other views into the manifest; preserve partial geometry, failed points, occlusion, and unknown regions. This query supplements [SAM 3 measurement](segmentation.md). Existing two-sided evaluation, paired review, and 10 fresh random views still follow the [evaluation workflow](evaluation.md).

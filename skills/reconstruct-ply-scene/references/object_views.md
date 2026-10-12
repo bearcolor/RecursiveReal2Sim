@@ -1,10 +1,10 @@
-# 目标物体的补充诊断相机
+# Supplemental Diagnostic Cameras for Target Objects
 
-`ply-scene plan-object-views` 为已指定的目标盒生成正面、左右斜视和较高俯视四个候选，再用已保存的原始 PLY 深度、alpha 验证投影大小和可见几何支持。工具只读场景数据，不启动渲染器、SAM 或模拟器，不修改物体。这些固定近景补充每轮随机 10 视角，不能替代随机验收。
+`ply-scene plan-object-views` creates four candidates around a specified target box: frontal, left/right oblique, and elevated. It then verifies projected size and visible-geometry support using saved original PLY depth and alpha. The tool reads scene data only, starts no renderer, SAM, or simulator, and changes no objects. These fixed close-ups supplement the round's 10 random views; they do not replace random acceptance.
 
-先准备实测的 free-space 灰度 PNG：纯白是已知可用位置，其他像素是障碍或未知；第 0 行对应最大 Y，`origin_xy` 是地图左下角，分辨率为米/像素。地图必须说明它检查过的场景高度范围，不能把地面空闲当作高处无障碍。所有目标盒、地图和三维障碍都使用米制、Z-up **scene 坐标**；`scene_to_world` 是把 scene 坐标变到参考 PLY 相机世界的显式刚体变换，禁止缩放、反射或剪切。
+Prepare a measured free-space grayscale PNG: pure white means known valid positions, other pixels mean obstacles or unknown space. Row 0 corresponds to maximum Y, `origin_xy` is the lower-left map corner, and resolution is meters/pixel. Declare the scene-height range covered by measurements; an empty floor does not establish overhead clearance. Target boxes, maps, and 3D obstacles all use meters and Z-up **scene coordinates**. `scene_to_world` explicitly transforms scene coordinates into the reference PLY camera world through a rigid transform, without scale, reflection, or shear.
 
-保存 `/work/object_views/query.json`：
+Save `/work/object_views/query.json`:
 
 ```json
 {
@@ -24,9 +24,9 @@
 }
 ```
 
-`bbox_center` 是盒中心，不能使用资产 root 的 `position` 代替；`size_xyz_m` 是旋转前局部轴上的完整盒尺寸。这里仅接受直立目标的 `yaw_deg`，不用四元数。**目标局部 -Y 约定为名义正面**，工具不推断家具的真实正面；如果盒朝向尚未核实，生成的正面也只是待确认候选。路径相对于 query 文件解析，也可使用绝对路径。
+`bbox_center` is the box center, not the asset root's `position`. `size_xyz_m` gives full box dimensions on local axes before rotation. Upright targets accept `yaw_deg` only, not quaternions. **Local -Y is the nominal front**; the tool does not infer the furniture's real front. Until box orientation is verified, the generated frontal view remains an unconfirmed candidate. Paths resolve relative to the query file or may be absolute.
 
-保存同目录 `obstacles.json`，填写实测的三维障碍盒：
+Save measured 3D obstacle boxes in `obstacles.json` alongside it:
 
 ```json
 {
@@ -41,22 +41,22 @@
 }
 ```
 
-障碍盒可用 `yaw_deg`，也可用单位 `orientation_xyzw`。没有实测三维障碍时填写 `boxes: []`，仍必须声明 `coverage: "partial"`，未知空间不会因此变成无障碍空间。工具按相机位置到这些盒的距离检查净空，也检查目标盒；不能用少量盒替代整个参考和重建的三维碰撞检查。
+Obstacle boxes accept `yaw_deg` or a unit `orientation_xyzw`. Without measured 3D obstacles, use `boxes: []` and still declare `coverage: "partial"`; unknown space does not become obstacle-free. The tool checks camera-to-box clearance, including the target box. A few boxes cannot replace complete reference/reconstruction 3D collision checks.
 
-生成相机：
+Generate cameras:
 
 ```bash
 python -m ply_scene_reconstructor plan-object-views plan \
   --query /work/object_views/query.json --output /work/object_views/plan_01
 ```
 
-输出目录必须不存在，包含通用 `cameras.json` 和 `plan.json`。相机使用现有 OpenCV camera-to-world、OpenGL xyzw、原始内参和分辨率约定，生成位姿属于原始 PLY 的参考 world。只有 OmniGibson/Isaac Sim 场景也已对齐到这个共同 world，才能把同一文件交给两侧现有渲染器；`scene_to_world` 只转换输入测量与相机，不会自动变换重建场景。非单位变换下，仍在 scene 坐标的 manifest 不能直接使用这些 world 相机作双侧比较。
+The output directory must not exist; it contains standard `cameras.json` and `plan.json`. Cameras follow existing OpenCV camera-to-world, OpenGL xyzw, original-intrinsics, and resolution conventions, with poses in the original PLY reference world. Both renderers may use this file only if the OmniGibson/Isaac Sim scene is also aligned to that world. `scene_to_world` transforms input measurements and cameras, not the reconstruction scene. With a nonidentity transform, a manifest still in scene coordinates cannot directly use these world cameras for two-sided comparison.
 
-固定机位没有随机 seed。距离按目标包围球、相机视场和 `framing_margin` 计算；默认方向为正面、左右 35° 斜视、较高 55° 俯视。低机位朝向目标时使用 15° 仰角位置。
+Fixed cameras have no random seed. Distances derive from the target bounding sphere, field of view, and `framing_margin`. Default directions are frontal, left/right 35° oblique, and elevated 55° downward. Low camera positions use a 15° upward-looking angle toward the target.
 
-`plan.json` 保留四个候选及拒绝原因：地图外、地图未知/占用、地图净空不足、超过实测高度范围、实测三维障碍过近、目标入镜不足或像素太小。地图净空从像素中心距离中扣除障碍像素的半个对角线，以及相机到所在自由像素中心的实际 XY 偏移，作为保守下界。只有未被拒绝的候选进入 `cameras.json`，状态仍为 `candidate_requires_capture`；所有候选都保留 `collision_free_confirmed: false`。全部被拒绝时报告 `no_candidates`，相机列表为空，应核对测量证据与目标参数再生成新计划。
+`plan.json` retains all four candidates and rejection reasons: outside the map, unknown/occupied pixels, insufficient map clearance, outside measured heights, nearby measured 3D obstacles, insufficient framing, or too few target pixels. Map clearance conservatively subtracts half an obstacle pixel's diagonal and the camera's actual XY offset from its free-pixel center from center distances. Only unrejected candidates enter `cameras.json`, still marked `candidate_requires_capture`. All candidates retain `collision_free_confirmed: false`. If all are rejected, report `no_candidates` with an empty camera list; check measurements and target parameters before making a new plan.
 
-按已有流程实际渲染 PLY 和当前模拟场景，双方共用生成的相机文件。例如已有本地 3DGS 环境时：
+Actually render the PLY and current simulation scene with the generated shared cameras using the existing workflow. For example, in an existing local 3DGS environment:
 
 ```bash
 python -m ply_scene_reconstructor render-ply-views \
@@ -67,16 +67,16 @@ python -m ply_scene_reconstructor plan-object-views validate \
   --output /work/object_views/capture_01.json
 ```
 
-`validate` 本身不需要 GPU。它拒绝被修改的计划相机，要求参考目录的 `cameras.json` 与计划逐字节一致、`render_info.json` 声明原始 `.ply` 来源及 `Expected camera-space Z, meters`，并读取各视角原始分辨率的 `.depth.npy` 与 `.alpha.npy`。深度按 camera-Z 参数与目标 OBB 射线区间比较，复用 [物体几何核验](object_geometry.md) 的相交和分类方法。
+`validate` needs no GPU. It rejects modified plan cameras, requires reference `cameras.json` to match the plan byte for byte and `render_info.json` to declare original `.ply` provenance and `Expected camera-space Z, meters`, and reads original-resolution `.depth.npy` and `.alpha.npy` per view. Depth is compared with target OBB ray intervals in camera-Z parameterization, reusing the intersection and classification methods in [object geometry verification](object_geometry.md).
 
-验证结果逐视角记录：
+Validation records per view:
 
-- `reference_depth_supported`：投影画幅和像素大小满足参数，且有效参考深度足够、达到指定比例的射线深度在目标盒内。
-- `foreground_occluded`：至少 80% 有效射线落在盒前，目标方向存在前景遮挡。
-- `no_volume_depth_support`：至少 80% 有效射线落在盒后，此目标盒缺少相应深度支持；不表示对象不存在。
-- `low_support`：有效深度或 alpha 支持不足。
-- `mixed_depth_unconfirmed` / `target_not_framed`：证据混合，或目标画幅/像素检查未满足。
+- `reference_depth_supported`: framing and pixel size meet parameters, sufficient reference depth is valid, and the required fraction of rays has depth inside the target box.
+- `foreground_occluded`: at least 80% of valid rays end before the box, indicating foreground occlusion in the target direction.
+- `no_volume_depth_support`: at least 80% of valid rays end behind the box. The target box lacks corresponding depth support; this does not establish that the object is absent.
+- `low_support`: insufficient valid depth or alpha support.
+- `mixed_depth_unconfirmed` / `target_not_framed`: mixed evidence or failed framing/pixel checks.
 
-默认参数：`framing_margin: 1.25`、`vertical_fov_deg: 65`、`min_projected_side_px: 64`、`min_in_frame_fraction: 0.95`、`stride_px: 4`、`alpha_min: 0.95`、`depth_tolerance_m: 0.1`、`min_valid_rays: 32`、`min_valid_fraction: 0.8`、`min_in_volume_fraction: 0.5`。这些值可以在 query 的 `parameters` 中显式修改。入镜比例是投影包围矩形的比例，不是 SAM 物体掩码覆盖率。容差会扩大深度兼容区间，应按目标尺度核实，不能把很小的物体和大容差组合当成身份确认。
+Defaults: `framing_margin: 1.25`, `vertical_fov_deg: 65`, `min_projected_side_px: 64`, `min_in_frame_fraction: 0.95`, `stride_px: 4`, `alpha_min: 0.95`, `depth_tolerance_m: 0.1`, `min_valid_rays: 32`, `min_valid_fraction: 0.8`, and `min_in_volume_fraction: 0.5`. Override explicitly in query `parameters`. In-frame fraction concerns the projected bounding rectangle, not SAM object-mask coverage. Tolerance expands the depth-compatible interval; verify it against target scale. A tiny object combined with a large tolerance does not confirm identity.
 
-报告保存查询、地图、障碍证据、相机、计划、深度、alpha、渲染元数据与工具源码的 SHA-256。`numeric_diagnostic_checks_pass` 只表示上述数值检查，所有视角仍标 `semantic_identity_confirmed: false`、`collision_free_confirmed: false`、`review_required: true`；镜面、玻璃、空心盒和 Gaussian 混合深度需要其他视角与同相机配对原图核实。可见深度不能证明完整尺寸或语义身份，也不能证明当前重建侧没有额外遮挡。继续用 `ply-scene make-review-pairs` 生成两侧配对审查图，并按原有随机批次流程验收。
+Reports save SHA-256 hashes for the query, map, obstacle evidence, cameras, plan, depth, alpha, rendering metadata, and tool source. `numeric_diagnostic_checks_pass` describes only those numerical checks. Every view remains `semantic_identity_confirmed: false`, `collision_free_confirmed: false`, and `review_required: true`. Mirrors, glass, hollow boxes, and blended Gaussian depths require other views and same-camera original pairs. Visible depth cannot prove full dimensions, semantic identity, or absence of additional reconstruction-side occlusion. Continue with `ply-scene make-review-pairs` and the existing random-batch acceptance workflow.

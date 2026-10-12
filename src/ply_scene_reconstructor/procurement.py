@@ -27,15 +27,15 @@ def build(manifest, output):
     result = {"schema_version": 1, "scene_manifest": str(manifest.resolve()), "items": items,
               "instructions": "Fill source_uri with a local OBJ/asset path or Sketchfab/download URL. Supply units/axis when known. A mapping is not SimReady approval."}
     (output/"procurement.json").write_text(json.dumps(result, indent=2, ensure_ascii=False)+"\n")
-    lines = ["# 待补充资产清单", "", "填写同目录 procurement.json 中对应 ID 的 source_uri；可填本地 OBJ 路径或 Sketchfab / 下载链接。",
-             "有单位、朝向和可动部件信息时一并填写。收到资产后仍须导入、绑定合适原生材质、转换并通过 SimReady 入场检查。", ""]
+    lines = ["# Assets Needed", "", "Fill source_uri for each ID in the adjacent procurement.json with a local OBJ path or Sketchfab/download URL.",
+             "Include units, orientation, and movable-part details when known. Supplied assets still require import, appropriate native materials, conversion, and SimReady admission checks.", ""]
     if not items:
-        lines.append("当前没有满足外部采购条件的条目；仍能自行建模或修复的对象继续处理。")
+        lines.append("No items currently require external sourcing. Continue modeling or repairing objects that can be resolved locally.")
     for item in items:
-        lines += [f"## {item['id']} — {item['description']}", "", f"类别：{item['category']}；目标 XYZ 尺寸（米）：{item['size_xyz_m']}。",
-                  f"至少需要 {item['required_movable_joints']} 个可动关节。缺失原因：{item['reason']}。", "", "参考配对画面："]
+        lines += [f"## {item['id']} — {item['description']}", "", f"Category: {item['category']}; target XYZ dimensions (meters): {item['size_xyz_m']}.",
+                  f"Requires at least {item['required_movable_joints']} movable joints. Sourcing reason: {item['reason']}.", "", "Reference pairs:"]
         lines += [f"- {reference}" for reference in item["paired_references"]]
-        lines += ["", "已尝试："]+[f"- {a['method']}：{a['result']}，{a['reason']}" for a in item["attempts"]]+[""]
+        lines += ["", "Attempts:"]+[f"- {a['method']}: {a['result']}, {a['reason']}" for a in item["attempts"]]+[""]
     (output/"procurement.md").write_text("\n".join(lines)+"\n")
     return result
 

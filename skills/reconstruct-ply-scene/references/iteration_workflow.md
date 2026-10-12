@@ -1,71 +1,71 @@
-# 场景迭代与资产决策
+# Scene Iteration and Asset Decisions
 
-## 严格按四级优先级迭代
+## Follow the four priorities strictly
 
-**1. 物体存在、姿态、尺寸 → 2. 颜色 → 3. 形状 → 4. SimReady 正确性。** 这是全场的开发顺序：先让对应物体进入场景并摆对，再分轮提高精度，不是把一个物体做完四级才放下一个。用户明确调整范围或顺序时，以最新要求为准。
+**1. Object presence, pose, and dimensions → 2. Color → 3. Shape → 4. SimReady correctness.** Apply this order across the whole scene: place corresponding objects first, then improve fidelity in successive rounds. Do not complete all four stages for one object before placing the next. The user's latest explicit scope or priority changes take precedence.
 
-- 基本可用的物体先保留。在当前优先级下完成清点或校核后，记录 `good_enough_for_stage: true` 和证据，转向其他缺项；仅因新重要证据、进入对应后续阶段或用户明确要求才重开该项。此标记不是最终验收通过，不删除未解决差异。
-- 不让低优先级问题抢占迭代：物体尚缺失或姿态、尺寸未校核时，不做颜色、床头曲线、布料褶皱、背板小孔、风管接缝、木纹或关节摩擦调优；颜色尚未基本对齐时，不展开形状精修。
-- 早期只修复妨碍加载、观察和目标姿态保持的问题，保留已有原生物理结构。完整碰撞、质量/惯量、关节行为及物理稳定性放到第四优先级集中核验；不能用尚未通过 SimReady 作为迟迟不放入视觉原型的理由，也不能把原型宣称为可仿真成品。
-- 每轮保存 `current_stage`（1–4，对应以下优先级）、`iteration_focus`、本轮对象与选择理由、`deferred_issues` 和 `next_action`。早期依据物体清单、测量和 SAM 3 数量/位置/面积差异排任务；RGB 与细边界低分保留为诊断，不自动触发形状、材质或物理精修。阶段推进不要求最终评分通过。
-- 恢复旧检查点时，按实际清点和证据重新判定当前优先级，不直接沿用旧流程的阶段编号。保留已完成的模型与检查结果，把提前进行的材质、形状和物理微调移回对应待办。
+- Keep objects that are adequate for the current stage. After inventory or verification, record `good_enough_for_stage: true` with evidence and move to other gaps. Reopen only for important new evidence, the relevant later stage, or an explicit user request. This flag is not final acceptance and does not erase unresolved differences.
+- Do not let lower priorities displace current work. While objects are missing or pose and dimensions remain unchecked, defer color, headboard curves, fabric folds, backboard holes, duct seams, wood grain, and joint friction. Do not refine shape before colors are broadly aligned.
+- Early fixes should address loading, inspection, and maintaining the target pose, while preserving native physics structures. Verify complete collision, mass/inertia, joint behavior, and physical stability in stage four. Pending SimReady validation must neither delay visual prototypes nor justify calling them simulation-ready deliverables.
+- Save `current_stage` (1–4, matching the priorities below), `iteration_focus`, selected objects and selection reasons, `deferred_issues`, and `next_action` each round. Early priorities come from the inventory, measurements, and SAM 3 count/position/area differences. Retain low RGB and fine-boundary scores as diagnostics; they do not automatically trigger shape, material, or physics refinement. Advancing a stage does not require passing final scores.
+- When resuming an older checkpoint, determine the current priority from actual inventory and evidence instead of copying its old stage number. Preserve completed models and checks, and return premature material, shape, and physics refinements to their respective queues.
 
-### 1. 先放入对应物体，迭代姿态与尺寸
+### 1. Place corresponding objects and iterate on pose and dimensions
 
-- 建立基本墙体、地面、门窗洞口和隔断，确认尺度与空间关系；按区域清点对应物体，先大件再小件。数量、类别、位置、朝向、可见开合姿态、尺寸、支撑和遮挡是本阶段重点。
-- 摆放后按 [穿透检查与落稳](placement_physics.md) 运行 `ply-scene check-scene-placement`，用当前碰撞部件检查物体之间的穿透，区分正常接触、实质重叠和未支持的表示。早期检查不要求先完成全套 SimReady；包围盒重叠本身不是穿模，资产各自 SimReady 也不保证场景摆放正确。
-- 用户指出相邻、前后或支撑关系时，将其记录为对应物体 ID 的空间约束，结合参考深度与补充视角修正位置。单个透视画面的重叠不能直接解释成前后摆放；修改后检查关系及涉及物体的同相机配对图。
-- 尽量复用已有 OmniGibson 模型。严格尺寸检索无结果时使用 `--purpose prototype`，选择可放入空间的近似模型，保留真实尺寸误差和形状差异。禁止为命中检索而改测量结果或非均匀拉伸。确无近似模型时可用逐物体的简单独立几何明确占位，不展开精细建模。
-- **尽早实际打开复用初版**，保存入口、启动命令、检查点和同相机配对图，检查加载与查看。随后继续补齐全场，不等全部清点完成才第一次打开，也不等某件家具颜色、形状或交互完美才放下一个。`prototype_opened` 只表示已打开，不代表导航或物理验收通过。
-- 原生材质正常显示即可，保持已有颜色与几何细节。缺少关节或物理尚不正确的资产标记 `simready_status: pending`；视觉原型可按目标姿态静态展示部件，必须记录交互未实现，不能把静态开合姿态当成真实关节。
-- **小物密集区域先调相机再清点。** 桌面、台面、柜内与架上物体先建立正面、适当俯视的观察位，遮挡时补侧面，用同相机 PLY / 重建配对图核实数量和摆放，再逐项放入。详见 [密集小物区域的观察位](evaluation.md#密集小物区域的观察位)。专项近景不替代本轮新随机 10 视角。
-- 全场已识别物体基本齐全、主要姿态与尺寸有测量和配对证据后，进入颜色迭代。大件基本可用就转向其他大件和小件；未知或外部阻塞逐项记录，不把尚未尝试的可解决缺项留给后面。
+- Establish basic walls, floors, door/window openings, and partitions; verify scale and spatial relations. Inventory objects by region, large items before small ones. Focus on count, category, position, orientation, visible opening state, dimensions, support, and occlusion.
+- After placement, run `ply-scene check-scene-placement` following [penetration checks and settling](placement_physics.md). Inspect current collision parts and distinguish normal contact, substantive overlap, and unsupported representations. Early checks do not require complete SimReady validation. Bounding-box overlap alone is not penetration, and individually SimReady assets do not guarantee correct scene placement.
+- Record user-specified adjacency, front/back, or support relations as spatial constraints tied to object IDs. Correct placement using reference depth and additional views. Overlap in one perspective image does not establish front/back placement; check the relation and affected objects in same-camera pairs after edits.
+- Prefer existing OmniGibson models. If strict dimension search finds no match, use `--purpose prototype` to select an approximate model that fits the space and retain its actual size and shape errors. Never change measurements or apply nonuniform scaling to force a match. If no approximate model exists, use simple independent geometry for individual placeholders without detailed modeling.
+- **Actually open the reused prototype early**, saving its entry point, launch command, checkpoint, and same-camera pairs to check loading and inspection. Then continue filling the scene. Do not wait for a complete inventory before opening it, or perfect one item's color, shape, or interaction before placing the next. `prototype_opened` records opening only, not navigation or physics acceptance.
+- Native materials only need to display correctly at this stage; preserve existing colors and geometry. Mark assets with missing joints or unfinished physics as `simready_status: pending`. Visual prototypes may show parts statically in the target pose, but must record missing interaction. A static opening state is not a real joint.
+- **Adjust cameras before inventorying dense small-object regions.** Create frontal and suitably elevated viewpoints for desks, counters, cabinets, and shelves; add side views for occlusion. Confirm counts and placement in same-camera PLY/reconstruction pairs, then place each object. See [viewpoints for dense small-object regions](evaluation.md#viewpoints-for-dense-small-object-regions). These close-ups do not replace the round's 10 fresh random views.
+- Enter color iteration once identified objects across the scene are broadly present and major poses and dimensions have measurement and paired-view evidence. Move from adequate large items to other large and small items. Record unknowns and external blockers individually; do not postpone solvable gaps that have not been attempted.
 
-### 2. 迭代颜色
+### 2. Iterate on color
 
-- 保持已校核的姿态、尺寸与当前几何稳定，按区域修正主要颜色；使用已有原生材质和 `ply-scene tune-materials` 的颜色乘数、亮度参数。需要分开调色时只做必要的材质槽拆分或绑定，不借此重做物体轮廓。
-- 保持实际灯光/曝光稳定，比较同批视角并增加新随机视角。纹理、光泽或花纹不能靠调色解决时记录延期，不能因此提前开展形状建模或穷尽材质库。
-- 各区域主要颜色基本对齐后进入形状阶段；新发现的重要漏项、姿态或尺寸错误仍优先返回第一阶段处理。
+- Keep verified poses, dimensions, and current geometry stable while correcting main colors by region. Use existing native materials and the color multipliers and brightness parameters in `ply-scene tune-materials`. Split or bind material slots only as needed for separate color control; do not use this as an opportunity to reshape objects.
+- Keep actual lighting/exposure stable, compare the same view batch, and add fresh random views. Defer textures, gloss, or patterns that color adjustment cannot resolve; they do not justify early shape modeling or exhaustive material searches.
+- Enter the shape stage when main colors are broadly aligned across regions. Important newly discovered omissions, pose errors, or dimension errors still take precedence and return to stage one.
 
-### 3. 迭代形状
+### 3. Iterate on shape
 
-- 根据配对证据逐对象决定保留、换更接近的原生模型、Blender 编辑或独立建模。首先处理明显的整体形状差异；基本可用的物体先保留，不为细微边缘差别反复重做。`no_match` 或一次低分本身不是建模理由。
-- 几何简单时先在 Blender 独立绘制；从零建模不便时，编辑最接近的原生模型。以物体为单位保留可编辑源文件、独立几何和已有颜色/原生材质，复查姿态与尺寸，不能以形状改动破坏前两阶段结果。
-- 有门、抽屉等部件时参考相似 OmniGibson 资产的真实关节，保留独立 link、内腔、开口和合理的枢轴布局，避免后续无法交互。完整物理参数修复和动态测试留给第四阶段，不在这里反复调摩擦或驱动力。
-- 全场重要形状差异处理后，再按当前质量目标处理必要装饰细节和原生材质匹配；材质搜索、木纹、粗糙度、灯光微调不能挤掉更高优先级的物体、姿态、尺寸、颜色或主要形状任务。
+- Use paired evidence to decide per object whether to retain it, replace it with a closer native model, edit it in Blender, or model it independently. Address obvious overall shape differences first. Keep adequate objects instead of repeatedly rebuilding minor edges. `no_match` or a single low score alone does not justify modeling.
+- Model simple geometry independently in Blender. When building from scratch is impractical, edit the closest native model. Keep editable source files, independent geometry, and existing colors/native materials per object. Recheck pose and dimensions so shape changes do not undo the first two stages.
+- For doors, drawers, and similar parts, reference real joints in comparable OmniGibson assets. Preserve separate links, cavities, openings, and sensible pivot layouts so later interaction remains possible. Leave complete physics parameter repairs and dynamic tests to stage four; do not repeatedly tune friction or drive force here.
+- After resolving important shape differences across the scene, address necessary decoration and native material matching for the current quality target. Material searches, wood grain, roughness, and lighting tweaks must not displace higher-priority presence, pose, dimensions, color, or overall shape work.
 
-### 4. 核验 SimReady 正确性，再完成最终验收
+### 4. Verify SimReady correctness, then complete final acceptance
 
-- 对建筑、复用模型、自建/编辑模型和用户提供的资产逐一执行 [SimReady 检查、转换和正式入场](simready.md)。修复单位、碰撞与内腔、逐 link 质量/惯量、关节轴/限位、固定基座等；合理估计须记录依据。结构通过后实测落地、接触、稳定性、所需关节和导航。
-- 可移动刚体允许从目标支撑面上方小距离落稳，使用 `ply-scene settle-scene` 明确指定对象、支撑关系和位移/旋转限制。先拒绝严重初始穿透；预览后恢复场景，只有通过检查的候选位姿才写入新 manifest 并重新配对审查。不得自动解除固定约束、依靠重力纠正水平错位，或把落稳通过当作全场物理验收。
-- 最终物理入口使用 `ply-scene admit-scene` 核验资产和报告，只加载已通过检查的当前 USD。全部视觉占位须替换或验证为正式资产，未完成的物理项不能伪造通过。结构检查通过不代表运行测试或 NVIDIA 官方认证通过。
-- 检索、简单建模/原生模型编辑及物理修复仍无法解决的对象，使用 `ply-scene procurement build` 生成可填写的物体 ID → OBJ / Sketchfab 映射，附尺寸、配对参考、真实尝试记录和交互要求。收到资产后继续执行同一正式入场协议；不把尚未尝试的工作转给用户。
-- 物理修复后重新检查姿态、尺寸和画面，必要时回到对应优先级。独立 Isaac Sim 交付须实际加载导出包，验证运行和渲染一致性。
-- 最终仍执行原有 RGB、SAM 3、覆盖、人工逐图及导航/交互验收，并在冻结后另取全新随机 10 视角复验。数值门槛不因阶段“基本可用”而改变；不能把阶段推进当成最终达标。
+- Apply [SimReady checks, conversion, and formal admission](simready.md) to architecture, reused models, custom/edited models, and user-supplied assets. Repair units, collision/cavities, per-link mass/inertia, joint axes/limits, and fixed bases; document the basis of estimates. After structural checks, measure grounding, contact, stability, required joints, and navigation.
+- Movable rigid bodies may settle from a small height above their target supports. Use `ply-scene settle-scene` with explicit objects, support relations, and translation/rotation limits. Reject severe initial penetration first. Restore the scene after preview; adopt only passing candidate poses in a new manifest and repeat paired review. Never automatically remove fixed constraints, expect gravity to correct horizontal placement, or treat settling as whole-scene physics acceptance.
+- Use `ply-scene admit-scene` at the final physics entry point to verify assets and reports, loading only the current USD files that passed checks. Replace or validate every visual placeholder as a formal asset. Do not fabricate passes for unfinished physics. Structural checks do not establish runtime success or official NVIDIA certification.
+- For objects still unresolved after search, simple modeling/native editing, and physics repair, use `ply-scene procurement build` to produce an editable object-ID-to-OBJ/Sketchfab mapping with dimensions, paired references, actual attempts, and interaction requirements. Apply the same admission protocol to received assets. Do not hand unattempted work to the user.
+- Recheck pose, dimensions, and images after physics repairs, returning to the appropriate priority when necessary. Standalone Isaac Sim delivery requires actually loading the exported package and verifying runtime and rendering consistency.
+- Retain the original RGB, SAM 3, coverage, per-image manual, navigation, and interaction acceptance checks. After freezing, verify again with 10 entirely new random views. Stage-level adequacy does not relax numerical thresholds or imply final acceptance.
 
-用户要求持续重建时，未达标继续按上述优先级修补，保存检查点不等于完成。用户要求先修改 skill、提交等工作时先完成该请求；不能用旧的“持续修补”要求盖过用户最新的任务或优先级。长任务从检查点继续，明确保留未知区域和未解决项，不虚报完整相似。
+When the user requests ongoing reconstruction, keep repairing in this order until acceptance; a checkpoint is not completion. If the user instead prioritizes skill changes, commits, or other work, complete that request first. Earlier instructions to keep rebuilding do not override the latest task or priorities. Resume long tasks from checkpoints, preserve unknown regions and unresolved items, and never claim unsupported complete similarity.
 
-## 各阶段共用的资产检索与设计
+## Asset search and design shared across stages
 
-工具用法见 [references/assets.md](assets.md)。索引脚本只读本地元数据，不启动模拟器、不需要 key。
+See [references/assets.md](assets.md) for commands. The index reads local metadata only; it does not start a simulator or require a key.
 
-有本地 SAM 3 权重时，按 [references/segmentation.md](segmentation.md) 运行 `ply-scene segment-ply-views`：从 PLY 参考图提取逐物体 mask，结合参考深度和共用相机生成可见表面范围、朝向轴及跨视角关联候选，辅助清点和资产检索。先用大件类别，再随物体清点扩充小件提示；第一阶段就要逐步覆盖小件，不等形状或物理阶段才发现它们。分割不阻止先打开初版。
+With local SAM 3 weights, follow [references/segmentation.md](segmentation.md) and run `ply-scene segment-ply-views`. Extract per-object masks from PLY reference images and combine them with reference depth and shared cameras to estimate visible surface bounds, orientation axes, and cross-view associations for inventory and asset search. Start with large-object categories and extend prompts to small items as inventory progresses, beginning in stage one. Segmentation must not block opening the initial prototype.
 
-已有深度与 mask 或人工关键点/ROI 时，按 [物体几何查询](object_geometry.md) 使用 `ply-scene inspect-object-geometry` 在 CPU 复核尺寸、相邻关系和候选盒摆放；显式统一参考世界与场景坐标，保留无效深度和部分几何，不用表面中位数代替物体包围盒中心。此查询无需重新运行 SAM。
+With existing depth and masks or manual keypoints/ROIs, use `ply-scene inspect-object-geometry` following [object geometry queries](object_geometry.md) to verify dimensions, adjacency, and candidate boxes on CPU. Explicitly align reference-world and scene coordinates, preserve invalid-depth and partial-geometry status, and never substitute a surface median for the object's bounding-box center. This query does not require rerunning SAM.
 
-需要持久的原始点/Gaussian 归属或交互修正时，按 [可编辑点实例](point_instances.md) 使用 `ply-scene segment-point-instances`：从已有 SAM mask 和配对深度映射回原始 PLY 顶点索引，跨轮保留稳定 ID，浏览器点选/框选、排除、拆分、合并并关联重建清单。保存冲突和未知点，核对后才确认身份；3DGS 中心投影只是近似归属，可见包围盒不是完整尺寸。编辑只改测量记录，不直接改场景或替代独立双侧评估。
+For persistent raw-point/Gaussian ownership or interactive correction, use `ply-scene segment-point-instances` following [editable point instances](point_instances.md). Map existing SAM masks and paired depth to original PLY vertex indices, retain stable IDs across rounds, and use browser selection, exclusion, splitting, merging, and inventory association. Preserve conflicts and unknown points, confirming identity only after review. Projected 3DGS centers provide approximate ownership; visible bounds are not complete dimensions. Edits affect measurement records, not the scene or independent two-sided evaluation.
 
-SAM 差异需要跨视角、跨轮跟踪时，按 [物体问题台账](object_issues.md) 使用 `ply-scene track-object-issues` 关联已确认的场景物体 ID，保留未确认身份、阶段保留与关闭证据。局部实例编号不跨轮通用，新批次未检测到不能自动关闭旧问题。
+To track SAM differences across views and rounds, use `ply-scene track-object-issues` following the [object issue ledger](object_issues.md). Associate confirmed scene object IDs and retain unconfirmed identities, stage-level retention, and closure evidence. Local instance numbers are not globally stable, and a missed detection in a new batch cannot automatically close an old issue.
 
-- 每个候选保留来源视角、提示词、置信度、mask 和深度证据。检查同相机配对图后再确认类别、数量及关联；SAM 3 的漏检、重复分割和跨视角关联不能直接变成场景物体清单。
-- 可见范围不是完整物体尺寸，朝向轴也不确定正反；尤其不能用遮挡后的短边直接筛选严格复用资产。结合其他视角核实尺寸和朝向，再使用资产索引。类别映射只是检索建议，用 `ply-scene asset-index categories` 核实库中真实类别。
-- mask、提取的扫描点和颜色只作测量证据，禁止转成重建几何、贴图或背景。分割置信度不表示重建相似度，不改变原有图像评分或交互验收标准。
-- 分割标注也只以左 PLY / 右 OmniGibson 的同相机配对图审查；另保留两侧未经标注的原图配对，供视觉比较与评分。只安装 skill 不包含权重，传入本地路径，或从仓库 Git LFS 分片校验还原。此单侧测量工具与下面的双侧分割评估器用途不同。
+- Retain each candidate's source view, prompt, confidence, mask, and depth evidence. Confirm category, count, and association only after same-camera paired review. SAM 3 omissions, duplicate masks, and cross-view associations must not directly become the scene inventory.
+- Visible bounds are not complete object dimensions, and an orientation axis does not establish forward/backward direction. In particular, do not use an occluded short side for strict asset filtering. Verify dimensions and orientation with other views before querying the asset index. Category mappings are search suggestions; check actual library categories with `ply-scene asset-index categories`.
+- Masks, extracted scan points, and colors are measurement evidence only. Never turn them into reconstruction geometry, textures, or backgrounds. Segmentation confidence is not reconstruction similarity and does not change image scoring or interaction acceptance.
+- Review segmentation annotations only as same-camera pairs with PLY on the left and OmniGibson on the right. Also retain unannotated source pairs for visual comparison and scoring. Installing the skill alone does not supply weights: pass a local path or restore and verify repository Git LFS shards. This one-sided measurement tool has a different purpose from the two-sided evaluator.
 
-1. 使用 `ply-scene asset-index categories` 确认真实类别名，再用 `search --purpose reuse --category ... --size X Y Z` 检索。默认尺寸误差每轴不超过 15%，只允许绕 Z 转 90°，不缩放；尺寸测量的不确定性应单独记录。
-2. 尺寸通过只代表候选：先比较类别、姿态和尺寸；颜色、形状与交互差异分别记入对应后续优先级，不阻止近似资产先进入视觉原型。`link_count` 不是可动关节数。最终复用仍需完整外观与交互检查；不能为命中资产而改测量结果或非均匀拉伸。
-3. 初版找不到合适候选时，用 `--purpose prototype` 按尺寸误差排序检索近似资产；该模式允许超差并返回加载配置，但只表示临时占位。下一阶段确需建模时，再用 `--purpose design-reference --min-links 2` 检索结构参照；设计参照不返回加载配置，不能当成尺寸合格的替代品。
-4. 用 `ply-scene decode-asset` 按需解码少量选中的资产，或直接用 `DatasetObject` 在 OmniGibson 查看。沿用当前项目已确立的授权，不重复要求用户确认；新项目按其资产权限执行。key 只从本地路径读取，不显示其内容，不提交数据集或解码产物。
-5. 初版打开并完成对照决策后，确需自建的资产使用 Blender；若会话里有可用的 Blender skill，阅读并采用它的建模操作流程。没有时使用 `blender --background --python-exit-code 1 --python ...`，不把安装第三方 skill 作为阻塞条件。保存可编辑 `.blend`、生成脚本和可导入资产。
-6. 涉及关节时必须阅读 [references/articulation.md](articulation.md)，检查参考资产的真实 USD 关节，并根据新模型尺寸重新确定轴、枢轴和限位。Blender 父子层级本身不构成 PhysX articulation。
-7. 第一阶段保留或绑定已有原生材质，第二阶段先调色。第三阶段处理重要形状问题后，再按 [references/assets.md](assets.md) 查找最相似材质；模型尺寸不符不妨碍其材质成为候选。始终记录来源资产和具体材质路径。
+1. Confirm actual categories with `ply-scene asset-index categories`, then run `search --purpose reuse --category ... --size X Y Z`. Default dimension error is at most 15% per axis; only a 90° Z rotation is allowed, with no scaling. Record measurement uncertainty separately.
+2. Passing dimensions makes an asset a candidate only. Compare category, pose, and dimensions first; record color, shape, and interaction differences for their later stages without blocking approximate visual prototypes. `link_count` is not the movable-joint count. Final reuse still requires complete appearance and interaction checks. Never alter measurements or apply nonuniform scaling to force a match.
+3. If the prototype has no suitable candidate, search with `--purpose prototype`, ranking approximate assets by dimension error. This mode allows out-of-tolerance results and supplies loading configuration, but only for temporary placeholders. When a later stage actually requires modeling, use `--purpose design-reference --min-links 2` for structural references. Design references have no loading configuration and are not dimension-qualified substitutes.
+4. Decode a few selected assets on demand with `ply-scene decode-asset`, or inspect them directly using OmniGibson `DatasetObject`. Reuse authorization already established for the project without asking again; follow asset permissions for new projects. Read keys only from local paths, never display them, and do not commit datasets or decoded outputs.
+5. After opening and comparing the prototype, use Blender for assets that genuinely need custom modeling. If a Blender skill is available in the session, read and follow its modeling workflow. Otherwise use `blender --background --python-exit-code 1 --python ...`; installing third-party skills must not block progress. Save editable `.blend` files, generation scripts, and importable assets.
+6. For joints, read [references/articulation.md](articulation.md), inspect real USD joints in the reference asset, and recompute axes, pivots, and limits for the new model's dimensions. Blender parenting alone is not a PhysX articulation.
+7. Preserve or bind existing native materials in stage one and adjust color in stage two. After important shape issues in stage three, use [references/assets.md](assets.md) to find the closest materials. A model's dimension mismatch does not disqualify its materials. Always record the source asset and exact material path.
