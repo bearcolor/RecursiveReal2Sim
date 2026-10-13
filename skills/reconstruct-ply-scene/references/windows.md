@@ -11,7 +11,7 @@ Inspect the installed runtime and decoded assets rather than assuming every wind
 - `omnigibson.utils.render_utils.make_glass(prim)` binds shared `/Looks/OmniGlass` to the selected prim's visual meshes. Passing the entire window converts its frame too. Select glazing meshes or glass-only links. Create per-window material instances before changing individual panes; do not edit the global shared material.
 - Asset conversion processes links tagged `glass` and binds OmniGlass to their visual meshes. Light metadata is processed independently into USD lights. Transparency, emission, and collision are separate properties.
 
-Search `fixed_window` and `openable_window` with `asset-index`, decode an exemplar, inspect materials/joints, and actually open a native prototype. Preserve useful native materials and interactions. If measured dimensions do not fit, construct an independent parameterized window using that structure. Do not distort the complete native asset with `bounding_box` or nonuniform root scaling merely to fit the hole.
+Search `fixed_window` and `openable_window` with `asset-index`, decode an exemplar, inspect materials/joints, and actually open a native prototype. If measured dimensions do not fit, parameterize edits to its actual frame/sash geometry, retaining useful profiles, seals, handles, materials, and interactions. Follow the [asset modeling boundaries](assets.md#object-identity-and-modeling-boundaries): a fresh plain-bar frame borrowing only native materials is not an asset edit. Do not distort the complete native asset with `bounding_box` or nonuniform root scaling merely to fit the hole.
 
 ## Measure and parameterize
 
@@ -29,7 +29,7 @@ A useful local convention is **X = width, Z = up, +Y = indoors**, with the outer
 | `sill_depth`, `reveal_depth` | Independent dimensions, not whole-window scale multipliers |
 | `opening`, `hinge_side` | Fixed/hinged/sliding construction and observed opening state |
 
-For a rectangular outer frame with four bars, in local XYZ:
+For a rectangular outer frame, these local XYZ envelopes locate the four native frame sections; they are sizing constraints, not a recipe to replace detailed sections with cuboids:
 
 | Part | Center | Dimensions |
 |---|---|---|
@@ -47,9 +47,9 @@ glass_height = Hs - 2*s
 
 Build the sash with the same four-bar rule using `Ws`, `Hs`, `s`, and `Ds`; set its depth separately. For `N` equal columns, clear cell width before sash clearance is `(W - 2*b - (N-1)*m) / N`. Use explicit fractions of the remaining span for unequal cells and the analogous rule for rows. Reject nonpositive cells or glass dimensions. Arbitrary width/height means valid dimensions within the chosen construction, not automatic support for curved shapes or unlimited sash spans.
 
-Generate independent geometry in Blender and retain the dimension specification and editable source. When resizing:
+Edit native component geometry in Blender and retain the source category/model, dimension specification, retained-part mapping, and editable source. Complex custom construction, when necessary, must satisfy the asset rules. When resizing:
 
-1. Regenerate bar lengths/centers, pane extents, mullions, and sill/reveal geometry. Preserve section widths, depths, glass thickness, gaps, handle dimensions, and seal widths unless separately edited.
+1. Adjust frame-section lengths/centers, pane extents, mullions, and sill/reveal geometry. Preserve native cross-section profiles, corner details, section widths/depths, glass thickness, gaps, handle dimensions, and seals unless separately edited.
 2. Move handles and hinges from declared edge offsets. Recompute joint anchors and sliding travel instead of scaling old joint transforms.
 3. Regenerate per-part colliders and update mass/inertia estimates. Preserve native materials with suitable UVs and texel density; do not stretch a complete atlas across the opening.
 4. Resize/reposition exterior lights from the new opening. Save a new asset/version and reload only affected windows through the resident workflow.

@@ -2,6 +2,20 @@
 
 Asset selection first addresses object presence, pose, and dimensions. Retain models with imperfect colors and record the mismatch, then use [material tuning](materials.md) after the scene's objects and layout are broadly correct. Iterate shape after color, and precisely match materials after important shape issues. Color or decorative differences should not immediately trigger model replacement, geometry reconstruction, or a material search.
 
+## Object identity and modeling boundaries
+
+1. Identify the actual object from reference views before choosing geometry. If identity is uncertain, inspect additional views and retain the uncertainty; a bounding box or SAM label is not enough to turn an unknown item into a generic box.
+2. Search BEHAVIOR/OmniGibson categories and inspect actual candidate previews. Select for object identity and structure as well as dimensions. Open a native prototype before deciding to edit or replace it. An approximate library asset may serve as a labeled placeholder; if none is defensible, leave the object unresolved while continuing other work.
+3. Adapt the closest suitable asset when an exact match is unavailable. Creative approximations must start from actual library geometry, preserving useful shape, parts, materials, and interactions. Record category/model, source files, retained parts, and edits. Copying only a material or model ID onto unrelated geometry does not count as asset reuse.
+4. Do not author simple visual substitutes from scratch, including temporary boxes, rounded boxes, cylinders, or combinations of basic solids. A box-like target still requires asset search and inspection. Bevels, extra subdivisions, decorative seams, a native texture, or more primitive parts do not turn a coarse substitute into a complex reconstruction.
+5. Complex custom modeling is allowed after native search and inspection establish why reuse or editing cannot reproduce the observed structure. It must reconstruct evidence-supported contours, components, openings, and surface structure, with editable sources and paired review. Complexity is judged by faithful structure, not polygon or primitive count. Keep unsupported creative choices within edits to library assets and record them as approximations.
+
+The prohibition concerns visible object substitutes. Measured walls, floors, ceilings, wall apertures, invisible collision proxies, and diagnostic bounds may use simple geometry for their actual purpose. They cannot masquerade as reconstructed objects. Resize window components from inspected native geometry as described in [windows](windows.md).
+
+Record identity evidence, search results, candidate inspection, source category/model, geometry provenance, edit reasons, and unresolved discrepancies in `scene_manifest.json`. On resumption, flag existing primitive substitutes for replacement; historical stage-retention or physics passes do not exempt them. Passing dimensions, RGB/SAM scores, or SimReady checks cannot override this method requirement.
+
+## Search the local library
+
 Set `SKILL_DIR` to the current skill directory. `ply-scene asset-index` uses only the Python standard library. Its default database is `~/.cache/reconstruct-ply-scene/assets.sqlite`, respecting `XDG_CACHE_HOME`. Manage separate datasets with `--index`, placed before the subcommand.
 
 ```bash
@@ -27,7 +41,7 @@ python -m ply_scene_reconstructor asset-index search \
 
 `prototype_only` returns candidates and `dataset_object` loading configuration ordered by dimensional error, allowing dimensions outside tolerance. It preserves the original tolerance, `size_compatible`, and per-axis errors, with no scaling by default. It does not assess appearance, actual passage clearance, or collisions. Inspect previews and select the closest suitable asset that fits the space instead of blindly choosing the first result. Even dimension-compatible results remain prototype candidates in this mode, not automatically accepted reuse assets.
 
-For placeholders, record `decision: prototype_placeholder`, category/model, target and actual dimensions, pose, dimensional errors, appearance/interaction gaps, and `next_action` in `scene_manifest.json`. If no approximate asset exists, use basic geometry with recorded provenance instead of immediately creating detailed models. Save an initial scene that can be opened, then iterate pose/dimensions, color, shape, and physics in order. Decide whether to rebuild during the shape stage using paired views. Formal reuse requires strict dimensional, appearance, and interaction checks; removing the placeholder flag is insufficient.
+For library-asset placeholders, record `decision: prototype_placeholder`, category/model, target and actual dimensions, pose, dimensional errors, appearance/interaction gaps, and `next_action` in `scene_manifest.json`. If no suitable approximate asset exists, retain an unresolved inventory entry; do not fill it with basic geometry. Save an initial scene that can be opened, then iterate pose/dimensions, color, shape, and physics in order. Decide on native edits or permitted complex modeling during the shape stage using paired views. Formal reuse requires strict dimensional, appearance, and interaction checks; removing the placeholder flag is insufficient.
 
 Once the object is placed with broadly correct pose and dimensions and renders normally, record `good_enough_for_stage: true` and address other missing items. Preserve placeholder and discrepancy records. Do not repeatedly search for an already adequate object just to change its color, decorate its silhouette, or slightly improve an image score. Stage retention is not final reuse acceptance.
 
@@ -55,7 +69,7 @@ The script uses the same Fernet read procedure as OmniGibson and writes a USD wi
 
 ## Select and reuse native materials
 
-Select geometry and materials independently. A candidate with unsuitable dimensions or shape may still supply a similar material without qualifying as a final reused object. Preserve native candidate materials in stage 1 and bind existing same-category materials to custom placeholders so they render normally; tune colors in stage 2. Use the precise selection process below only after important stage-3 shape issues, not merely because the initial scene opens.
+Select geometry and materials independently. A candidate with unsuitable dimensions or shape may still supply a similar material without qualifying as a final reused object. Preserve native candidate materials in stage 1 and bind existing same-category materials to permitted edited or complex custom geometry so it renders normally; tune colors in stage 2. Material reuse does not satisfy the geometry provenance requirement above. Use the precise selection process below only after important stage-3 shape issues, not merely because the initial scene opens.
 
 1. Search similar categories or surfaces: cabinet wood, painted appliance metal, handle metal, glass, and plastic. Compare color, texture scale, gloss, roughness, metallic appearance, and transparency to select the closest native material.
 2. `ply-scene asset-index` indexes object metadata, not a standalone material library. Search objects, decode or load candidates as needed, and inspect actual material bindings and shaders. Dimension searches do not establish material matches.

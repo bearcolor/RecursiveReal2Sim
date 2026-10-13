@@ -77,11 +77,11 @@ Preflight excludes invisible runtime diagnostic spheres/cameras, which are not r
 
 ## Procurement list and user mapping
 
-Model simple geometry independently in Blender; edit the closest native model when scratch modeling is impractical. Only unresolved objects receive `sourcing_status: needs_user_asset`. Record:
+Identify the object, search and inspect native assets, then edit the closest suitable model. Follow the [asset modeling boundaries](assets.md#object-identity-and-modeling-boundaries): simple scratch substitutes are prohibited, and complex custom modeling requires evidence. Only unresolved objects receive `sourcing_status: needs_user_asset`. Record:
 
 - `id`, `category`, `measured_target_xyz_m`, and `required_movable_joints`.
 - `sourcing_description`, `sourcing_reason`, and `paired_references` (same-camera PLY/reconstruction image paths).
-- `sourcing_attempts`: entries `{method, result, reason}`, including methods `native_search`, `blender_scratch`, `edit_native`, and `simready_conversion`. Results are `failed`, `no_match`, `impractical`, or `not_applicable` with a concrete reason. Never fabricate attempts. If no geometry exists for conversion, explicitly state "Not applicable: no geometry available."
+- `sourcing_attempts`: entries `{method, result, reason}`, including methods `native_search`, `blender_scratch`, `edit_native`, and `simready_conversion`. Results are `failed`, `no_match`, `impractical`, or `not_applicable` with a concrete reason. Never fabricate attempts. For `blender_scratch`, document a permitted complex-modeling attempt or mark it `not_applicable` with the reason; never author a prohibited simple substitute to complete this field. If no geometry exists for conversion, explicitly state "Not applicable: no geometry available."
 
 ```bash
 python -m ply_scene_reconstructor procurement build --manifest scene_manifest.json --output sourcing_round_1
