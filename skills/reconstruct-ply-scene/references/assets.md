@@ -77,6 +77,24 @@ Select geometry and materials independently. A candidate with unsuitable dimensi
 4. Compare candidates in the current OmniGibson renderer, not only Blender previews. Adjust color, roughness, and other parameters from similar native materials as needed. Use actual lights for illumination, not emissive materials encoding captured scan lighting.
 5. Record source category/model, exact material prim paths, dependencies, bound objects, parameter changes, and selection evidence per part. Mark unresolved material gaps instead of filling them with scan textures. Material resources remain subject to dataset permissions and are not distributed with the skill.
 
+## Tiled walls and ceramic tiles
+
+BEHAVIOR includes assets suitable for constructing tiled wall surfaces. Search both `walls` and `ceramic_tile`; a plain architectural wall is not the only available option. Inspected examples include `walls/dzmpgj`, with a hexagonal tile finish, and `ceramic_tile/bpaedx`, an individual pale rectangular ceramic tile with native bevels and material. Treat these IDs as search starting points, not mandatory matches; verify availability and inspect geometry, UVs, and actual material bindings in the installed dataset.
+
+```bash
+python -m ply_scene_reconstructor asset-index show --category walls --model dzmpgj
+python -m ply_scene_reconstructor asset-index show --category ceramic_tile --model bpaedx
+```
+
+Choose the construction method from the observed pattern and relief:
+
+- Reuse a suitable native wall asset or bind its complete native tile material network to independently measured architectural geometry. Set UV scale from measured tile pitch; do not stretch the pattern to fit the whole wall. Material reuse here supplies an architectural finish, not proof of object-geometry reuse.
+- When tile dimensions, layout, or edge relief require geometry, repeat and edit an inspected native tile mesh. Preserve its useful bevel profile, UVs, and material dependencies; adjust tile edges to the measured pitch and clip boundary tiles at wall edges and openings. Keep tile faces and grout independently adjustable when their colors differ.
+
+Measure tile width/height, grout width, row alignment, and decorative bands from reference evidence. Different wall regions may use different layouts; record assumptions for occluded areas rather than copying one scene's dimensions. Keep the finish attached to the structural wall with appropriate wall collision and mounting relationships. Decorative tiles need not become separate dynamic bodies unless the requested interaction requires them.
+
+Verify seam contrast, pattern scale, and glaze in actual same-camera runtime pairs. Keep source category/model, edits, material parameters, and unresolved differences in the manifest. Native textures are allowed; scanned or projected reference textures remain prohibited. Tiled appearance alone does not establish SimReady correctness.
+
 ## Place assets
 
 Prefer the asset's original category and materials; record category/model/scale. Formal physics admission must load the checked USD returned by `admit_scene.preflight`, not validate a converted copy and substitute the original through `DatasetObject`. Object origins often differ from bounding-box centers. Compute the rotated origin offset using `bbox_center_local` from the inspection report, or use an asset API that explicitly supports bounding-box-center placement. Do not pass a measured box center directly to a base-pose interface.
