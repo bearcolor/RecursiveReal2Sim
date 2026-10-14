@@ -2,6 +2,8 @@
 
 For window glazing, separate frame/glass bindings, and exterior daylight, read [windows of arbitrary dimensions](windows.md). Glass parameters and light visibility require their own configuration; diffuse tint does not repair transparency.
 
+For lit bulbs, tubes, diffusers and actual scene illumination, read [light-source reconstruction](lighting.md). Emission needs its own shader settings and visible-face checks; diffuse white does not make a fixture glow, and a bright wall does not prove the emitting surface itself is lit.
+
 `ply-scene tune-materials` lists actual material slots, bound parts, and adjustable parameters, and saves/applies numerical overrides per object instance. Begin color iteration on existing native materials; defer texture and gloss differences requiring material replacement. Preserve native textures, UVs, geometry, collision, and joints. Colors here are material parameters, not scan-derived textures or edits to native texture files.
 
 Follow [SKILL.md](../SKILL.md): object presence, pose, and dimensions first; color second; shape third; SimReady correctness fourth. Preserve existing materials in stage one and bind comparable native materials to permitted edited or complex custom geometry. Material reuse alone does not satisfy [asset reuse](assets.md#object-identity-and-modeling-boundaries) or permit simple substitute geometry. Do not start color tuning one adequate object while others are missing. Repair missing materials, black surfaces, or incorrect transparency only when they impede inspection. Adjust main colors in stage two; match materials, textures, and gloss precisely after important shape differences in stage three.
