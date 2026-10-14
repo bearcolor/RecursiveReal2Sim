@@ -1,4 +1,4 @@
 interface:
   display_name: "PLY Scene Reconstruction"
-  short_description: "Rebuild PLY scenes: layout, color, shape, then SimReady"
-  default_prompt: "Use $reconstruct-ply-scene to rebuild the scene in four stages: object presence, pose, and dimensions; color; shape; then SimReady correctness. Open a reused prototype early, fill the scene, and retain adequate objects. Use paired evidence for Blender modeling or editing, then validate asset physics and interactions. Review same-camera PLY/reconstruction pairs from 10 fresh random views each round."
+  short_description: "Rebuild PLY rooms with finishes, lighting, and native assets"
+  default_prompt: "Use $reconstruct-ply-scene to establish and verify the room shell, surface finishes, and lighting before furnishing, then iterate object placement, color, shape, and SimReady checks with 10 fresh same-camera PLY/reconstruction pairs each round."

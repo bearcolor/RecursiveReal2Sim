@@ -1,6 +1,8 @@
 # Reconstructing Light Fixtures and Illumination
 
-Use this sub-workflow when a fixture is unlit, a glowing bulb/tube looks gray, lighting changes after an asset conversion, or a lamp's placement/output differs from the reference. For daylight through glazing, use [windows](windows.md#exterior-illumination). Keep the requested scope: correcting one fixture does not require changing every light or retuning the entire room.
+Use this sub-workflow during the initial [room foundation](room_foundation.md), before broad furnishing and color tuning, and whenever a fixture is unlit, a glowing bulb/tube looks gray, lighting changes after an asset conversion, or a lamp's placement/output differs from the reference. For daylight through glazing, use [windows](windows.md#exterior-illumination). Keep the requested scope: correcting one fixture does not require changing every light or retuning the entire room.
+
+Missing fixtures, ineffective light sources, and a substantially dark or misdirected illumination baseline are early reconstruction defects. Verify approximate room-wide brightness and local spill with the initial wall/floor finishes already present. Save the effective lighting and renderer settings as the baseline for later color comparisons; only fine refinement waits for later stages. Reopen the foundation review when later geometry, recovery, or conversion changes the light behavior.
 
 ## Separate appearance from illumination
 
