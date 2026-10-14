@@ -43,6 +43,8 @@ Exceptions appear explicitly in the report. Never automatically ignore fixed-fix
 
 ## Bounded settling previews
 
+Final delivery requires [natural gravity settling for every unanchored object and deformable draping for every cloth object](simready.md#mandatory-gravity-settling-and-cloth-draping). The optional placement offset and bounded rigid-body previews below do not replace complete-scene gravity, cloth, reset, and delivery-runtime validation.
+
 Dynamic rigid objects such as cups, books, and boxes may start slightly above their target support and settle under gravity. Confirm horizontal placement, orientation, and intended support first. Gravity will not correct a table's horizontal offset and can tip or slide objects. This rigid-body tool does not handle cloth deformation, door hinges, or drawer motion.
 
 Queries explicitly select objects and intended supports and bound downward/upward movement, horizontal drift, and rotation:
