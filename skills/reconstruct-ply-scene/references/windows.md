@@ -74,17 +74,18 @@ With the convention above, a left-edge hinge with identity joint frames and `axi
 
 When outside geometry is unknown, a neutral exterior area light is usually sufficient for the indoor reconstruction. This is an illumination approximation, not reconstructed exterior geometry. Keep the frame and glass as geometry. Do not substitute scan imagery, a photographed background, or a scan-colored emissive pane.
 
-Place a `UsdLux.RectLight` outside the wall with its **local -Z emission axis facing indoors**. This fragment assumes an existing `window_anchor` Xform with the window's world pose and the local convention above. Apply edits inside `og.sim.editing_usd()` in the running environment:
+Place a `UsdLux.RectLight` on the exterior side of the glazing with its **local -Z emission axis facing indoors**. Measure the actual pane center and clear opening; the asset root or outer bounding-box center need not coincide with them. This fragment assumes an existing, unscaled `window_anchor` Xform with the window's world pose and the local convention above. `pane_center_local` is measured in that anchor's coordinates at the reference closed pose. Apply edits inside `og.sim.editing_usd()` in the running environment:
 
 ```python
 from pxr import Gf, Sdf, UsdLux
 
 # The anchor remains fixed; it is not under the moving sash.
 light = UsdLux.RectLight.Define(stage, window_anchor + "/ExteriorDaylight")
-light.AddTranslateOp().Set(Gf.Vec3d(0, -outside_offset, 0))
+emitter_center = Gf.Vec3d(*pane_center_local) + Gf.Vec3d(0, -outside_offset, 0)
+light.AddTranslateOp().Set(emitter_center)
 light.AddRotateXOp().Set(90)  # local -Z becomes window-local +Y
-light.CreateWidthAttr(clear_width + light_margin)
-light.CreateHeightAttr(clear_height + light_margin)
+light.CreateWidthAttr(clear_width + 2 * under_frame_overlap)
+light.CreateHeightAttr(clear_height + 2 * under_frame_overlap)
 light.CreateColorAttr(Gf.Vec3f(1, 1, 1))
 light.CreateIntensityAttr(intensity)
 light.CreateNormalizeAttr(False)
@@ -93,7 +94,18 @@ light.GetPrim().CreateAttribute("visibleInPrimaryRay", Sdf.ValueTypeNames.Bool).
 
 This is a creation fragment. On adjustment, set existing transform ops and light attributes rather than appending duplicate `AddTranslateOp`/`AddRotateXOp` operations. After moving a physics object, verify that the separate fixed light anchor received the actual world pose too.
 
-Use the wall/reveal to delimit illumination. Keep the emitter outside the pane and wall thickness, away from indoor cameras. A modest margin helps prevent its edge appearing through oblique views. If a finite emitter still ends within the view, use consistent environment illumination/background as well; do not move the light for each camera. Add directional sunlight only when shadow evidence supports it.
+Use the wall/reveal to delimit illumination. For a deliberately visible bright window, keep the emitter parallel to and just outside the glass, with its edges hidden behind opaque frame sections. Choose `outside_offset` and `under_frame_overlap` from the pane depth, available frame coverage, and intended viewing angles, not a universal distance or margin. Avoid coplanar overlap, wall/ceiling intersections, and an emitter protruding into the room. Keep the light fixed when the sash opens, and inspect the resulting open-window appearance separately. Add directional sunlight only when shadow evidence supports it.
+
+### Exposed light planes and oblique parallax
+
+A finite visible area light is not an infinite bright exterior. A light that looks centered from the front can appear as a detached white strip from the side when it sits too far behind the glass. For parallel planes, their projected edge displacement grows approximately as `depth_gap * tan(view_angle_from_normal)`; sizing from the outer frame alone does not prevent this. An inspected room had emitters about 0.372 m behind the panes. Moving them to the exterior glass surface with measured under-frame overlap removed the exposed edges in the tested closed-window views. That offset is failure evidence, not a recommended setting.
+
+Before accepting a window or an export:
+
+1. Transform the actual glass corners and emitter corners into the same window coordinate system. Check center, width/height axes, parallelism, inward emission, and exterior depth. Inspect composed world transforms and nonuniform parent scale; a local translate value alone is insufficient. Remove stale unused transform ops when replacing an exported matrix, rather than editing an op that is absent from `xformOpOrder`.
+2. Verify coverage through the clear aperture from frontal, close oblique, and both side views. Inspect neighboring perpendicular windows too: an oversized emitter can cross a wall or become visible through another opening. Do not enlarge it blindly to hide parallax or reintroduce luminous wall seams.
+3. If a remote area light is required, separate illumination from the exterior background. Configure its camera/refraction visibility deliberately and provide a consistent neutral environment when needed. Do not replace glass with an opaque emissive sheet, move the emitter per camera, or change exposure to conceal its edges.
+4. Test the delivered interactive viewer as well as offline renders. Record the effective renderer and light/transmission settings after stage initialization. A path-traced image does not establish correct appearance in a viewer that overrides the scene to `RaytracedLighting`. Inspect open and closed sash states without moving the fixed light with the leaf.
 
 At fixed intensity with normalization disabled, a larger area emits more total power. With normalization enabled, the same intensity setting instead holds power independent of area, changing radiance when the opening changes. Choose and record the convention; do not resize the aperture and unknowingly compensate by changing exposure. Exact intensity depends on renderer, tone mapping, glass, and other lights.
 
