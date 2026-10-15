@@ -98,7 +98,9 @@ Use the wall/reveal to delimit illumination. For a deliberately visible bright w
 
 ### Exposed light planes and oblique parallax
 
-A finite visible area light is not an infinite bright exterior. A light that looks centered from the front can appear as a detached white strip from the side when it sits too far behind the glass. For parallel planes, their projected edge displacement grows approximately as `depth_gap * tan(view_angle_from_normal)`; sizing from the outer frame alone does not prevent this. An inspected room had emitters about 0.372 m behind the panes. Moving them to the exterior glass surface with measured under-frame overlap removed the exposed edges in the tested closed-window views. That offset is failure evidence, not a recommended setting.
+A finite visible area light is not an infinite bright exterior. A light that looks centered from the front can appear as a detached white strip from the side when it sits too far behind the glass. For parallel planes, their projected edge displacement grows approximately as `depth_gap * tan(view_angle_from_normal)`; sizing from the outer frame alone does not prevent this. An inspected room had emitters about 0.372 m behind the panes and exposed their edges in oblique views. That offset is failure evidence, not a recommended setting.
+
+Do not reduce the gap toward zero without a rendered check. A trial with a 1 mm gap covered the aperture mathematically but rendered black through the glass. Check the runtime pane pose, occlusion, and renderer ray-origin/shadow offsets when this happens; choose sufficient separation and recompute frame overlap. Removing the visible white strip by making the entire window black is not a repair.
 
 Before accepting a window or an export:
 
