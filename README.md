@@ -57,6 +57,15 @@ Export a standalone Isaac Sim scene and validate its visual and physical behavio
 The [skill guide](skills/reconstruct-ply-scene/SKILL.md) describes the reconstruction steps and review process.
 For individual tools, run `ply-scene --help` or `ply-scene <command> --help`.
 
+### Cloth and cushions
+
+`ply-scene deformable-asset` prepares a selected native mesh with its materials, authors particle cloth or a volumetric soft body,
+and runs isolated live-solver probes in Isaac Sim 5.1. Install `.[deformable]` in the CPU environment for preparation;
+use the simulator's own Python for `build` and `validate`. Do not install `usd-core` into Isaac Sim.
+See the [conversion workflow](skills/reconstruct-ply-scene/references/deformable_assets.md) for supported topology, commands,
+cache identity, and scene integration. The [validation scope](docs/deformable-assets.md) distinguishes category labels,
+isolated deformation tests, and whole-scene SimReady acceptance; the current backend uses version-pinned, upstream-deprecated PhysX helpers.
+
 ## View the results
 
 Scene files, paired renders, saved versions, and validation reports live in the project workspace you specified.
@@ -68,7 +77,7 @@ and the [replay guide](skills/reconstruct-ply-scene/references/scene_recording.m
 In a separate development environment, install the test dependencies and run:
 
 ```bash
-python -m pip install -e '.[geometry,recording,usd,evaluation]'
+python -m pip install -e '.[geometry,recording,usd,evaluation,deformable]'
 python -m unittest discover -s tests -v
 ```
 

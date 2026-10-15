@@ -17,6 +17,7 @@ COMMANDS = {
     "compare-scene-versions": "Compare saved versions with shared cameras",
     "compare-views": "Score paired reference and reconstruction images",
     "decode-asset": "Decode a selected local USD asset",
+    "deformable-asset": "Prepare, convert and test native cloth or volumetric soft assets",
     "evaluate-sam3-views": "Evaluate independent SAM 3 segmentations",
     "import-obj-blender": "Import editable geometry inside Blender",
     "inspect-articulation": "Inspect USD joint structure",

@@ -21,6 +21,10 @@ Checks cover the default root, metric Z-up and explicit kilogram units, finite g
 
 ## Mandatory gravity settling and cloth draping
 
+Use [deformable asset conversion and probes](deformable_assets.md) for repeatable thin-cloth and volumetric-cushion preparation.
+Its isolated reports supplement, rather than bypass, the scene admission contract. Filled cushions require volumetric response;
+the thin-cloth requirement below applies to sheet-like textiles.
+
 Natural settling is a required part of this project's final SimReady standard, not an optional visual refinement. Static renders, structural `simready_pass` reports, and plausible hand-authored poses do not establish it.
 
 - **Cover every object.** Record its support and whether it rests freely, belongs to anchored architecture, or has a real mounting/hanging connection. All unanchored objects, including large furniture and small props, must remain dynamic with gravity enabled. Preserve genuine anchors, joints, and attachments; walls and mounted fixtures need not fall. Remove prototype-only pose locks from free objects in a new candidate version. `fixed_base`, kinematic control, disabled gravity, or continually resetting poses cannot substitute for physical support.

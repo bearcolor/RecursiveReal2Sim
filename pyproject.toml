@@ -20,6 +20,7 @@ Issues = "https://github.com/xuao575/ply-scene-reconstructor/issues"
 geometry = ["numpy>=1.24,<3", "scipy>=1.10,<2", "Pillow>=10,<13", "plyfile>=1,<2"]
 recording = ["Pillow>=10,<13"]
 usd = ["numpy>=1.24,<3", "usd-core>=24", "cryptography>=41"]
+deformable = ["numpy>=1.24,<3", "scipy>=1.10,<2", "trimesh>=4,<5", "usd-core>=24"]
 evaluation = ["numpy>=1.24,<3", "scipy>=1.10,<2", "Pillow>=10,<13", "scikit-image>=0.21", "torch>=2", "torchvision", "lpips>=0.1.4"]
 
 [project.scripts]

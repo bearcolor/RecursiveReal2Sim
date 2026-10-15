@@ -2,6 +2,8 @@
 
 Read this when configuring or reviewing clothes, towels, blankets, curtains, or other deforming textiles. This is the project's practical engineering criterion, not an NVIDIA certification or a claim that BEHAVIOR defaults have been validated. It supplements [gravity and cloth acceptance](simready.md#mandatory-gravity-settling-and-cloth-draping).
 
+For reusable native-asset conversion, route through [deformable assets](deformable_assets.md). Separate thin cloth from volumetric pillows/cushions, and preserve the distinction between asset tests and whole-scene acceptance.
+
 ## Prefer a simple implementation
 
 - Keep a compatible, working simulator and use its existing cloth/deformable APIs. Record the runtime version and distinguish backend API availability from successful BEHAVIOR asset loading. A loader failure before simulation provides no evidence about native cloth jitter. Do not change simulator versions merely to chase residual micro-motion.
