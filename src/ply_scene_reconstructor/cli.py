@@ -35,6 +35,8 @@ COMMANDS = {
     "segment-point-instances": "Maintain editable source-point assignments",
     "settle-scene": "Preview bounded gravity settling",
     "simready": "Check and convert individual physics assets",
+    "simready-official": "Run NVIDIA profile validation in an isolated environment",
+    "simready-scene": "Audit frozen whole-scene SimReady evidence and coverage",
     "track-object-issues": "Track confirmed object discrepancies",
     "tune-materials": "Inspect and tune native material parameters",
 }

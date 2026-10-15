@@ -1,0 +1,13 @@
+# Dedicated Python 3.12 environment only; never install into Isaac Sim / OmniGibson.
+# Resolved and smoke-tested together on 2026-10-15 (UTC).
+simready-validate==2026.8.0
+simready-foundation-tier-core==2026.8.0
+simready-benchmark[kit]==2026.8.0.post1
+simready-benchmark-engine-kit==2026.8.0
+usd-validation-nvidia==1.22.0
+usd-profiles-nvidia==1.22.0
+usd-core==26.8
+physx-usd-schemas==25.11.2.72696984
+MaterialX==1.39.5
+pillow==12.3.0
+numpy==2.5.4

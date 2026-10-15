@@ -1,5 +1,11 @@
 # Formal SimReady Admission and Missing Assets
 
+## Whole-scene objective and official tools
+
+Passing whole-scene SimReady acceptance is a primary reconstruction delivery objective. Define the inventory, physical representations, intended joints/tasks, runtime, fidelity tolerances, and measurable acceptance criteria early. Keep the complete room and its contents present during final tests. Detailed repair can follow the visual working priorities, but physics requirements must not be discovered only after furnishing.
+
+Use [official SimReady tools and whole-scene acceptance](official_simready.md) for NVIDIA profile validation, optional-feature requirements, Benchmark discovery, and the version-bound final evidence audit. Prefer official implementations of standard asset checks; retain project-specific provenance, support, scan fidelity, and scene behavior checks. The legacy admission path below remains a project gate and compatibility mechanism, not proof that official profiles or the complete room pass. Replace overlapping checks only after comparing their actual coverage, rather than deleting working checks on the assumption of equivalence.
+
 ## Fourth priority: distinguish visual prototypes from formal physics scenes
 
 Follow [SKILL.md](../SKILL.md): presence, pose, and dimensions first, then color, shape, and finally SimReady correctness. Complete admission requirements here apply to stage four and final physics delivery. They do not prevent corresponding objects with unverified physics from entering early visual prototypes.

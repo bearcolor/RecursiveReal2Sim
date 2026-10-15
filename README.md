@@ -4,6 +4,8 @@ Rebuild PLY point clouds and 3D Gaussian scenes into editable, interactive rooms
 Use the Codex skill to guide reconstruction, review matching camera views, and validate delivery in standalone Isaac Sim.
 The tools are also available through the `ply-scene` CLI and Python API.
 
+One delivery objective is a complete room that passes version-bound SimReady acceptance: applicable NVIDIA asset profiles plus whole-scene loading, support, gravity, articulation, deformable, navigation, and scan-fidelity checks. See [official SimReady integration](skills/reconstruct-ply-scene/references/official_simready.md). A successful asset check or scene export alone is not a whole-room pass.
+
 ## Requirements
 
 - Python 3.10+ for the CLI and CPU tools.

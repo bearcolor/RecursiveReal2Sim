@@ -25,6 +25,8 @@ python -m ply_scene_reconstructor resource evaluation_prompts.json
 
 For project-specific thresholds or prompts, copy configuration into the project workspace and pass it explicitly while preserving the original acceptance contract. Do not edit shared configuration in the installation directory.
 
+NVIDIA validation runs in another dedicated Python 3.12 environment installed from `requirements-simready.txt`. Set `PLY_SCENE_SIMREADY_PYTHON` or pass `simready-official --python`; the standard-library client invokes the official API in that interpreter. Do not install its USD/PhysX schema wheels into Isaac Sim or OmniGibson. See [official SimReady setup and acceptance](official_simready.md). The official Benchmark needs a separately configured compatible engine; discovering tests or producing a plan does not execute them.
+
 ## Simulator and Blender
 
 Install the base package with `--no-deps` in each runtime's Python, or mount the repository read-only and set `PYTHONPATH=/mounted/reconstructor/src`. Mounted source supports `python -m ply_scene_reconstructor ...` without installing dependencies or generating code copies. Containers must see the complete `src` directory; mounting only the skill no longer provides the implementation.
