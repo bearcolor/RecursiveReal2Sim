@@ -24,6 +24,8 @@ Outputs:
 - `collision_snapshot.json`: objects, links, collision pieces, and world-space vertices, with resident session/revision and loaded-manifest provenance. This is diagnostic data, never visible scene geometry.
 - `report.json`: object pairs, collision pieces, per-convex-pair penetration depth/separation direction, approximate locations, and coverage gaps. `location_world_m` is the overlapping AABB center, **not a PhysX contact point**. `max_piece_penetration_m` is not the globally minimal translation for a composite object.
 
+For deforming textiles, use the separate [practical cloth criteria](cloth_simulation.md#minor-interpenetration-and-stopping-criteria): preserve overlap measurements, but do not use this rigid-proxy checker's default as an automatic rejection of minor cloth overlap. This does not relax rigid furniture, architectural junction, or joint-clearance checks.
+
 Default tolerance is `--tolerance-m 0.003` meters. Small penetrations/gaps are `within_tolerance`; penetrations exceeding tolerance are `penetrating`. Preserve actual values. Tolerance accommodates numerical contact error and must not be repeatedly relaxed to hide overlaps. Normal adjacent contact is not penetration; complete containment inside a solid collider must still be detected.
 
 Independent CPU verification requires NumPy / SciPy without starting a simulator:

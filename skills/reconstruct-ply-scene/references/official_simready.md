@@ -95,7 +95,7 @@ Create `scene_acceptance.json` beside the evidence files. Paths below are contra
 }
 ```
 
-Example tolerances are engineering choices, not validated universal thresholds. Set object-appropriate tolerances from source measurements and intended use before execution. Do not relax them after seeing failures. Compute the requirements digest with `ply_scene_reconstructor.simready_scene.json_digest({k: v for k, v in contract.items() if k != "reports"})`; report paths can be populated later without changing the frozen requirements. Changing the room, object list, runtime, thresholds, or tests requires new affected evidence and a current snapshot.
+Example tolerances are engineering choices, not validated universal thresholds. Set object-appropriate tolerances from source measurements and intended use before execution. Do not autonomously relax them to obtain a pass. A user-authorized criterion revision, including the [minor cloth interpenetration policy](cloth_simulation.md#minor-interpenetration-and-stopping-criteria), must retain the old results and raw measurements, version the contract, and produce a new assessment under the revised criterion; it does not turn an old failure into a preregistered pass. Compute the requirements digest with `ply_scene_reconstructor.simready_scene.json_digest({k: v for k, v in contract.items() if k != "reports"})`; report paths can be populated later without changing the frozen requirements. Changing the room, object list, runtime, thresholds, or tests requires new affected evidence and a current snapshot.
 
 | Required gate | Evidence to collect in the complete delivered scene |
 | --- | --- |

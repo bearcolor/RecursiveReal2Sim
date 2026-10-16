@@ -25,18 +25,24 @@ These are temporary project priorities, not a claim that bedding or curtains are
 
 ## Practical acceptance
 
-For ordinary room reconstruction, accept small, bounded residual motion and transient particle-speed peaks when all applicable conditions hold:
+For ordinary room reconstruction, accept small, bounded residual motion, transient particle-speed peaks, and minor localized cloth interpenetration when all applicable conditions hold:
 
 - **Appearance:** the cloth deforms and drapes naturally, with no distracting persistent vibration at the intended viewing distance and playback rate. Review a short rendered sequence; a still image cannot establish absence of jitter.
-- **Placement and contact:** it retains the intended support and acceptable shape, without continuing to creep, float, tunnel, or exceed the declared contact/penetration tolerances. Check the visible surface as well as the simulation proxy.
+- **Placement and contact:** it retains the intended support and acceptable shape, without continuing to creep, float, or fall through supports. Small, localized overlap between cloth layers or at a cloth/support contact may remain when it does not materially spoil the drape or impair the intended interaction. Check the visible surface as well as the simulation proxy; a nonzero signed distance alone is not an automatic cloth failure.
 - **Interaction:** required manipulation or a controlled perturbation produces a plausible response, without explosive motion, sustained growth of oscillation, or abnormal displacement/ejection of neighboring objects. Cloth manipulation or force-sensitive tasks may need stricter task-specific criteria.
 - **Reset and delivery:** repeated resets produce acceptable behavior; identical particle trajectories are not required. The complete scene and standalone package must retain cloth physics, live visual deformation, and required interactions after reload.
 
 Record particle displacement statistics over a sustained interval, drift, speeds, contact error, and affected-neighbor motion. Treat a maximum speed peak as a diagnostic to inspect its location, persistence, displacement, and contact effects, not as a universal veto. Do not equate displacement between 0.1-second samples with the full vibration amplitude: finer sampling or rendered playback is needed when intervening motion matters. Read live solver/tensor states; stale authored USD points cannot prove settling.
 
+### Minor interpenetration and stopping criteria
+
+Zero penetration is not required for included room textiles, including bedding and curtains. Review the depth, affected area, location, persistence, object scale, and visible effect together. Inspect ordinary room views plus a local diagnostic; do not hide a defect by choosing a distant camera. Record approximate depth/extent, relevant views, and the reason for accepting the residual. A single maximum depth or percentage is a diagnostic, not a universal pass/fail rule.
+
+Continue repairing broad or visually disruptive intersections, cloth passing through a support, loss of support, progressive sinking, solver instability, or interference with required motion/manipulation. Do not freeze cloth, disable collision, alter reference imagery, or omit required interactions to conceal these problems. Once the practical criteria are met, stop parameter sweeps aimed only at removing slight overlap and proceed to remaining integration, reset, and delivery checks.
+
 Use a declared duration, sample interval, and tolerances appropriate to object scale and intended use. The scene-0000 diagnostic below used two 60-second trials, a final 5-second measurement window, 0.1-second sampling, displacement limits of 2 mm at the 95th percentile and 5 mm maximum, and a 3 mm contact tolerance. These are a documented example, not mandatory values for every textile. Its earlier 0.05 m/s maximum-speed cutoff was a project heuristic and is no longer an automatic failure criterion for room cloth.
 
-When a user accepts a revised criterion, record that decision separately and retain the original measurements and historical test outcomes. Do not rewrite an old failed gate as a preregistered pass. Separate acceptance of residual motion from unperformed rendering, interaction, or delivery checks. This cloth-specific criterion does not relax RGB/SAM gates, rigid-body checks, or asset provenance requirements.
+When a user accepts a revised criterion, record that decision separately and retain the original measurements and historical test outcomes. Do not rewrite an old failed gate as a preregistered pass. Apply a user-authorized criterion change through a new documented assessment, retaining measured residuals and the previous outcome. Separate acceptance of residual motion or minor interpenetration from unperformed rendering, interaction, or delivery checks. This cloth-specific criterion does not relax RGB/SAM gates, rigid-body checks, or asset provenance requirements.
 
 ## Observed scene-0000 example
 
