@@ -35,7 +35,9 @@ def unrecorded(value):
 
 
 def objects(manifest):
-    items = manifest["objects"] + manifest.get("visual_prototypes", [])
+    if not any(key in manifest for key in ("reconstruction_targets", "objects", "visual_prototypes")):
+        raise ValueError("Manifest must contain reconstruction_targets, objects or visual_prototypes")
+    items = manifest.get("reconstruction_targets", manifest.get("objects", []) + manifest.get("visual_prototypes", []))
     result = {item["id"]: item for item in items}
     if len(result) != len(items):
         raise ValueError("Manifest object IDs must be unique")

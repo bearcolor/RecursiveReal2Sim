@@ -45,7 +45,12 @@ def serve_requests(socket_path, handle, ready, owner_uid=None):
                 with connection, connection.makefile("rb") as stream:
                     payload = json.loads(stream.readline())
                     response = handle(payload)
-                    connection.sendall(json.dumps(response).encode() + b"\n")
+                    try:
+                        connection.sendall(json.dumps(response).encode() + b"\n")
+                    except (BrokenPipeError, ConnectionResetError):
+                        # The command succeeded; a cancelled client must not discard the resident scene or replay the edit.
+                        print(json.dumps({"command_completed": payload["command"], "reply_delivered": False,
+                                          "reason": "client_disconnected"}), flush=True)
                 if payload["command"] == "shutdown":
                     break
         finally:

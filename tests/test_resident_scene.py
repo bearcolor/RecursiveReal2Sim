@@ -1,7 +1,9 @@
 """Check resident transport and delta decisions without launching Isaac Sim."""
 
 from copy import deepcopy
+import json
 from pathlib import Path
+import socket
 import sys
 import tempfile
 import threading
@@ -60,6 +62,38 @@ class DeltaTests(unittest.TestCase):
 
 
 class TransportTests(unittest.TestCase):
+    def test_disconnected_client_retains_completed_edit_without_replay(self):
+        with tempfile.TemporaryDirectory() as directory:
+            endpoint = Path(directory) / "og.sock"
+            entered, release = threading.Event(), threading.Event()
+            calls = []
+
+            def handle(payload):
+                calls.append(payload["command"])
+                if payload["command"] == "update":
+                    entered.set()
+                    if not release.wait(5):
+                        raise TimeoutError("Test did not release completed update")
+                return {"calls": calls}
+
+            server = threading.Thread(target=serve_requests, args=(endpoint, handle, {"test": True}), daemon=True)
+            server.start()
+            deadline = time.monotonic() + 5
+            while not endpoint.with_suffix(".ready.json").exists():
+                if time.monotonic() > deadline:
+                    self.fail("Worker did not publish readiness")
+                time.sleep(.01)
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+                client.connect(str(endpoint))
+                client.sendall(json.dumps({"command": "update"}).encode() + b"\n")
+                self.assertTrue(entered.wait(5))
+            release.set()
+            self.assertEqual(request(endpoint, {"command": "status"})["calls"], ["update", "status"])
+            request(endpoint, {"command": "shutdown"})
+            server.join(timeout=5)
+            self.assertFalse(server.is_alive())
+            self.assertFalse(endpoint.exists())
+
     def test_multiple_requests_share_worker_state_and_shutdown_cleans_endpoint(self):
         with tempfile.TemporaryDirectory() as directory:
             endpoint = Path(directory) / "og.sock"

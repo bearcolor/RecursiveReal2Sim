@@ -109,6 +109,21 @@ class VersionRegressionSmokeTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Camera manifest differs", result.stderr)
 
+    def test_cli_compares_visual_prototype_manifests_with_recorded_hashes(self):
+        for version in ("before", "after"):
+            path = self.root / version / "manifest.json"
+            manifest = json.loads(path.read_text())
+            manifest["visual_prototypes"] = manifest.pop("objects")
+            self.write_json(f"{version}/manifest.json", manifest)
+            info = json.loads((self.root / version / "render_info.json").read_text())
+            info["manifest_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.write_json(f"{version}/render_info.json", info)
+        result = self.cli()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads((self.root / "report.json").read_text())
+        self.assertEqual(report["regions"]["cabinet_color"]["color"]["delta_e76_direction"], "improved")
+        self.assertEqual(report["versions"]["after"]["manifest_binding"]["status"], "recorded_hash_matches")
+
     def test_cli_requires_explicit_unrecorded_setting_and_binding_assertions(self):
         for version in ("before", "after"):
             path = self.root / version / "render_info.json"
@@ -129,6 +144,29 @@ class VersionRegressionSmokeTests(unittest.TestCase):
         report = json.loads((self.root / "report.json").read_text())
         self.assertEqual(report["settings_check"]["assertions"]["lighting"]["status"], "caller_asserted_not_verified")
         self.assertEqual(report["versions"]["before"]["manifest_binding"]["status"], "caller_asserted_not_verified")
+
+    def test_cli_keeps_target_regions_after_physical_asset_bundling(self):
+        path = self.root / "after/manifest.json"
+        target = {"id": "cabinet", "position": [0, 0, 1]}
+        manifest = {"objects": [{"id": "physical_bundle"}], "reconstruction_targets": [target]}
+        self.write_json("after/manifest.json", manifest)
+        info = json.loads((self.root / "after/render_info.json").read_text())
+        info["manifest_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.write_json("after/render_info.json", info)
+        result = self.cli()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads((self.root / "report.json").read_text())
+        self.assertEqual(report["manifest_changes"]["added"], [])
+        self.assertEqual(report["manifest_changes"]["removed"], [])
+        self.assertEqual(report["regions"]["cabinet_color"]["mae_direction"], "improved")
+        manifest["reconstruction_targets"].append(target)
+        self.write_json("after/manifest.json", manifest)
+        info["manifest_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.write_json("after/render_info.json", info)
+        result = self.cli("duplicate.json")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Manifest object IDs must be unique", result.stderr)
+        self.assertFalse((self.root / "duplicate.json").exists())
 
 
 if __name__ == "__main__":

@@ -113,7 +113,7 @@ class SimReadyTests(unittest.TestCase):
         self.assertFalse(result.GetDefaultPrim().HasAPI(UsdPhysics.ArticulationRootAPI))
         self.assertTrue(UsdPhysics.RigidBodyAPI(result.GetDefaultPrim()).GetKinematicEnabledAttr().Get())
 
-    def test_existing_hinge_and_geometry_are_preserved(self):
+    def test_existing_hinge_geometry_and_runtime_state_schema(self):
         stage = Usd.Stage.Open(str(self.source))
         stage.RemovePrim("/asset/mesh")
         for name in ["base", "door"]:
@@ -140,6 +140,15 @@ class SimReadyTests(unittest.TestCase):
         self.assertFalse(UsdPhysics.RigidBodyAPI(result.GetPrimAtPath("/asset/door")).GetKinematicEnabledAttr().Get())
         np.testing.assert_equal(UsdGeom.Mesh(result.GetPrimAtPath("/asset/door/mesh")).GetPointsAttr().Get(),
                                 UsdGeom.Mesh(stage.GetPrimAtPath("/asset/door/mesh")).GetPointsAttr().Get())
+        prim = hinge.GetPrim()
+        prim.CreateAttribute("state:angular:physics:position", Sdf.ValueTypeNames.Float, custom=False).Set(45)
+        prim.AddAppliedSchema("PhysxJointStateAPI:angular")
+        result.GetRootLayer().Save()
+        self.assertIn("joint_state_schema", {item["code"] for item in check(ready, self.spec)["issues"]})
+        prim.RemoveAppliedSchema("PhysxJointStateAPI:angular")
+        prim.AddAppliedSchema("PhysicsJointStateAPI:angular")
+        result.GetRootLayer().Save()
+        self.assertTrue(check(ready, self.spec)["simready_pass"])
 
     def test_missing_surface_and_unresolved_dependency_fail(self):
         stage = Usd.Stage.Open(str(self.source))

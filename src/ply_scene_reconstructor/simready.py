@@ -173,6 +173,12 @@ def check(path, spec):
             lower, upper = joint.GetAttribute("physics:lowerLimit").Get(), joint.GetAttribute("physics:upperLimit").Get()
             if lower is None or upper is None or not math.isfinite(lower) or not math.isfinite(upper) or lower >= upper:
                 issue("joint_limits", joint, "Door/drawer joints need finite ordered limits")
+            axis = "angular" if joint.IsA(UsdPhysics.RevoluteJoint) else "linear"
+            states = [joint.GetAttribute(f"state:{axis}:physics:{field}") for field in ["position", "velocity"]]
+            schemas = joint.GetMetadata("apiSchemas")
+            if any(attr and attr.HasAuthoredValueOpinion() for attr in states):
+                if not schemas or f"PhysicsJointStateAPI:{axis}" not in schemas.GetAppliedItems():
+                    issue("joint_state_schema", joint, "Authored initial state requires PhysicsJointStateAPI; bare attributes are ignored by PhysX")
         for value in [api.GetLocalPos0Attr().Get(), api.GetLocalPos1Attr().Get()]:
             if value is None or not np.isfinite(value).all():
                 issue("joint_frame", joint, "Joint positions must be finite")

@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull, QhullError
 from scipy.spatial.transform import Rotation
 
 
@@ -76,7 +76,18 @@ def check_snapshot(snapshot, tolerance=.003, exclusions=()):
         ignored[pair] = exclusion["reason"]
     geometry, issues = {}, list(snapshot.get("coverage_issues", []))
     for obj in objects:
-        geometry[obj["id"]] = [(piece, convex(piece["vertices_world_m"])) for piece in obj["pieces"]]
+        geometry[obj["id"]] = []
+        for piece in obj["pieces"]:
+            try:
+                hull = convex(piece["vertices_world_m"])
+            except QhullError as error:
+                # Do not perturb or thicken cooked geometry to manufacture coverage.
+                # Other pieces remain checkable, but this incomplete check cannot pass.
+                issues.append({"object": obj["id"], "piece": piece["id"],
+                               "reason": "convex_hull_construction_failed",
+                               "detail": str(error).strip().splitlines()[0]})
+                continue
+            geometry[obj["id"]].append((piece, hull))
         if not obj["pieces"]:
             issues.append({"object": obj["id"], "reason": "no_supported_enabled_collision_pieces"})
     pairs, broad_pairs, excluded = [], 0, []
@@ -94,8 +105,11 @@ def check_snapshot(snapshot, tolerance=.003, exclusions=()):
             continue
         broad_pairs += 1
         contacts = []
+        lows_b, highs_b = np.array([h['low'] for _, h in b]), np.array([h['high'] for _, h in b])
         for piece_a, hull_a in a:
-            for piece_b, hull_b in b:
+            candidates = np.flatnonzero(np.all(np.minimum(hull_a['high'], highs_b) - np.maximum(hull_a['low'], lows_b) >= -tolerance, axis=1))
+            for index in candidates:
+                piece_b, hull_b = b[index]
                 result = convex_contact(hull_a, hull_b, tolerance)
                 if result is not None:
                     contacts.append({"pieces": [piece_a["id"], piece_b["id"]], **result})

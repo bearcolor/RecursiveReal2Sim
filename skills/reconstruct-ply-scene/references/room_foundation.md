@@ -13,6 +13,14 @@ On resume, inspect the saved scene and paired evidence. If the foundation is mis
 
 Fine scratches, exact grout wear, subtle glaze, and decorative detail can wait. The visible surface family, tile layout/scale, coverage, and approximate base color cannot be deferred under “texture refinement in stage 3.”
 
+## Doorframes and opening junctions
+
+Treat the wall aperture, jambs, head, casing, and movable leaf as one installation. Measure the finished wall thickness and aperture before adapting a native door/frame asset. Fit the jamb depth to the wall returns; casing should overlap the finished wall around the opening, rather than stopping beside it or floating in front of it. Record the actual overlap and any remaining gap in the loaded scene. A world-aligned bounding-box overlap alone does not establish that the visible surfaces meet.
+
+Inspect both accessible sides, the upper corners, and oblique views. Reject unintended through-gaps, detached trim, misaligned returns, and luminous seams. Distinguish these defects from the small intentional leaf-to-jamb operating clearance. Repair the frame/wall junction itself; do not conceal it with an unrelated solid or seal the usable doorway. Preserve native frame details, the real hinge, and the measured opening.
+
+Validate the frame's attachment to architecture and collision coverage at the jambs and wall returns. Architectural overlap may close the installation seam; it does not authorize interpenetration of the moving leaf or neighboring objects. Repeat full intended door travel with the surrounding room present after resizing or repositioning a frame. Reopen `foundation_review.shell` and the affected support, penetration, and joint checks whenever this installation changes. A working joint or a favorable front view cannot override a failed junction check.
+
 ## Install and verify illumination before furnishing
 
 Read [light fixtures and illumination](lighting.md) now, rather than waiting for a dark render or a later material stage. Inspect native lamp assets and their initialized light settings; loading a fixture does not establish that it lights the room.

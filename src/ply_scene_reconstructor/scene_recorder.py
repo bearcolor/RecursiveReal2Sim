@@ -126,7 +126,7 @@ def load_steps(root):
 
 
 def objects(manifest):
-    entries = manifest.get("objects", []) + manifest.get("visual_prototypes", [])
+    entries = manifest.get("reconstruction_targets", manifest.get("objects", []) + manifest.get("visual_prototypes", []))
     result = {item["id"]: item for item in entries}
     if len(entries) != len(result):
         raise ValueError("Manifest object IDs must be unique")
@@ -139,7 +139,7 @@ def manifest_changes(before, after, detail):
                            if field not in old[key] or field not in new[key] or old[key][field] != new[key][field])
                for key in sorted(old.keys() & new.keys()) if old[key] != new[key]}
     scene_fields = sorted(key for key in before.keys() | after.keys()
-                          if key not in {"objects", "visual_prototypes"}
+                          if key not in {"objects", "visual_prototypes", "reconstruction_targets"}
                           and (key not in before or key not in after or before[key] != after[key]))
     result = {"added": sorted(new.keys() - old.keys()), "removed": sorted(old.keys() - new.keys()),
               "changed": changed, "scene_fields": scene_fields}

@@ -46,6 +46,19 @@ class RecorderTests(unittest.TestCase):
     def first_step(self):
         return recorder.import_capture(self.log, self.manifest, self.candidate, "Initial layout", artifacts=[self.builder])
 
+    def test_physical_asset_bundling_preserves_recorded_reconstruction_targets(self):
+        before = {"visual_prototypes": [{"id": "wall"}, {"id": "floor"}, {"id": "chair", "yaw_deg": 90}]}
+        after = {"objects": [{"id": "chair"}], "simready": {"architecture": {}, "chair": {}},
+                 "reconstruction_targets": [{"id": "wall"}, {"id": "floor"}, {"id": "chair", "yaw_deg": 270}]}
+        change = recorder.manifest_changes(before, after, "fine")
+        self.assertEqual(change["added"], [])
+        self.assertEqual(change["removed"], [])
+        self.assertEqual(change["changed"], {"chair": ["yaw_deg"]})
+        self.assertEqual(change["values"]["chair"]["yaw_deg"], {"before": 90, "after": 270})
+        self.assertIn("simready", change["scene_fields"])
+        with self.assertRaisesRegex(ValueError, "unique"):
+            recorder.objects({**after, "reconstruction_targets": [{"id": "wall"}, {"id": "wall"}]})
+
     def test_snapshots_survive_source_deletion_and_changes_include_global_fields(self):
         first = self.first_step()
         manifest = recorder.read_json(self.manifest)

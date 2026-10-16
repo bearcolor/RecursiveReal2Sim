@@ -12,6 +12,7 @@ COMMANDS = {
     "align-ply-scene": "Align reference floor, room axes, Gaussians and cameras before reconstruction",
     "asset-index": "Index and search local asset metadata",
     "check-scene-placement": "Check inter-object collision geometry",
+    "check-scene-support": "Audit object support, wall mounting, and anchored support chains",
     "checkpoint-parts": "Split and restore model checkpoint files",
     "coarse-segment-ply": "Find rough object regions without a model",
     "compare-scene-versions": "Compare saved versions with shared cameras",

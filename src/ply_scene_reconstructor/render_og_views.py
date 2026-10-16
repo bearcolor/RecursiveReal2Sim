@@ -79,6 +79,11 @@ def main():
     parser.add_argument("--warmup", type=int, default=32)
     parser.add_argument("--timeout", type=float, default=600)
     args = parser.parse_args()
+    cameras = json.loads(args.cameras.read_text())
+    if not cameras["views"] or args.warmup < 1:
+        raise ValueError("Capture requires at least one view and one warmup frame")
+    if args.output.exists():
+        raise FileExistsError(args.output)
     if args.socket:
         from .og_scene_service import request
         result = request(args.socket, {"command": "render", "cameras": str(args.cameras.resolve()),
@@ -88,7 +93,6 @@ def main():
     import omnigibson as og
     from omnigibson.macros import gm
 
-    cameras = json.loads(args.cameras.read_text())
     gm.RENDER_VIEWER_CAMERA = True
     gm.DEFAULT_VIEWER_WIDTH, gm.DEFAULT_VIEWER_HEIGHT = cameras["width"], cameras["height"]
     sys.path.insert(0, str(args.scene_builder.resolve().parent))

@@ -18,6 +18,8 @@ White diffuse tint alone does not make a tube glow. A bright patch on the wall d
 
 For the white fluorescent/LED appearance seen in the reference, inspect the visible tube itself and require a white luminous result. The housing, metal reflector and end caps need not emit. A neutral-white visible tube and slightly warm illumination can be appropriate under exposure and tone mapping; do not derive all shader parameters from one saturated reference pixel. Colored or unlit reference fixtures need their observed appearance instead.
 
+For observed lit fixtures, prefer a reasonably bright starting output: the intended worktop, wall or floor should receive clearly visible illumination. If a correctly bound, unobstructed source still looks weak, increase its effective output and compare at unchanged exposure; a visibly white tube alone is not enough. This preference does not prescribe one intensity across different source areas, normalization modes or renderers. Tune from the brighter prototype using the reference and several views, retaining surface detail and avoiding broad clipping or excessive bloom. Preserve genuinely dim or switched-off reference fixtures, and do not brighten the global environment to compensate for one weak lamp.
+
 ## Establish the source and inspect the asset
 
 Use several same-camera references to identify which fixture is on, its emitting area, spill on nearby surfaces, shadow direction and approximate color. Measure its position from reliable surface depth. Glare, reflection and saturated pixels are poor geometry evidence. Keep light output approximate unless actual photometry is available.

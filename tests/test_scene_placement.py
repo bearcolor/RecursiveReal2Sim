@@ -74,6 +74,30 @@ class CollisionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_snapshot(data, exclusions=[{"objects": ["a", "missing"], "reason": ""}])
 
+    def test_coplanar_piece_fails_coverage_without_hiding_valid_piece_contacts(self):
+        flat = box([0, 0, 0], [1, 1, 0])
+        data = snapshot({"tray": [flat, box([0, 0, 0], [1, 1, 1])],
+                         "prop": [box([.8, 0, 0], [1, 1, 1])]})
+        report = check_snapshot(data)
+        self.assertFalse(report["collision_proxy_check_pass"])
+        self.assertEqual(len(report["coverage_issues"]), 1)
+        self.assertEqual(report["coverage_issues"][0]["piece"], "tray_0")
+        self.assertEqual(report["coverage_issues"][0]["reason"], "convex_hull_construction_failed")
+        self.assertEqual(report["pairs"][0]["status"], "penetrating")
+        self.assertAlmostEqual(report["pairs"][0]["max_piece_penetration_m"], .2)
+
+    def test_only_degenerate_pieces_cannot_pass_or_crash(self):
+        for vertices in (box([0, 0, 0], [1, 1, 0]), np.zeros((3, 3))):
+            report = check_snapshot(snapshot({"flat": [vertices], "solid": [box([4, 0, 0], [1, 1, 1])]}))
+            self.assertFalse(report["collision_proxy_check_pass"])
+            self.assertFalse(report["full_scene_physics_pass"])
+            self.assertEqual(len(report["coverage_issues"]), 1)
+            self.assertEqual(report["pairs"], [])
+
+    def test_malformed_coordinates_still_raise(self):
+        with self.assertRaises(ValueError):
+            check_snapshot(snapshot({"invalid": [np.array([[0, 0, np.nan]])]}))
+
 
 class SettlingTests(unittest.TestCase):
     def test_lateral_contact_is_not_a_support(self):

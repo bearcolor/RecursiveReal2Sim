@@ -10,7 +10,7 @@ Paths resolve relative to the query JSON directory or may be absolute. Use exist
 
 All three `cameras.json` files must match the query's camera file byte for byte, including view IDs, poses, intrinsics, resolution, and seed. Do not compare averages across different seeds, resize, crop, register, or adjust color afterward. Regression batches need not contain 10 views; reuse a prior batch or fixed diagnostic close-ups.
 
-This is a minimal runnable schema for existing OG renders. Replace paths and version labels and describe settings based on actual evidence. Both manifests require `objects` lists and may also have `visual_prototypes`; rerunning physics admission is not required.
+This is a minimal runnable schema for existing OG renders. Replace paths and version labels and describe settings based on actual evidence. Both manifests require `reconstruction_targets`, `objects` or `visual_prototypes`. When present, `reconstruction_targets` supplies object identities for regions and manifest diffs, preserving individual floors and walls after physical asset bundling; otherwise `objects` and `visual_prototypes` are combined. Rerunning physics admission is not required.
 
 ```json
 {
