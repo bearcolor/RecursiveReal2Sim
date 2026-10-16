@@ -24,3 +24,5 @@ models/sam3/sam3.pt
 build/
 dist/
 *.egg-info/
+/docker/state/
+/docker/workspace/

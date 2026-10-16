@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Host-side launcher. Requires Docker, Linux x86_64 and NVIDIA Container Toolkit.
+set -euo pipefail
+deploy_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+tools_image=${PLY_TOOLS_IMAGE:-xuao575/ply-scene-reconstructor:2026.10.15}
+runtime_image=${PLY_RUNTIME_IMAGE:-ply-scene-runtime:2026.10.15-local}
+state_dir=${PLY_STATE_DIR:-$deploy_dir/state}
+work_dir=${PLY_WORKSPACE:-$deploy_dir/workspace}
+action=${1:-help}
+shift || true
+case "$action" in
+    build)
+        [[ ${1:-} == --accept-nvidia-eula ]] || {
+            echo 'Read https://docs.isaacsim.omniverse.nvidia.com/5.1.0/common/license-isaac-sim-additional.html' >&2
+            echo 'Then run: ./ply-container build --accept-nvidia-eula' >&2; exit 2;
+        }
+        docker build --platform linux/amd64 --build-arg ACCEPT_EULA=Y \
+            --build-arg "TOOLS_IMAGE=$tools_image" -t "$runtime_image" \
+            -f "$deploy_dir/runtime.Dockerfile" "$deploy_dir"
+        mkdir -p "$state_dir"
+        printf '%s\n' 'Isaac Sim 5.1 NVIDIA terms accepted for this local deployment.' > "$state_dir/nvidia-eula-accepted"
+        ;;
+    run|tools|stream|agent)
+        mkdir -p "$state_dir" "$work_dir"
+        state_dir=$(cd -- "$state_dir" && pwd)
+        work_dir=$(cd -- "$work_dir" && pwd)
+        args=(run --rm --user "$(id -u):$(id -g)" --workdir /workspace
+            --mount "type=bind,src=$state_dir,dst=/state"
+            --mount "type=bind,src=$work_dir,dst=/workspace")
+        [[ -t 0 ]] && args+=(-i)
+        [[ -t 0 && -t 1 ]] && args+=(-t)
+        if [[ $action == tools ]]; then
+            selected=$tools_image
+        else
+            [[ -f $state_dir/nvidia-eula-accepted || ${ACCEPT_EULA:-N} == Y ]] || { echo 'Build with --accept-nvidia-eula first.' >&2; exit 2; }
+            selected=$runtime_image
+            args+=(--gpus all --shm-size 8g -e ACCEPT_EULA=Y)
+            if [[ -n ${BEHAVIOR_DATA_DIR:-} ]]; then
+                [[ -d $BEHAVIOR_DATA_DIR ]] || { echo 'BEHAVIOR_DATA_DIR does not exist.' >&2; exit 2; }
+                asset_dir=$(cd -- "$BEHAVIOR_DATA_DIR" && pwd)
+                args+=(--mount "type=bind,src=$asset_dir,dst=/data,readonly")
+            fi
+        fi
+        # Explicit environment forwarding; never inherit host tokens implicitly.
+        [[ -z ${OPENAI_API_KEY:-} ]] || args+=(-e OPENAI_API_KEY)
+        if [[ $action == agent || ${PLY_CODEX_SANDBOX:-0} == 1 ]]; then
+            args+=(--security-opt "seccomp=$deploy_dir/codex-seccomp.json")
+            if [[ $(docker info --format '{{json .SecurityOptions}}') == *apparmor* ]]; then
+                args+=(--security-opt apparmor=ply-scene-codex)
+            fi
+        fi
+        [[ $action != agent ]] || set -- codex "$@"
+        if [[ $action == stream ]]; then
+            : "${PUBLIC_IP:?Set PUBLIC_IP to the reachable server address.}"
+            args+=(--network host -e PUBLIC_IP)
+            set -- isaac-stream "$@"
+        fi
+        [[ $# -gt 0 ]] || set -- bash
+        exec docker "${args[@]}" "$selected" "$@"
+        ;;
+    *)
+        cat <<'EOF'
+./ply-container build --accept-nvidia-eula  Assemble the simulator locally
+./ply-container tools codex login --device-auth
+./ply-container run smoke isaac            Test real GPU physics and rendering
+./ply-container run smoke og               Test OmniGibson with your local assets
+./ply-container run sim-python script.py   Run a workspace script
+./ply-container run bash                   Work interactively, including Codex
+./ply-container agent                      Codex with nested sandbox profiles
+PUBLIC_IP=... ./ply-container stream       Open the WebRTC server
+
+Optional: PLY_WORKSPACE, PLY_STATE_DIR, BEHAVIOR_DATA_DIR, PLY_TOOLS_IMAGE,
+PLY_RUNTIME_IMAGE, PLY_CODEX_SANDBOX. Read README.md for data layout, GPU and
+license requirements; agent mode needs the named AppArmor profile on supported hosts.
+EOF
+        ;;
+esac

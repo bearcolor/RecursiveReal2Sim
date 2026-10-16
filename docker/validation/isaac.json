@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "backend": "isaac",
+  "resets": 3,
+  "settled_positions_m": [
+    [
+      -1.9063151057707728e-06,
+      -2.9473030735971406e-06,
+      0.09999971836805344
+    ],
+    [
+      -1.9063151057707728e-06,
+      -2.9473030735971406e-06,
+      0.09999971836805344
+    ],
+    [
+      -1.9063151057707728e-06,
+      -2.9473030735971406e-06,
+      0.09999971836805344
+    ]
+  ],
+  "image": "isaac.png",
+  "scope": "synthetic gravity/contact and GPU rendering smoke; not scene SimReady acceptance"
+}

@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "backend": "omnigibson",
+  "version": "3.9.3",
+  "bddl_version": "3.7.0",
+  "category": "bowl",
+  "model": "kthvrl",
+  "start_m": [
+    0.0,
+    0.0,
+    0.9836500883102417
+  ],
+  "settled_m": [
+    0.00028411857783794403,
+    -9.842589497566223e-05,
+    0.031180448830127716
+  ],
+  "image": "og.png",
+  "scope": "native encrypted asset loading and gravity smoke; not scene SimReady acceptance"
+}

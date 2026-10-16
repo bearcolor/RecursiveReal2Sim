@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cmd=${1:-help}
+shift || true
+if [[ $cmd == export-source ]]; then
+    dest=${1:?Usage: export-source /export}
+    mkdir -p -- "$dest"
+    archive="$dest/ply-scene-reconstructor-source.tar.gz"
+    [[ ! -e $archive ]] || { echo "Refusing to overwrite $archive" >&2; exit 1; }
+    staging=$(mktemp -d)
+    trap 'rm -rf "$staging"' EXIT
+    root="$staging/ply-scene-reconstructor"
+    mkdir -p "$root/docker"
+    cp -a /opt/ply-scene/{src,tests,skills,pyproject.toml,README.md,LICENSE,THIRD_PARTY_NOTICES.md} "$root/"
+    cp -a /opt/ply-deploy/. "$root/docker/"
+    cp /opt/ply-deploy/source.dockerignore "$root/.dockerignore"
+    tar --exclude='__pycache__' --exclude='*.pyc' --exclude='*.egg-info' -czf "$archive" -C "$staging" ply-scene-reconstructor
+    echo "Source and rebuild recipe exported to $archive"
+    exit 0
+fi
+if [[ $cmd == init ]]; then
+    dest=${1:?Usage: init /export}
+    mkdir -p "$dest"
+    for name in ply-container runtime.Dockerfile README.md .dockerignore codex.apparmor codex-seccomp.json security-profiles.md licenses; do
+        [[ ! -e "$dest/$name" ]] || { echo "Refusing to overwrite $dest/$name" >&2; exit 1; }
+    done
+    cp /opt/ply-deploy/{ply-container,runtime.Dockerfile,README.md,codex.apparmor,codex-seccomp.json,security-profiles.md} "$dest/"
+    cp -a /opt/ply-deploy/licenses "$dest/licenses"
+    printf '**\n!runtime.Dockerfile\n' > "$dest/.dockerignore"
+    chmod +x "$dest/ply-container"
+    echo "Deployment files written to $dest. Read README.md, then run ./ply-container build --accept-nvidia-eula."
+    exit 0
+fi
+if [[ $cmd == help ]]; then
+    cat <<'EOF'
+PLY Scene Reconstructor
+  init /export             Write the portable deployment launcher into a mount
+  export-source /export    Export the public source snapshot and rebuild recipe
+  ply-scene ...            CPU geometry, USD, recording and inspection tools
+  codex ...                Codex CLI (credentials persist in /state/codex)
+  bash                     Interactive shell
+Local Isaac/OmniGibson runtime only:
+  sim-python SCRIPT ...    Run a script with Isaac's Python
+  sim-tool COMMAND ...     Run ply-scene inside Isaac's Python
+  smoke isaac|og [ARGS]    GPU physics / renderer smoke test
+  isaac-stream             Isaac Sim WebRTC server (explicit PUBLIC_IP required)
+EOF
+    exit 0
+fi
+mkdir -p "$HOME" "$CODEX_HOME/skills" /state/cache /state/logs /state/kit/{cache,data,logs}
+chmod 700 "$CODEX_HOME"
+if [[ ! -e "$CODEX_HOME/AGENTS.md" ]]; then
+    ln -s /opt/ply-deploy/AGENTS.md "$CODEX_HOME/AGENTS.md"
+fi
+if [[ ! -e "$CODEX_HOME/skills/reconstruct-ply-scene" ]]; then
+    ln -s /opt/ply-scene/skills/reconstruct-ply-scene "$CODEX_HOME/skills/reconstruct-ply-scene"
+fi
+case "$cmd" in
+    sim-python|sim-tool|smoke|isaac-stream)
+        [[ -x /isaac-sim/python.sh ]] || { echo "Run ./ply-container build --accept-nvidia-eula first; this public tools image contains no NVIDIA runtime." >&2; exit 2; }
+        [[ ${ACCEPT_EULA:-N} == Y ]] || { echo 'ACCEPT_EULA=Y is required to run Isaac Sim.' >&2; exit 2; }
+        if [[ $(id -u) == 0 ]]; then export OMNI_KIT_ALLOW_ROOT=1; fi
+        case "$cmd" in
+            sim-python) exec /isaac-sim/python.sh "$@" ;;
+            sim-tool) exec /isaac-sim/python.sh /opt/ply-deploy/sim_cli.py "$@" ;;
+            smoke) exec /opt/ply-tools/bin/python /opt/ply-deploy/smoke_runner.py "$@" ;;
+            isaac-stream)
+                : "${PUBLIC_IP:?Set PUBLIC_IP to the reachable server address.}"
+                exec /isaac-sim/runheadless.sh "--/exts/omni.kit.livestream.app/primaryStream/publicIp=$PUBLIC_IP" "$@" ;;
+        esac ;;
+    *) exec "$cmd" "$@" ;;
+esac
