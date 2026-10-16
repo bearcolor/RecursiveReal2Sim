@@ -36,7 +36,7 @@ RUN --mount=type=cache,target=/pip-cache \
     ln -s /opt/ply-deploy /opt/ply-scene/docker \
     && PIP_CACHE_DIR=/pip-cache PIP_DEFAULT_TIMEOUT=180 pip install -r /opt/ply-deploy/tools-requirements.txt '.[geometry,recording,usd]' \
     && pip freeze > /opt/ply-deploy/tools-installed.txt \
-    && mkdir -p /state /workspace /data \
+    && mkdir -p /state /workspace /data /opt/ply-inputs \
     && chmod 1777 /state /workspace \
     && chmod +x /opt/ply-deploy/entrypoint /opt/ply-deploy/ply-container \
     && ply-scene --version && mkdir -p /tmp/codex-build-check \
@@ -46,6 +46,7 @@ WORKDIR /workspace
 USER 1000:1000
 ENTRYPOINT ["/usr/bin/tini", "--", "/opt/ply-deploy/entrypoint"]
 CMD ["help"]
+ENV PLY_MODULES_DIR=/opt/ply-inputs/modules PLY_REFERENCE_PLY=/opt/ply-inputs/19F_gaussian.ply
 
 ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.title="PLY Scene Reconstructor tools" \

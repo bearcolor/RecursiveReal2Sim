@@ -2,8 +2,8 @@
 # Host-side launcher. Requires Docker, Linux x86_64 and NVIDIA Container Toolkit.
 set -euo pipefail
 deploy_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-tools_image=${PLY_TOOLS_IMAGE:-xuao575/ply-scene-reconstructor:2026.10.15}
-runtime_image=${PLY_RUNTIME_IMAGE:-ply-scene-runtime:2026.10.15-local}
+tools_image=${PLY_TOOLS_IMAGE:-xuao575/ply-scene-reconstructor:2026.10.16}
+runtime_image=${PLY_RUNTIME_IMAGE:-ply-scene-runtime:2026.10.16-local}
 state_dir=${PLY_STATE_DIR:-$deploy_dir/state}
 work_dir=${PLY_WORKSPACE:-$deploy_dir/workspace}
 action=${1:-help}

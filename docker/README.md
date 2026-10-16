@@ -1,8 +1,9 @@
 # Portable reconstruction environment
 
-Public image: `xuao575/ply-scene-reconstructor:2026.10.15` (Linux amd64).
+Public image: `xuao575/ply-scene-reconstructor:2026.10.16` (Linux amd64).
 It contains the program, CPU geometry/USD tools, reconstruction skill, Codex CLI
-0.163.0, and the source/recipe for OmniGibson 3.9.3 + BDDL 3.7.0.
+0.163.0, the 19F reconstruction inputs described below, and the source/recipe for
+OmniGibson 3.9.3 + BDDL 3.7.0. The older `2026.10.15` tag remains available without inputs.
 The launcher builds the combined runtime locally from the official Isaac Sim
 5.1.0 image, pinned by digest. No simulator or asset installation on the host is needed.
 
@@ -19,9 +20,9 @@ The initial build downloads tens of GB; later starts reuse the local image and c
 ```bash
 mkdir -p ply-deployment
 cd ply-deployment
-docker pull xuao575/ply-scene-reconstructor:2026.10.15
+docker pull xuao575/ply-scene-reconstructor:2026.10.16
 docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$PWD:/export" xuao575/ply-scene-reconstructor:2026.10.15 init /export
+  -v "$PWD:/export" xuao575/ply-scene-reconstructor:2026.10.16 init /export
 
 # Read the NVIDIA license linked below before accepting it.
 ./ply-container build --accept-nvidia-eula
@@ -70,12 +71,45 @@ export BEHAVIOR_DATA_DIR=/absolute/path/to/behavior-datasets
 ./ply-container run smoke og
 ```
 
-Assets mount read-only at `/data`. Obtain data through the upstream
+BEHAVIOR assets mount read-only at `/data`. Obtain data through the upstream
 [BEHAVIOR installation process](https://behavior.stanford.edu/getting_started/installation.html)
-under its own terms. The image contains no dataset, decryption key, source scan,
+under its own terms. The image contains no BEHAVIOR dataset, decryption key,
 reconstructed room, or model checkpoint. This deployment does not grant rights to
 redistribute exported BEHAVIOR geometry. A room must be copied separately, with its
 references and applicable permissions; do not assume absolute host paths are portable.
+
+### Included 19F reconstruction inputs
+
+The `2026.10.16` image preserves the supplied `modules` directory and Gaussian PLY:
+
+| Input | Path inside both tools and locally assembled runtime images |
+| --- | --- |
+| Seven reusable asset modules | `/opt/ply-inputs/modules` (`$PLY_MODULES_DIR`) |
+| Gaussian reference, 8,685,511 vertices | `/opt/ply-inputs/19F_gaussian.ply` (`$PLY_REFERENCE_PLY`) |
+| SHA256 inventory | `/opt/ply-inputs/bundle_manifest.json` |
+
+The modules are `cabinet`, `chair`, `office_desk`, `storage_cabinet_3door`,
+`wheelchair`, `wheelchair_arms`, and `xf9600`. Their USD/URDF files, meshes,
+materials, source files, previews and existing acceptance reports are preserved.
+Use each module's primary `usd/` asset or its top-level preview scene. Historical
+benchmark scratch scenes under `reports/` retain their original absolute paths;
+they are archived evidence, not portable scene entry points.
+The snapshot contains 973 payload files totaling 823,588,743 bytes, plus its manifest.
+These are user-supplied inputs; their inclusion does not relicense them under the
+program's 0BSD license or constitute a new physics/whole-room acceptance test.
+
+```bash
+./ply-container tools verify-inputs
+# Optional writable copy in workspace/reconstruction-inputs/ on the host:
+./ply-container tools export-inputs /workspace
+```
+
+Use the bundled paths as source inputs. Write aligned PLYs, changed assets and
+reconstruction outputs into `/workspace` so they survive container replacement.
+For an existing deployment, export `init` into a fresh directory and keep your
+existing `PLY_STATE_DIR` and `PLY_WORKSPACE`; then build the new runtime tag to
+include the bundled assets and PLY. Updating the tools image alone does not update
+an already-built local runtime.
 
 Example commands inside the runtime:
 
@@ -91,7 +125,7 @@ ply-scene asset-index build --dataset /data/behavior-1k-assets
 CPU tools use `/opt/ply-tools/bin/python`; simulation uses `/isaac-sim/python.sh`.
 Do not install CPU `usd-core` or a different Torch into Isaac's Python.
 SAM 3, gsplat reference rendering, Blender and the NVIDIA SimReady validator are
-**not bundled in this first image**; configure their separate environments using
+**not bundled**; configure their separate environments using
 the reconstruction skill's runtime guide. The image supports simulation, scene
 editing and Codex orchestration; a complete reconstruction pipeline also needs
 those optional tools and checkpoints as appropriate.
@@ -116,18 +150,32 @@ standalone source snapshot without GitHub access:
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/export" \
-  xuao575/ply-scene-reconstructor:2026.10.15 export-source /export
+  xuao575/ply-scene-reconstructor:2026.10.16 export-source /export
 tar -xzf ply-scene-reconstructor-source.tar.gz
 cd ply-scene-reconstructor
 ```
 
-Build the public image from the exported source or the development repository root:
+Build the tools base from the exported source or the development repository root:
 
 ```bash
 docker build --platform linux/amd64 -f docker/Dockerfile \
   --build-arg SOURCE_REVISION=local-rebuild \
-  -t xuao575/ply-scene-reconstructor:2026.10.15 .
+  -t ply-scene-tools:local .
 ```
+
+The normal build context deliberately excludes binary inputs. To reproduce the
+bundled release, first export its inputs with `export-inputs` into a host mount,
+then add that explicit directory as a separate build context:
+
+```bash
+docker build --platform linux/amd64 -f docker/bundle.Dockerfile \
+  --build-arg BASE_IMAGE=ply-scene-tools:local \
+  --build-context scene_inputs=/absolute/path/to/reconstruction-inputs \
+  -t xuao575/ply-scene-reconstructor:2026.10.16 .
+```
+
+`export-source` exports program source and recipes; `export-inputs` exports the
+asset/PLY snapshot separately. The bundle build verifies every payload hash.
 
 `PLY_TOOLS_IMAGE` can pin a published digest for the local assembly. The Isaac base
 and BEHAVIOR commit are pinned; Python runtime constraints preserve their ABI.

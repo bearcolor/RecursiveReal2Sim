@@ -20,7 +20,7 @@ Keep simulator, rendering, and segmentation dependencies in their respective env
 
 For a portable server deployment with Codex CLI and a locally assembled Isaac Sim / OmniGibson
 runtime, use the [Docker deployment guide](docker/README.md). The public tools image is
-`xuao575/ply-scene-reconstructor:2026.10.15`; simulator binaries and licensed assets are obtained separately.
+`xuao575/ply-scene-reconstructor:2026.10.16`; simulator binaries and licensed assets are obtained separately.
 
 ```bash
 GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/xuao575/ply-scene-reconstructor.git

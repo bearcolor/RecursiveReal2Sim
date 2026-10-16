@@ -16,7 +16,10 @@ Reference PLY/3DGS datasets, downloaded or decoded assets, and scene-specific de
 
 The public container distributes the program, Codex CLI (Apache-2.0), and pinned
 OmniGibson / BDDL source (MIT), retaining their license files. It excludes NVIDIA
-Isaac Sim / Kit binaries, BEHAVIOR assets and keys, scans, and model checkpoints.
+Isaac Sim / Kit binaries, BEHAVIOR assets and keys, and model checkpoints.
+The `2026.10.16` release additionally includes the user-supplied reusable `modules`
+and `19F_gaussian.ply` snapshot. Original files and acceptance reports are preserved;
+the program's 0BSD license does not automatically relicense these inputs.
 The deployment recipe obtains the official NVIDIA image directly on the user's
 host after explicit license acceptance. The resulting local runtime is not a
 public redistribution artifact. See [container deployment](docker/README.md).

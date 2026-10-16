@@ -31,3 +31,20 @@ WebRTC client and execution on a second physical server were not tested. SAM 3,
 gsplat, Blender, validator environments, assets and account credentials remain
 separate dependencies. Passing here does not establish compatibility with every
 GPU, driver, kernel or future transitive dependency release.
+
+## 2026-10-16 input bundle
+
+The bundle adds seven supplied reusable modules and `19F_gaussian.ply` to the
+existing environment. All 973 payload files were compared byte-for-byte with
+their supplied sources using SHA256. Each of the seven primary USD files opened
+inside an isolated tools container; dependency discovery found no unresolved
+references. All six URDF files resolved their mesh references from the bundled
+directory. Asset USD hashes also matched the supplied `SIMREADY_REPORT.json`.
+The PLY was memory-mapped successfully: all 8,685,511 vertices and their 14 float
+properties were finite. Historical benchmark scratch stages under `reports/`
+contain original host paths and are preserved as records, not counted as portable
+entry points. The primary assets have no such unresolved dependencies.
+
+This update checks input integrity and portability. The supplied asset physics
+reports are retained unchanged; their physical experiments were not repeated by
+the packaging task. The new office reference has not been reconstructed here.

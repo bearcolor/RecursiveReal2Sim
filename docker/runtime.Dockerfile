@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # This image is assembled locally, never published to the public registry.
-ARG TOOLS_IMAGE=xuao575/ply-scene-reconstructor:2026.10.15
+ARG TOOLS_IMAGE=xuao575/ply-scene-reconstructor:2026.10.16
 FROM ${TOOLS_IMAGE} AS tools
 FROM nvcr.io/nvidia/isaac-sim:5.1.0@sha256:f3563cb2ba0c18af0b2fb321360dcb73a917b899f879e3213623d6bee484fa54
 ARG ACCEPT_EULA=N
@@ -44,7 +44,8 @@ ENV PATH=/opt/ply-tools/bin:/opt/node/bin:$PATH \
     PYTHONUNBUFFERED=1 HOME=/state/home CODEX_HOME=/state/codex \
     XDG_CACHE_HOME=/state/cache \
     OMNIGIBSON_DATA_PATH=/data OMNIGIBSON_APPDATA_PATH=/state/omnigibson \
-    OMNIGIBSON_HEADLESS=1
+    OMNIGIBSON_HEADLESS=1 \
+    PLY_MODULES_DIR=/opt/ply-inputs/modules PLY_REFERENCE_PLY=/opt/ply-inputs/19F_gaussian.ply
 RUN mkdir -p /state /workspace /data && chmod 1777 /state /workspace && chmod 755 /isaac-sim \
     && for name in cache data logs; do ln -s "/state/kit/$name" "/isaac-sim/kit/$name"; done \
     # OG refreshes these three app files on launch, including for a host-mapped UID.
@@ -54,6 +55,7 @@ RUN mkdir -p /state /workspace /data && chmod 1777 /state /workspace && chmod 75
     && chmod +x /opt/ply-deploy/entrypoint /opt/ply-deploy/ply-container \
     && /isaac-sim/python.sh -c 'from importlib.metadata import version; assert version("omnigibson") == "3.9.3"; assert version("bddl") == "3.7.0"; assert version("torch") == "2.7.0+cu128"'
 WORKDIR /workspace
+COPY --from=tools /opt/ply-inputs /opt/ply-inputs
 USER 1234:1234
 ENTRYPOINT ["/usr/bin/tini", "--", "/opt/ply-deploy/entrypoint"]
 CMD ["bash"]

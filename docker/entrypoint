@@ -2,6 +2,19 @@
 set -euo pipefail
 cmd=${1:-help}
 shift || true
+if [[ $cmd == verify-inputs ]]; then
+    exec /opt/ply-tools/bin/python /opt/ply-deploy/verify_inputs.py "$@"
+fi
+if [[ $cmd == export-inputs ]]; then
+    dest=${1:?Usage: export-inputs /export}
+    /opt/ply-tools/bin/python /opt/ply-deploy/verify_inputs.py
+    mkdir -p -- "$dest"
+    target="$dest/reconstruction-inputs"
+    [[ ! -e $target ]] || { echo "Refusing to overwrite $target" >&2; exit 1; }
+    cp -a /opt/ply-inputs "$target"
+    echo "Bundled assets and reference copied to $target"
+    exit 0
+fi
 if [[ $cmd == export-source ]]; then
     dest=${1:?Usage: export-source /export}
     mkdir -p -- "$dest"
@@ -36,6 +49,8 @@ if [[ $cmd == help ]]; then
 PLY Scene Reconstructor
   init /export             Write the portable deployment launcher into a mount
   export-source /export    Export the public source snapshot and rebuild recipe
+  verify-inputs            Verify every bundled asset/reference file against SHA256
+  export-inputs /export    Copy the bundled inputs to a new reconstruction-inputs folder
   ply-scene ...            CPU geometry, USD, recording and inspection tools
   codex ...                Codex CLI (credentials persist in /state/codex)
   bash                     Interactive shell
