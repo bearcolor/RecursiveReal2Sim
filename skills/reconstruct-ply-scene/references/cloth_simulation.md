@@ -2,6 +2,18 @@
 
 Read this when configuring or reviewing clothes, towels, blankets, curtains, or other deforming textiles. This is the project's practical engineering criterion, not an NVIDIA certification or a claim that BEHAVIOR defaults have been validated. It supplements [gravity and cloth acceptance](simready.md#mandatory-gravity-settling-and-cloth-draping).
 
+## Current textile scope
+
+Focus reconstruction effort on rigid objects. For the current phase:
+
+- **Include bedding and curtains.** Simulate sheets and blankets as cloth, pillows and mattresses as volumetric soft bodies where appropriate, and curtains as cloth with their actual rail/rod attachments. Preserve and reuse working implementations rather than restarting them. Inclusion or an existing implementation does not establish acceptance; retain pending settling, interaction, reset, or delivery checks.
+- **Defer other hanging or draped textiles.** Skip hook-supported towels/clothes, clothes hanging on doors, and garments draped over chair backs or other furniture. Do not start asset modeling, attachment fitting, or cloth tuning for these objects. Keep the rigid hook, door, chair, or other support as part of the normal reconstruction. The curtain exception is intentional; it does not reopen arbitrary hanging garments.
+- **Record the scope decision by object ID.** Retain the source observation, support, and reason in the inventory and deferred-issue log. These are intentionally omitted objects, not unknown objects, completed reconstructions, or physics passes. Do not substitute rigid cloth, frozen drapes, or simple geometry. Only an explicit scope change reopens their reconstruction; an unmatched SAM instance alone does not.
+- **Apply the change through normal versioning.** For an existing scene, preserve historical versions, assets, and evidence. At its next authorized reconstruction iteration, omit the deferred textile from the new active composition and remove only its obsolete physics bindings/constraints, preserving the supporting rigid object and its mechanisms. Update inventory, acceptance contract, recording, and affected validation evidence. Do not merely hide its render mesh while leaving an invisible collider or active cloth solver behind.
+- **Report omissions honestly.** Retain original PLY references, raw RGB/SAM scores, and unmatched detections. Annotate the known scope deferrals separately and keep them out of the active repair queue. Do not edit images, thresholds, counts, or pass flags to conceal them. Report physics acceptance for the declared delivered inventory separately from full-reference visual coverage; a scoped reconstruction cannot claim every scanned object was rebuilt. All objects actually present still require their applicable physics checks.
+
+These are temporary project priorities, not a claim that bedding or curtains are universally easy, or that hanging-cloth simulation is unsupported. Historical garment experiments below remain evidence, not instructions to resume deferred work.
+
 ## Prefer a simple implementation
 
 - Keep a compatible, working simulator and use its existing cloth/deformable APIs. Record the runtime version and distinguish backend API availability from successful BEHAVIOR asset loading. A loader failure before simulation provides no evidence about native cloth jitter. Do not change simulator versions merely to chase residual micro-motion.
