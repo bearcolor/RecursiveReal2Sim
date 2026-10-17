@@ -48,3 +48,19 @@ entry points. The primary assets have no such unresolved dependencies.
 This update checks input integrity and portability. The supplied asset physics
 reports are retained unchanged; their physical experiments were not repeated by
 the packaging task. The new office reference has not been reconstructed here.
+
+## 2026-10-17 Vast SSH compatibility
+
+The 2026.10.16 tools image reproduced the reported exit code 2 when `/bin/sh`
+appended to `~/.bashrc` before the entrypoint ran: `/state/home` did not exist.
+The separate `2026.10.17-vast` tools tag prepares an existing root home and the
+tool/skill environment at build time, and permits the platform's root SSH setup.
+It preserves the original input-bundle layers and does not replace the generic
+non-root image or `latest`.
+
+`python3 docker/vast_smoke.py IMAGE` checks a derived-image build that writes
+`~/.bashrc` without invoking our entrypoint, and a real local SSH session with
+throwaway authentication keys. Both passed. The SSH session located Codex and
+`ply-scene`, reported their versions, and resolved both bundled input paths.
+The image contains no pre-generated SSH host keys. No paid Vast instance, new
+registry pull verification, or simulator/scene physics test was performed.

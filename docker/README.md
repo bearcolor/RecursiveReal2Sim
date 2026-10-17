@@ -17,6 +17,36 @@ without RTX rendering support are not equivalent to RTX GPUs. Allow at least
 See [Isaac requirements](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html).
 The initial build downloads tens of GB; later starts reuse the local image and caches.
 
+### Vast SSH tools template
+
+Use `xuao575/ply-scene-reconstructor:2026.10.17-vast` for Vast's **Interactive
+shell server, SSH** mode. Set the version tag to `2026.10.17-vast`, leave the
+on-start script empty, and remove any previous BC training command. This public
+tag needs no registry credentials. It retains the complete 2026.10.16 input bundle.
+
+The original tools tag uses `HOME=/state/home`, creating that directory in its
+entrypoint. Vast writes `~/.bashrc` during a derived-image build before that
+entrypoint runs, causing exit code 2 because the directory does not exist. The
+Vast variant uses the existing `/root` home and root for platform SSH setup,
+prepares the skill registration during image build, and makes the tools available
+to SSH shells. The original non-root host-launcher image is unchanged. SSH host
+keys are not baked into the image; Vast generates them for the instance.
+
+This is an SSH compatibility fix, **not a complete simulator image**. It does not
+add Isaac Sim, renderers, model checkpoints, or BEHAVIOR data. Ordinary Vast Docker
+instances cannot be assumed to support the nested Docker build used by
+`ply-container`. The complete local runtime workflow below requires a host or VM
+with Docker and NVIDIA Container Toolkit support.
+
+To rebuild the SSH variant from this source:
+
+```bash
+docker build -f docker/vast.Dockerfile \
+  -t xuao575/ply-scene-reconstructor:2026.10.17-vast .
+```
+
+### Assemble the local simulator runtime
+
 ```bash
 mkdir -p ply-deployment
 cd ply-deployment
