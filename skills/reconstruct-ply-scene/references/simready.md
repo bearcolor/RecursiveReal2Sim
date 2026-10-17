@@ -2,7 +2,7 @@
 
 ## Whole-scene objective and official tools
 
-Passing whole-scene SimReady acceptance is a primary reconstruction delivery objective. Define the inventory, physical representations, intended joints/tasks, runtime, fidelity tolerances, and measurable acceptance criteria early. Keep the complete room and its contents present during final tests. Detailed repair can follow the visual working priorities, but physics requirements must not be discovered only after furnishing.
+Use [SimReady Rate](simready_rate.md) for staged delivery: the provisional target is 80% with all critical conditions passing. Full whole-scene acceptance remains a separate, stronger claim. Define the inventory, physical representations, intended joints/tasks, runtime, fidelity tolerances, and measurable acceptance criteria early. Keep the complete room and its contents present during final tests. Detailed repair can follow the visual working priorities, but physics requirements must not be discovered only after furnishing.
 
 Apply the [current textile and suspended-bag scope](cloth_simulation.md#current-textile-scope) before freezing the delivered inventory: retain bedding, curtains, and bags resting on supporting surfaces; explicitly defer other hanging/draped textiles and suspended bags. Whole-scene physics checks cover every object in that declared composition. Record omitted source objects separately; scope deferral is neither a physics pass for an omitted object nor complete scan coverage. Objects still present cannot evade checks by being labeled deferred. A scope change requires a new contract/snapshot and affected evidence, not relabeling old failures.
 

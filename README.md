@@ -4,7 +4,9 @@ Rebuild PLY point clouds and 3D Gaussian scenes into editable, interactive rooms
 Use the Codex skill to guide reconstruction, review matching camera views, and validate delivery in standalone Isaac Sim.
 The tools are also available through the `ply-scene` CLI and Python API.
 
-One delivery objective is a complete room that passes version-bound SimReady acceptance: applicable NVIDIA asset profiles plus whole-scene loading, support, gravity, articulation, deformable, navigation, and scan-fidelity checks. See [official SimReady integration](skills/reconstruct-ply-scene/references/official_simready.md). A successful asset check or scene export alone is not a whole-room pass.
+Track progress with the project-defined **SimReady Rate**: objects passing all applicable checks divided by the frozen target inventory. The provisional staged-release threshold is **80% plus all critical conditions passing**; missing and untested targets remain in the denominator. The JSON-only `ply-scene simready-rate` evaluator reports object results, coverage, category rates, evidence and blockers. See [definition and contract](skills/reconstruct-ply-scene/references/simready_rate.md). This is a project policy, not an NVIDIA standard or an experimentally calibrated optimum.
+
+Full whole-scene acceptance remains a separate objective: applicable NVIDIA asset profiles plus whole-scene loading, support, gravity, articulation, deformable, navigation, and scan-fidelity checks. See [official SimReady integration](skills/reconstruct-ply-scene/references/official_simready.md). A successful asset check or scene export alone is not a whole-room pass.
 
 ## Requirements
 

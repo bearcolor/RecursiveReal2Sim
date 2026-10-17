@@ -38,6 +38,55 @@ def verify_artifact(artifact):
         raise ValueError("Invalid artifact fingerprint")
 
 
+def check_official_asset(row, base, validator_versions, allow_failure=False):
+    """Verify the original NVIDIA report and the asset dependency fingerprint."""
+    base = Path(base)
+    target = row["official"]
+
+    def read(path):
+        return json.loads((base / path).read_text())
+
+    def evidence_file(item):
+        if digest(base / item["path"]) != item["sha256"]:
+            raise ValueError("Missing or changed official evidence")
+
+    report = read(target["report"])
+    verify_artifact(report["artifact"])
+    if any(report.get("versions", {}).get(key) != value for key, value in validator_versions.items()):
+        raise ValueError("Official tool versions differ from the frozen contract")
+    if Path(report["artifact"]["usd"]) != (base / row["usd"]).resolve():
+        raise ValueError("Official report validates a different asset")
+    expected_code = {"passed": 0, "failed": 1}.get(report.get("status"))
+    if (expected_code is None or report.get("exit_code") != expected_code
+            or report.get("scope") != "asset" or report.get("input_unchanged") is not True
+            or type(report.get("official_profile_pass")) is not bool
+            or type(report.get("required_features_pass")) is not bool):
+        raise ValueError("Official validation is incomplete or invalid")
+    if report.get("profile") != target["profile"] or report.get("profile_version") != target["version"]:
+        raise ValueError("Official profile/version differs from the frozen contract")
+    required = set(target["required_features"])
+    if row["kind"] == "articulated" and not {"FET_004_STANDARD", "FET_004_PHYSX"}.intersection(required):
+        raise ValueError("Articulated assets must require the applicable multibody feature")
+    if not required.issubset(report.get("required_features", [])):
+        raise ValueError("Requested official features were omitted")
+    required_pass = all(report["features_summary"].get(key, {}).get("passed") is True for key in required)
+    evidence_file(report["raw_report"])
+    raw = read(report["raw_report"]["path"])[report["artifact"]["usd"]]
+    if raw["features_summary"] != report["features_summary"] or raw["profile_id"] != report["profile"] or raw["profile_version"] != report["profile_version"]:
+        raise ValueError("Adapter disagrees with the original NVIDIA report")
+    passed = report["official_profile_pass"] and report["required_features_pass"] and required_pass
+    if (report["status"] == "passed") != passed:
+        raise ValueError("Official outcome disagrees with required features")
+    if not passed and not allow_failure:
+        raise ValueError("Official profile or scene-required features did not pass")
+    outcome = {"status": "passed" if passed else "failed", "profile": target["profile"], "version": target["version"]}
+    if not passed:
+        outcome.update(reason="Official profile or scene-required features did not pass",
+                       failed_required_features=sorted(k for k in required
+                                                       if report["features_summary"].get(k, {}).get("passed") is not True))
+    return outcome
+
+
 def check(contract_path):
     contract_path = Path(contract_path).resolve()
     contract = json.loads(contract_path.read_text())
@@ -82,29 +131,7 @@ def check(contract_path):
                     raise ValueError("Rigid/articulated assets require an official profile report")
                 official[asset_id] = {"status": "not_applicable", "reason": row["official_not_applicable_reason"]}
                 continue
-            report = read(target["report"])
-            verify_artifact(report["artifact"])
-            if any(report.get("versions", {}).get(key) != value for key, value in validator_versions.items()):
-                raise ValueError("Official tool versions differ from the frozen contract")
-            if Path(report["artifact"]["usd"]) != (base / row["usd"]).resolve():
-                raise ValueError("Official report validates a different asset")
-            if (report.get("status") != "passed" or report.get("exit_code") != 0
-                    or report.get("official_profile_pass") is not True or report.get("scope") != "asset"
-                    or report.get("input_unchanged") is not True or report.get("required_features_pass") is not True):
-                raise ValueError("Official profile validation did not pass")
-            if report.get("profile") != target["profile"] or report.get("profile_version") != target["version"]:
-                raise ValueError("Official profile/version differs from the frozen contract")
-            required = set(target["required_features"])
-            if row["kind"] == "articulated" and not {"FET_004_STANDARD", "FET_004_PHYSX"}.intersection(required):
-                raise ValueError("Articulated assets must require the applicable multibody feature")
-            if not required.issubset(report.get("required_features", [])):
-                raise ValueError("Requested official features were omitted")
-            if any(report["features_summary"].get(key, {}).get("passed") is not True for key in required):
-                raise ValueError("A scene-required optional feature is not passing")
-            evidence_file(report["raw_report"])
-            raw = json.loads(Path(report["raw_report"]["path"]).read_text())[report["artifact"]["usd"]]
-            if raw["features_summary"] != report["features_summary"] or raw["profile_id"] != report["profile"] or raw["profile_version"] != report["profile_version"]:
-                raise ValueError("Adapter disagrees with the original NVIDIA report")
+            check_official_asset(row, base, validator_versions)
             official[asset_id] = {"status": "passed", "profile": target["profile"], "version": target["version"]}
         except (OSError, ValueError, KeyError, TypeError) as exc:
             official[asset_id] = {"status": "failed", "reason": str(exc)}

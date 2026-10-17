@@ -41,3 +41,7 @@ The simulator, Blender, SAM, and gsplat retain their own Python / CUDA environme
 ## Validation boundaries
 
 Behavior tests cover the package and CLI directly; compatibility tests separately check that legacy entries reach the same implementation. Validate the built wheel outside the repository, confirming that base commands need no GPU dependencies and that default configuration and replay templates are included. Simulator state and physics contracts still require runtime measurements. CPU tests and successful packaging do not establish acceptance of a reconstructed scene.
+
+## SimReady Rate
+
+`simready_rate` audits version-bound, per-object evidence and writes JSON only. It reuses the official asset-report audit in `simready_scene`; actual simulation and geometry producers remain separate. A frozen, reference-reviewed target inventory includes absent objects and records authorized scope deferrals separately. Required checks depend on physical representation. The provisional 80% staged-release gate also requires all critical objects and scene conditions to pass. Test coverage is separate from passing-object fraction, and staged release never sets the legacy full-scene acceptance flag. Reports can be supplied incrementally after interruption; changed room inputs, criteria or evidence invalidate reuse. This evaluator does not infer omitted scan objects or automatically schedule physics runs.
