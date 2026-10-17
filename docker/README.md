@@ -19,8 +19,8 @@ The initial build downloads tens of GB; later starts reuse the local image and c
 
 ### Vast SSH tools template
 
-Use `xuao575/ply-scene-reconstructor:2026.10.17-vast` for Vast's **Interactive
-shell server, SSH** mode. Set the version tag to `2026.10.17-vast`, leave the
+Use `xuao575/ply-scene-reconstructor:2026.10.17-vast2` for Vast's **Interactive
+shell server, SSH** mode. Set the version tag to `2026.10.17-vast2`, leave the
 on-start script empty, and remove any previous BC training command. This public
 tag needs no registry credentials. It retains the complete 2026.10.16 input bundle.
 
@@ -30,7 +30,15 @@ entrypoint runs, causing exit code 2 because the directory does not exist. The
 Vast variant uses the existing `/root` home and root for platform SSH setup,
 prepares the skill registration during image build, and makes the tools available
 to SSH shells. The original non-root host-launcher image is unchanged. SSH host
-keys are not baked into the image; Vast generates them for the instance.
+keys are not baked into the image. A package-diverted `sshd` wrapper creates
+missing keys when the platform starts SSH, even when our entrypoint is bypassed.
+Existing keys survive restarts; separate containers receive separate identities.
+
+Do not use `2026.10.17-vast`: its cloud startup logs exposed another failure,
+`sshd: no hostkeys available -- exiting`. Vast does not generate keys when the
+OpenSSH package is already installed. The first local smoke test generated keys
+itself, masking this failure; the revised test directly starts the shipped sshd
+wrapper and verifies startup, persistence, and unique per-container keys.
 
 This is an SSH compatibility fix, **not a complete simulator image**. It does not
 add Isaac Sim, renderers, model checkpoints, or BEHAVIOR data. Ordinary Vast Docker
@@ -42,7 +50,7 @@ To rebuild the SSH variant from this source:
 
 ```bash
 docker build -f docker/vast.Dockerfile \
-  -t xuao575/ply-scene-reconstructor:2026.10.17-vast .
+  -t xuao575/ply-scene-reconstructor:2026.10.17-vast2 .
 ```
 
 ### Assemble the local simulator runtime

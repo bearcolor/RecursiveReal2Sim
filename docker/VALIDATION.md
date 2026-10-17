@@ -64,3 +64,20 @@ throwaway authentication keys. Both passed. The SSH session located Codex and
 `ply-scene`, reported their versions, and resolved both bundled input paths.
 The image contains no pre-generated SSH host keys. No paid Vast instance, new
 registry pull verification, or simulator/scene physics test was performed.
+
+### Follow-up: missing SSH server host keys
+
+The user's deployed Vast instance subsequently reported
+`sshd: no hostkeys available -- exiting` and
+`connect_to localhost port 22: failed`, despite a Running container state.
+The previous smoke test explicitly ran `ssh-keygen -A` before starting SSH;
+Vast's launcher did not, so that test did not validate the actual startup path.
+
+`2026.10.17-vast2` adds a package-diverted sshd wrapper that generates only missing
+host keys at runtime under a lock, then executes the original OpenSSH daemon.
+No key material is baked into the public image. The updated regression starts
+sshd directly without entrypoint initialization or test-side host-key generation.
+Local SSH login, preserved host identity after container restart, and distinct
+host identities in separate containers all passed. The first build-time home
+directory regression also passed. Cloud repair of the existing instance still
+requires a separate action; publication does not update a running container.

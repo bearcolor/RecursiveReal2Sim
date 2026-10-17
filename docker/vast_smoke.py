@@ -48,7 +48,9 @@ def main():
                 "docker", "run", "-d", "--rm", "-p", "127.0.0.1::22",
                 "--mount", f"type=bind,src={key}.pub,dst=/tmp/test_key.pub,readonly",
                 "--entrypoint", "/bin/sh", args.image, "-ec",
-                "ssh-keygen -A >/dev/null; mkdir -p /root/.ssh /run/sshd; "
+                # Match Vast: call sshd directly, without the image entrypoint
+                # or test-side generation of the server's host keys.
+                "mkdir -p /root/.ssh; "
                 "chmod 700 /root/.ssh; "
                 "install -m 600 /tmp/test_key.pub /root/.ssh/authorized_keys; "
                 "exec /usr/sbin/sshd -D -e -o UsePAM=no "
@@ -76,11 +78,36 @@ def main():
                     if attempt == 7:
                         raise
                     time.sleep(0.5)
+            fingerprint = run(
+                "docker", "exec", container, "ssh-keygen", "-lf",
+                "/etc/ssh/ssh_host_ed25519_key.pub",
+            ).stdout.split()[1]
+            # Restart only the disposable test container. Its host identity must
+            # survive; new keys on every start would break known_hosts checks.
+            run("docker", "restart", container)
+            run("docker", "exec", container, "/usr/sbin/sshd", "-t")
+            restarted = run(
+                "docker", "exec", container, "ssh-keygen", "-lf",
+                "/etc/ssh/ssh_host_ed25519_key.pub",
+            ).stdout.split()[1]
+            if fingerprint != restarted:
+                raise AssertionError("Host identity changed after container restart")
+            second = run(
+                "docker", "run", "--rm", "--network", "none", "--entrypoint",
+                "/bin/sh", args.image, "-ec",
+                '/usr/sbin/sshd -t >/dev/null; '
+                'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub',
+            ).stdout.split()[1]
+            if fingerprint == second:
+                raise AssertionError("Fresh containers share a host identity")
             print(json.dumps({
                 "image": args.image,
                 "build_time_bashrc_write": "passed",
                 "no_baked_ssh_host_keys": "passed",
                 "ssh_tools_and_input_paths": "passed",
+                "keys_generated_by_sshd_startup": "passed",
+                "keys_preserved_after_restart": "passed",
+                "fresh_container_keys_are_unique": "passed",
                 "ssh_output": output.splitlines(),
                 "vast_cloud_instance_tested": False,
                 "simulator_runtime_tested": False,

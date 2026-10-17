@@ -13,12 +13,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && mkdir -p /root /run/sshd /workspace /state/codex/skills \
     && touch /root/.bashrc \
     && /opt/ply-deploy/entrypoint /bin/true
+RUN dpkg-divert --local --add --rename --divert /usr/sbin/sshd.distrib /usr/sbin/sshd
+COPY --chmod=755 docker/vast-sshd /usr/sbin/sshd
 COPY docker/vast-shell.sh /etc/profile.d/ply-tools.sh
 # Put this before Ubuntu's non-interactive early return so SSH command execution
 # can find the tools as well as interactive/login shells.
 RUN { printf '. /etc/profile.d/ply-tools.sh\n'; cat /root/.bashrc; } > /root/.bashrc.ply \
     && mv /root/.bashrc.ply /root/.bashrc
-COPY docker/vast.Dockerfile docker/vast-shell.sh docker/vast_smoke.py docker/README.md docker/VALIDATION.md /opt/ply-deploy/
+COPY docker/vast.Dockerfile docker/vast-shell.sh docker/vast-sshd docker/vast_smoke.py docker/README.md docker/VALIDATION.md /opt/ply-deploy/
 ARG SOURCE_REVISION=unknown
 LABEL org.opencontainers.image.revision="${SOURCE_REVISION}" \
       org.opencontainers.image.title="PLY Scene Reconstructor tools for Vast SSH" \

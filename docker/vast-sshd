@@ -1,0 +1,9 @@
+#!/bin/sh
+# Vast bypasses the image entrypoint and starts /usr/sbin/sshd directly. Generate
+# missing per-instance keys here; never store shared private keys in an image.
+set -eu
+if [ "$(id -u)" -eq 0 ]; then
+    mkdir -p /run/sshd /run/lock
+    /usr/bin/flock /run/lock/ply-ssh-hostkeys.lock /usr/bin/ssh-keygen -A
+fi
+exec /usr/sbin/sshd.distrib "$@"
