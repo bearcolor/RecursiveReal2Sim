@@ -10,6 +10,18 @@ Use point clouds as spatial and appearance evidence to reconstruct scenes object
 
 **Track SimReady Rate throughout reconstruction.** Use the project metric in [SimReady Rate and staged release](references/simready_rate.md): the fraction of a frozen target inventory whose objects pass every applicable asset and in-scene check. The provisional staged-release target is **80%**, with all critical objects and scene conditions passing. Report test coverage separately, retain missing/untested objects in the denominator, and disclose remaining failures. This gives the agent object-level feedback and a measurable stage stopping condition. Staged release is distinct from full whole-scene acceptance and NVIDIA certification; visual acceptance remains separate.
 
+## Mandatory model preflight
+
+Before starting or resuming reconstruction, verify the active agent's effective model and reasoning effort from current host-provided run or turn metadata. This is a required execution gate, not a recommendation.
+
+- **Required model:** GPT-6 Astra, canonical model ID `gpt-6-astra`. A different model does not qualify, regardless of its version number or claimed capability.
+- **Minimum reasoning effort:** `high`. Accept only `high`, `xhigh`, `max`, or `ultra`; reject lower, missing, or unrecognized values.
+- Check the effective settings for the current turn. Global configuration defaults, an earlier turn's settings, the agent's self-description, and a requested but unconfirmed model switch do not establish a pass. If either setting cannot be verified, refuse to start or resume.
+- On failure, report the observed settings (or that they are unavailable), state the required configuration, and ask the user to select GPT-6 Astra with at least high reasoning. Do not modify scenes, launch reconstruction/rendering/physics jobs, or dispatch reconstruction agents while this gate is failing. Do not silently substitute a model or change the user's model settings.
+- Recheck on every reconstruction invocation or resumption, including after an interruption, context compaction, or model/effort change. Report the verified model and effort before proceeding. Authorized reconstruction subagents must independently meet the same requirements; a passing parent does not exempt them.
+
+This gate is enforced by the skill's execution instructions; it does not configure the host model or install a CLI-level access control. Inspecting this requirement and maintaining the skill itself do not require launching reconstruction and remain allowed.
+
 ## Current reconstruction scope
 
 Prioritize rigid objects and their interactions. Retain bedding (sheets, blankets, pillows, and mattresses) and curtains, using cloth or volumetric soft-body simulation as appropriate. Reuse working implementations, with their actual validation status.
