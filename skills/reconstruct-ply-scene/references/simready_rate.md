@@ -1,16 +1,18 @@
-# SimReady Rate and staged release
+# Rigid-object SimReady Rate and staged release
 
-Use this project metric to give the agent feedback across the whole object inventory, identify specific repairs, and decide when a physical reconstruction stage can stop. NVIDIA supplies applicable asset contracts and runtime tests; **the scene-level SimReady Rate and provisional 80% release threshold are project-defined**, not NVIDIA certification or a claim of scientific priority.
+Use this project metric to track rigid objects, identify specific repairs, and decide when a rigid reconstruction stage can stop. NVIDIA supplies applicable asset contracts and runtime tests; **the rigid-object SimReady Rate and provisional 80% release threshold are project-defined**, not NVIDIA certification or a claim of scientific priority. Maintain the [persistent readiness ledger](rigid_readiness_ledger.md) throughout reconstruction.
 
 ## Definition and release policy
 
-For a frozen, reference-reviewed target inventory `T`:
+For a frozen, reference-reviewed target inventory, let `R` contain targets whose intended kind is `rigid` or `articulated`:
 
-`SimReady Rate = count(targets passing every applicable check) / count(T)`.
+`Rigid SimReady Rate = count(rigid/articulated targets passing every applicable check) / count(R)`.
 
-The default policy is `scene-simready-rate-v1`, with `release_threshold = 0.8` (inclusive). Release requires both the rate threshold and **all critical conditions**. Critical conditions include inventory/structure audit, clean independent loading, declared navigation routes, every architectural target, and all objects needed for declared essential interactions or tasks. Mark those objects critical before testing; encode task tests as additional scene checks. A high rate cannot compensate for a broken floor, blocked required entrance, or failing task-essential mechanism. Staged release can stop further noncritical repair for that delivery while preserving and disclosing its limitations. It never establishes full whole-scene or visual acceptance.
+Use the rigid rate by default when the user asks for a scene's SimReady percentage. The provisional rigid staged-release threshold is `0.8` (inclusive), together with **all critical rigid and scene conditions**: inventory/structure audit, clean independent loading, declared navigation routes, every architectural target, and declared essential interactions/tasks. Mark critical rigid objects before testing. A high rate cannot compensate for a broken floor, blocked entrance, or failing task-essential mechanism. Full whole-scene acceptance, visual acceptance, and deformable acceptance remain separate.
 
-- Count physical objects consistently: one articulated cabinet is one target, not one target per hinge, collider, mesh or screw. Declare architecture as consistent logical assemblies; do not split easy items to inflate the rate. Publish the count and rates by physical kind (`architecture`, `rigid`, `articulated`, `cloth`, `soft_body`).
+This changes the reporting scope, not the reconstructed scene: preserve bedding, curtains, and appropriate soft-body simulation. Exclude `cloth`, `soft_body`, and `architecture` from both rigid numerator and denominator; keep their records and tests. Architecture remains a mandatory scene gate. Classify objects by their intended physical representation, so a rigid textile placeholder cannot earn rigid readiness credit. Deformables remain present during rigid tests, and their effects on rigid support, collision, or required interactions still matter. A missing deformable-only check does not itself lower the rigid percentage.
+
+- Count physical objects consistently: one articulated cabinet is one target, not one target per hinge, collider, mesh or screw. Declare architecture as consistent logical assemblies, outside the rigid denominator. Publish rigid and articulated counts plus the combined, count-weighted rigid rate; report other physical kinds separately.
 - Missing and untested objects remain in the denominator and do not pass. A failed check is not partial object credit. Stale, skipped, crashed or incomplete evidence is unverified. `test_coverage` is the fraction with complete valid results for every applicable object check, including failures; it is not SimReady Rate.
 - Record authorized scope deferrals separately with reasons and authorization provenance. Freeze/hash this list and the target inventory. Removing a difficult target requires a new declared scope, not a hidden score improvement. Rates under different inventories, runtimes or criteria are not directly comparable.
 - A target passes only its applicable checks; a rigid bottle does not need joint or cloth tests. Every object requires physical structure, support/penetration and source-relative pose/size/coverage checks. Non-architecture objects additionally require gravity/stability; articulated objects require all declared joint motions; cloth and soft bodies require deformation/settling. Genuine mounted objects may remain anchored, with mounting verified in the producer's criteria.
@@ -18,16 +20,22 @@ The default policy is `scene-simready-rate-v1`, with `release_threshold = 0.8` (
 
 The threshold is a provisional engineering choice, not an empirically optimal quality level. Keep previous criteria and results when revising it. Retain scan-fidelity checks so shrinking/moving furniture out of tolerance cannot earn physical readiness credit. Do not substitute RGB or detector scores for physics, or import old test-coverage percentages as rates.
 
-## JSON-only evaluator
+## Existing JSON-only evaluator and rigid projection
+
+The existing CLI policy remains `scene-simready-rate-v1`. It audits all declared inventory kinds; this skill change does not add a CLI scope flag, automatic ledger maintenance, or dependency-aware cross-version reuse. Keep full-scene contracts and original outputs intact. Do not remove cloth, architecture, or loaded IDs from a contract merely to change the percentage.
 
 ```bash
 ply-scene simready-rate --contract /work/scene/rate_contract.json \
   --output /work/scene/checks/rate-001.json
 ```
 
-The base-Python command audits evidence; it **does not execute physics**, discover scan omissions, or prove that supplied measurements are truthful. Use existing NVIDIA/project producers to run actual tests in the complete room. No HTML is generated. Exit codes: `0` staged-release policy met; `1` valid assessment below policy or with blockers; `2` invalid input contract. Use a new output filename on each run. An invalid contract produces a null rate, not a misleading zero or pass.
+The base-Python command audits evidence; it **does not execute physics**, discover scan omissions, or prove that supplied measurements are truthful. Use existing NVIDIA/project producers to run actual tests in the complete room. No HTML is generated. Exit codes apply to the existing all-kind policy: `0` its staged-release policy met; `1` valid assessment below policy or with blockers; `2` invalid input contract. Use a new output filename on each run. An invalid contract produces a null rate, not a misleading zero or pass.
 
 The JSON contains scene/version and dependency fingerprint, contract hash, runtime/tool versions, per-object/check status and measurements, evidence paths/hashes, overall and per-kind rates, complete-test coverage, critical blockers and `staged_release_pass`. `all_targets_ready_under_rate_contract` describes only this rate contract; use `simready-scene` separately for the stronger full-room acceptance claim. The evaluator never sets `full_scene_simready_pass`.
+
+For a valid current assessment, select its `objects` rows with `kind` in `{"rigid", "articulated"}`. Count `status == "passed"` over every selected target, including missing or untested targets. Record this separately as `rigid_simready_rate_percent = 100 * passed / target_count`, with numerator, denominator, status counts, and source report hash in the ledger. Sum counts rather than averaging the two kind percentages. An empty rigid inventory or invalid input yields `null` with a reason. Do not use `fully_tested_count` as the numerator, or convert an absent assessment into an all-zero rate report.
+
+Record `rigid_staged_release_pass` separately: the rigid rate reaches 80%, all critical rigid rows and architectural rows pass, and every declared scene gate passes. Preserve the CLI's original `summary.simready_rate` and `release.staged_release_pass` under their original all-kind scope. A valid rigid object rate can be reported while scene gates are pending; those gates block release, not all object credits. Do not declare a complete scene or a task requiring unfinished deformables ready from this projection.
 
 ## Frozen inputs
 
@@ -98,4 +106,4 @@ Each completed result has `status: "passed" | "failed"`, nonempty `measurements`
 
 Keep completed producer reports after interruption. Re-run the lightweight evaluator when more reports arrive; it reuses valid evidence without starting simulators. Changed assets/dependencies, inventory, criteria or runtime invalidate incompatible reports. Version 1 conservatively binds in-scene results to the whole snapshot; it does not automatically carry unaffected objects across edits. Explicit equivalence/dependency analysis is required before a future narrower reuse policy.
 
-Repair critical blockers first, then use per-object failure reasons and support/neighbor dependencies to choose useful edits. Recheck consequences in context. Crossing 80% is a stage stopping condition only when critical conditions pass; publish the residual failure list and unsupported interactions. Do not claim this feedback already improves agent efficiency without a controlled experiment.
+Read and update the same [rigid readiness ledger](rigid_readiness_ledger.md) after each edit batch, test, interruption, or rollback. Repair critical blockers first, then use per-object failure reasons and support/neighbor dependencies to choose useful edits. Recheck consequences in context. Crossing 80% of rigid targets is a rigid-stage stopping condition only when its critical conditions pass; publish the residual failure list, separate deformable status, and unsupported interactions. Do not claim this feedback already improves agent efficiency without a controlled experiment.
