@@ -4,6 +4,8 @@ Rebuild PLY point clouds and 3D Gaussian scenes into editable, interactive rooms
 Use the Codex skill to guide reconstruction, review matching camera views, and validate delivery in standalone Isaac Sim.
 The tools are also available through the `ply-scene` CLI and Python API.
 
+Current reconstruction prioritizes rigid objects while retaining bedding and curtains with appropriate cloth or volumetric soft-body dynamics. Other hanging or draped garments and suspended bags remain deferred. Existing implementations retain their actual validation status; visual plausibility alone does not establish SimReady. See [textile scope and version handling](skills/reconstruct-ply-scene/references/cloth_simulation.md#current-textile-scope).
+
 Track progress with the project-defined **SimReady Rate**: objects passing all applicable checks divided by the frozen target inventory. The provisional staged-release threshold is **80% plus all critical conditions passing**; missing and untested targets remain in the denominator. The JSON-only `ply-scene simready-rate` evaluator reports object results, coverage, category rates, evidence and blockers. See [definition and contract](skills/reconstruct-ply-scene/references/simready_rate.md). This is a project policy, not an NVIDIA standard or an experimentally calibrated optimum.
 
 Full whole-scene acceptance remains a separate objective: applicable NVIDIA asset profiles plus whole-scene loading, support, gravity, articulation, deformable, navigation, and scan-fidelity checks. See [official SimReady integration](skills/reconstruct-ply-scene/references/official_simready.md). A successful asset check or scene export alone is not a whole-room pass.
@@ -64,6 +66,7 @@ For individual tools, run `ply-scene --help` or `ply-scene <command> --help`.
 ## View the results
 
 Scene files, paired renders, saved versions, and validation reports live in the project workspace you specified.
+Retained repair batches are saved as immutable numbered milestones even while whole-scene acceptance remains incomplete. Recovery reconciles later candidates and required runtime bindings before selecting the active version; new milestones always exceed the highest saved number. See [version and rollback integrity](skills/reconstruct-ply-scene/references/version_regression.md#milestone-and-rollback-integrity).
 Use the [Isaac Sim guide](skills/reconstruct-ply-scene/references/isaac_runtime.md) to load and render an exported scene,
 and the [replay guide](skills/reconstruct-ply-scene/references/scene_recording.md) to export a construction timeline or video.
 

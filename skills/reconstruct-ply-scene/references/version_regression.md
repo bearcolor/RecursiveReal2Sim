@@ -1,5 +1,21 @@
 # Compare Scene Versions with Identical Cameras
 
+## Milestone and rollback integrity
+
+Saving progress and accepting a scene are separate decisions. Once a repair batch is retained on evidence, publish an immutable numbered milestone with its remaining failures. Do not leave useful work indefinitely in experiments because unrelated whole-room gates are still failing. Do not promote a known regressive experiment merely because its candidate number is higher.
+
+Before resuming, recovering, or rolling back, reconcile the active project, saved versions, candidate manifests, construction log, loader code, runtime bindings, and cover provenance. Record which repairs are already included, which verified later repairs are missing, and which trials were rejected. A candidate's manifest version may collide with a later numbered trial; use source/dependency hashes and lineage, not its label alone. If the requested rollback would omit later retained repairs, state that concrete consequence before treating the rollback as a restoration of current progress.
+
+For a consolidated milestone:
+
+1. Allocate `max(all saved version numbers) + 1`; never overwrite an existing version or silently modify its package. Preserve both the prior entry and all experiments.
+2. Include the composed scene, native assets/materials, required cloth/FEM bindings, actual tested loader and reset behavior, selected cameras, repair provenance, and scoped validation. A visually correct image without the corresponding runtime is not delivery.
+3. Check dependency closure, applied physics schemas, effective transforms/materials/colliders, and runtime configuration. Reuse old tests only for the unchanged scope and record that equivalence. Version renaming is not a fresh physics test.
+4. Independently load the package. Where a repair depends on simulation, run its actual loader and inspect live geometry after settling; do not substitute an authored zero-step image for a settled result.
+5. Update the root scene, manifest, package metadata, project active version, runtime entry, cover version/source hashes, and existing construction log coherently. Retain `full_scene_simready_pass: false` and the failure list until all required gates pass.
+
+An explicit exact-version checkout still selects that immutable version and preserves higher trials. Resolve the active version from project metadata, not a directory maximum. Subsequent reconstruction must use a new number above the saved maximum; an exact checkout must never be described as including repairs found only in later candidates.
+
 `ply-scene compare-scene-versions` reads shared reference RGB/alpha, before/after reconstruction RGB, and two manifests on CPU to compare views and confirmed object regions under fixed cameras. It uses NumPy, SciPy, Pillow, and scikit-image, starts no simulator, SAM, or LPIPS, and does not modify the scene.
 
 It identifies what improved or regressed in these fixed images. This regression report does not replace fresh random 10-view batches, two-sided SAM evaluation, coverage, manual review, or physics acceptance. It always outputs `fresh_random_acceptance:false` and `overall_acceptance:"not_evaluated"`.
