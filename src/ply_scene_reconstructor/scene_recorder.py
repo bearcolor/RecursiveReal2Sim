@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw
 
 from .make_review_pairs import make_pairs
 from .og_scene_service import request
+from . import rsi_review
 
 
 def read_json(path):
@@ -315,6 +316,15 @@ def collect_attempts(root, pending, intent):
     return capture, not intent["checkpoint"] or bool(exports)
 
 
+def rsi_status(root, records):
+    try:
+        return rsi_review.sync_recording(root, records)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        # The scene step is already durable; a review failure must never replay that mutation.
+        return {"attention_required": True, "error": str(error),
+                "next_action": "Repair RSI review state, then run scene-recorder status to reconcile committed steps."}
+
+
 def commit_step(root, pending, records):
     record = read_json(pending / "step.json")
     if record["id"] != f"{len(records)+1:06d}" or record["previous_step_sha256"] != previous_hash(root, records):
@@ -327,7 +337,8 @@ def commit_step(root, pending, records):
     pending.rename(target)
     sync_directory(root / "steps")
     sync_directory(root / "pending")
-    return {"step": record["id"], "directory": str(target), "changes": record["changes"], "checkpoint": record["checkpoint"]}
+    return {"step": record["id"], "directory": str(target), "changes": record["changes"], "checkpoint": record["checkpoint"],
+            "rsi_review": rsi_status(root, [*records, record])}
 
 
 def complete_step(root, pending, records):
@@ -445,6 +456,7 @@ def recording_status(root):
                             "manifest_snapshot": str(path / "scene_manifest.json"), "scene_dir": intent.get("scene_dir"),
                             "manifest_sha256": intent.get("manifest_sha256"), "requested_at": intent.get("requested_at")})
         return {"steps": len(records), "last_step": records[-1]["id"] if records else None, "pending": pending,
+                "rsi_review": rsi_status(root, records),
                 "gaps": read_gaps(root), "unstarted_preparations": sorted(p.name for p in (root / "pending").glob(".preparing-*"))}
 
 
@@ -508,12 +520,13 @@ def resume(root, socket_path=None, transaction=None, timeout=600):
         if transaction is not None:
             for record in records:
                 if record.get("transaction_id") == transaction:
-                    return {"status": "already_completed", "step": record["id"]}
+                    return {"status": "already_completed", "step": record["id"], "rsi_review": rsi_status(root, records)}
             for gap in read_gaps(root):
                 if gap["transaction_id"] == transaction:
                     return {"status": "gap_recorded", "gap": gap}
         if transaction is None and not pending_directories(root):
-            return {"status": "no_pending", "last_step": records[-1]["id"] if records else None}
+            return {"status": "no_pending", "last_step": records[-1]["id"] if records else None,
+                    "rsi_review": rsi_status(root, records)}
         pending = select_pending(root, transaction)
         if (pending / "gap.json").exists():
             return archive_gap(root, pending)

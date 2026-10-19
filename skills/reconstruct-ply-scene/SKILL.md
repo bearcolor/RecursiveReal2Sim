@@ -1,12 +1,22 @@
 ---
 name: reconstruct-ply-scene
 license: 0BSD
-description: Rebuild interactive scenes from PLY point clouds or 3D Gaussian references using OmniGibson assets, with standalone Isaac Sim delivery. Establish the room shell, surface finishes, and lighting first; then iterate object presence/pose/dimensions, color, shape, and SimReady correctness. Use independent SAM 3 evaluation and 10 fresh random same-camera view pairs per iteration. Never substitute scan textures for reconstruction.
+description: Rebuild interactive scenes from PLY point clouds or 3D Gaussian references using OmniGibson assets, with standalone Isaac Sim delivery. Use fixed RSI reviews every N rounds and on tool request; diagnose difficulties and validate reusable skill/tool improvements before retrying. Establish the room shell, finishes, and lighting before object refinement. Use independent SAM 3 evaluation and 10 fresh random same-camera pairs per iteration. Never substitute scan textures for reconstruction.
 ---
 
-# PLY Scene Reconstruction
+# RSI-Renovator: PLY Scene Reconstruction
 
 Use point clouds as spatial and appearance evidence to reconstruct scenes object by object for loading, viewing, navigation, and manipulation in OmniGibson. Implement geometry, materials, rigid bodies, collisions, joints, and required object states using the current OmniGibson asset structure.
+
+## Mandatory RSI review and improvement
+
+**RSI review is a fixed module in reconstruction.** Run it every **N completed reconstruction rounds (default N=10)** and immediately whenever a difficulty appears, without waiting for the next interval. Tools may request it at any time through `ply-scene rsi-review` or its Python API. The scene recorder automatically counts committed live steps and queues periodic reviews; use its log directory as the shared review workspace. Historical imports, repeated status checks, and recovery of the same step do not add rounds. Follow the [review module and RSI protocol](references/recursive_self_improvement.md).
+
+Before the next reconstruction round, inspect pending periodic reviews. Before retrying any difficult step, complete its immediate review. The agent must assess **recurrence, capability gaps, regressions/effort, and transferability**, with evidence, then record one decision: `continue`, `reuse`, `improve`, or `blocked_external`. A routine scene-specific correction may need no skill change, but a repeated or reproducible difficulty requires a verified reusable remedy or an explicit unresolved dependency. Never use a no-change verdict to dismiss it. Preserve unsuccessful attempts and the reason for every decision.
+
+When improvement is required, use **preserve evidence → characterize → revise skill/tool → validate under unchanged requirements → retain → resume**. Clarify a rule, repair a script, add an analysis tool, or improve recovery as warranted. Validate the triggering case and affected regression controls before adoption; reuse an adequate verified remedy without adding duplicate rules. Record the parent/candidate capability, decision, validation, and later use. An unresolved improvement cannot be closed by merely reporting that code was edited.
+
+This is system-level RSI of the guide, tools, and execution procedures; model weights may stay fixed. Preserve user scope, model preflight, asset boundaries, and independent acceptance. The module schedules reviews and audits their records; the agent performs the reasoning and actual validation. It does not launch another model or rewrite itself automatically. External dependencies remain blocked with a recovery condition while independent work continues.
 
 **Report rigid-object SimReady Rate by default.** Count `rigid` and `articulated` targets passing every applicable asset and in-scene check, divided by the frozen rigid-object target inventory. Keep missing and untested rigid targets in the denominator. Retain cloth and soft-body simulation, but report their acceptance separately; architecture and whole-room conditions are separate mandatory gates. The provisional rigid staged-release target is **80%**, with all critical rigid objects and scene conditions passing. Stability-only results and test coverage are separate metrics. Follow [rate scope and evaluator compatibility](references/simready_rate.md); this project metric is neither full whole-scene acceptance nor NVIDIA certification.
 
@@ -34,9 +44,9 @@ Temporarily skip other hanging or draped textiles: towels/clothes on hooks or do
 
 ## Program entry points and scene workspaces
 
-This skill is an operating guide for the installed `ply-scene-reconstructor` program. The package owns tool implementations, configuration, and replay templates; do not copy code from the skill directory. Confirm the entry point with `python -m ply_scene_reconstructor --help` in the current environment; commands are equivalent to `ply-scene`. See [program environments](references/program.md) for installation and interpreter selection.
+This skill is the operating guide for **RSI-Renovator**. The installed package retains the name `ply-scene-reconstructor` and owns tool implementations, configuration, and replay templates; do not copy code from the skill directory. Confirm the entry point with `python -m ply_scene_reconstructor --help` in the current environment; commands are equivalent to `ply-scene`. See [program environments](references/program.md) for installation and interpreter selection.
 
-The repository distributes the Python package, CLI, skill, tests, and related dependencies. Scene-specific modeling scripts, layouts, assets, checkpoints, paired views, and runtime reports belong in local project workspaces, not the program repository. Local `examples/`, `scenes/`, `outputs/`, and `artifacts/` are ignored. General tools or rules learned from scene iteration may update the skill, but inspect staged changes before committing to exclude project artifacts.
+The repository distributes the Python package, CLI, skill, tests, and related dependencies. Scene-specific modeling scripts, layouts, assets, checkpoints, paired views, and runtime reports belong in local project workspaces, not the program repository. Local `examples/`, `scenes/`, `outputs/`, and `artifacts/` are ignored. Retain verified general tools and rules through the RSI protocol; inspect staged changes before committing to exclude project artifacts.
 
 ## Construction tools and delivery runtime
 
@@ -119,7 +129,7 @@ See [evaluation](references/evaluation.md) for execution details, camera convent
 - Inspect each image for omissions and important geometry errors, using difference maps within the current priority. Queue color, shape, material, and physics discrepancies by the four stages. Low RGB scores caused by later priorities must not interrupt presence/pose/dimension work. Make assumptions about unscanned regions explicit.
 - Retest the original batch after fixes to locate improvements, while also sampling 10 new views to inspect other regions. Near acceptance, freeze the model and thresholds and draw 10 previously unused views. Once a validation batch guides repairs it becomes development data; draw another fresh batch.
 - Acceptance requires every image in both the current batch and the fresh frozen-scene batch to pass RGB/SAM evaluation and coverage audits. Freeze prompts, weights, and thresholds with the scene. Codex must inspect every pair and find no obvious object, edge, or texture differences. Render final checks in the agreed delivery runtime (Isaac Sim for standalone delivery), and validate navigation/interaction. `metric_pass` or `segmentation_pass` alone does not prove visual indistinguishability.
-- Continue repairing unmet requirements in priority order. Do not relax thresholds, ignore failed cameras, lower resolution, or report blockers as passes. If repeated edits stop improving results, preserve the best version and discrepancy evidence, diagnose the cause, change approach, and continue. Avoid unchanged repeated renders or ending the task merely by reporting no progress.
+- Continue repairing unmet requirements in priority order. Do not relax thresholds, ignore failed cameras, lower resolution, or report blockers as passes. Apply the mandatory RSI-first protocol at the first difficulty, and escalate recurring failures into verified reusable skill/tool improvements before retrying. Avoid unchanged repeated renders or ending the task merely by reporting no progress.
 
 ## Delivery
 

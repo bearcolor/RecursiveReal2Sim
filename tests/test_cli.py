@@ -24,7 +24,7 @@ class CommandTests(unittest.TestCase):
         code = "import sys; sys.path.insert(0, sys.argv.pop(1)); from ply_scene_reconstructor.cli import main; main()"
         with tempfile.TemporaryDirectory() as directory:
             for args in [["--help"], ["--version"], ["asset-index", "--help"], ["og-scene-service", "--help"],
-                         ["render-og-views", "--help"], ["simready-rate", "--help"], ["resource", "acceptance.json"]]:
+                         ["render-og-views", "--help"], ["simready-rate", "--help"], ["rsi-review", "--help"], ["resource", "acceptance.json"]]:
                 with self.subTest(args=args):
                     result = subprocess.run([sys.executable, "-S", "-c", code, str(ROOT / "src"), *args],
                                             cwd=directory, capture_output=True, text=True)

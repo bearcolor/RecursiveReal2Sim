@@ -1,5 +1,9 @@
 # Scene Iteration and Asset Decisions
 
+## Review the process on schedule and on difficulty
+
+The [mandatory RSI review module](recursive_self_improvement.md) runs every N completed rounds (default 10), and tools or the agent request immediate review at any difficulty. Inspect the recorder's `rsi_review` output and resolve pending periodic reviews before the next round. Review recurrence, capability gaps, regressions/effort, and transferability before choosing continue, reuse, improve, or external blockage. Repeated or reproducible failures require a verified reusable remedy before retrying the affected step. Keep acceptance criteria fixed; an update to the skill is adopted only after its validation passes.
+
 ## Establish the foundation, then follow the four priorities
 
 Before these stages, complete [coordinate alignment](coordinate_alignment.md): verify metric scale, level the confirmed floor at `z=0`, align dominant room axes to X/Y, and verify the transformed PLY/camera pair. Initial source inspection may establish floor and wall evidence, but do not begin object inventory, segmentation, placement, or fixed recording cameras in an unnormalized frame. Reuse an existing verified aligned reference when resuming.

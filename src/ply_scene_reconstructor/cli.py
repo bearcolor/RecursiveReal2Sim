@@ -30,6 +30,7 @@ COMMANDS = {
     "render-isaac-views": "Validate and render a standalone Isaac Sim scene",
     "render-og-views": "Capture the reconstruction from shared cameras",
     "render-ply-views": "Render the original Gaussian reference",
+    "rsi-review": "Schedule periodic or tool-requested skill reviews and record validated decisions",
     "sample-views": "Sample reproducible random camera batches",
     "scene-recorder": "Record build steps and export a timelapse",
     "segment-ply-views": "Measure reference views with SAM 3",

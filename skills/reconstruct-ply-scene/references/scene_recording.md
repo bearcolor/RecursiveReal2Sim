@@ -1,5 +1,8 @@
 # Construction Logs and Time-Lapse Replay
 
+Each committed live step also updates the [fixed RSI review module](rsi_review.md), with a default interval of 10 rounds. Inspect the returned `rsi_review` field and complete pending periodic reviews before the next round. Use this same log directory with `ply-scene rsi-review --workspace LOG`; historical imports do not add rounds, and status/resume reconcile committed steps idempotently. Tool-requested reviews can be submitted at any time. Review failures never replay an already committed scene mutation.
+
+
 `ply-scene scene-recorder` records scene construction as ordered steps and exports an offline HTML timeline, lossless animated WebP, or MP4. By default, one meaningful edit batch is one step, such as placing major furniture, correcting bed and bookshelf heights, or adding desktop objects. It does not record every API call or physics frame.
 
 Each step retains a title, note, stage, version, time, added/removed/modified object IDs and fields, a complete manifest snapshot, actual rendering provenance, and **PLY-left / reconstruction-right** pairs from fixed cameras. Global manifest changes such as lighting are also recorded. `--detail fine` adds before/after field values. For finer history, record smaller edit batches without changing whole-scene evaluation frequency.

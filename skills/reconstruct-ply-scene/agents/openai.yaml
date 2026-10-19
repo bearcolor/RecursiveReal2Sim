@@ -1,4 +1,4 @@
 interface:
-  display_name: "PLY Scene Reconstruction"
-  short_description: "Rebuild PLY rooms with finishes, lighting, and native assets"
-  default_prompt: "Use $reconstruct-ply-scene to establish and verify the room shell, surface finishes, and lighting before furnishing, then iterate object placement, color, shape, and SimReady checks with 10 fresh same-camera PLY/reconstruction pairs each round."
+  display_name: "RSI-Renovator"
+  short_description: "Rebuild rooms and improve the skill when difficulties arise"
+  default_prompt: "Use $reconstruct-ply-scene to reconstruct this room, reviewing the skill every 10 rounds and whenever difficulty arises, then validating any needed skill/tool improvement before retrying, with foundation-first construction and 10 fresh same-camera reference/reconstruction pairs each round."
