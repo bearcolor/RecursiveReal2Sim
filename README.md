@@ -3,6 +3,9 @@
 Rebuild captured rooms from PLY / 3D Gaussian references into editable environments for robot simulation,
 using OmniGibson assets and standalone Isaac Sim delivery.
 
+**[Download the reconstructed scenes on Hugging Face](https://huggingface.co/datasets/xuao575/RSI-Renovator-Scenes)**:
+ten latest room snapshots, with download and local setup instructions. Decryption keys are not included.
+
 **Recursive self-improvement (RSI) is part of the reconstruction workflow.** A fixed review module runs every N rounds
 (default **10**) and accepts immediate requests from any tool. The agent reviews recurring problems, missing capabilities,
 regressions, and reusable lessons, then decides whether to continue, reuse a remedy, improve the skill/tools, or record an external blocker.
