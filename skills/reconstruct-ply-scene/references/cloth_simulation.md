@@ -28,6 +28,18 @@ These are temporary project priorities, not a claim that bedding or curtains are
 
 ## Practical acceptance
 
+### Blanket and duvet appearance stopping rule
+
+Use an approximate visual target for ordinary room blankets and duvets. They need to read as plausible bedding on the intended bed, with broadly reasonable size, color, coverage, and drape. Their precise arrangement is not a reconstruction priority: uneven coverage, exposed mattress, asymmetric folds, and a loosely bunched shape are acceptable. Do not require the scanned placement, silhouette, wrinkle count, or individual fold pattern, and do not rearrange bedding merely to make it neater or more evenly spread.
+
+Once this appearance is adequate, or the user explicitly accepts a candidate image, stop cosmetic edits and preserve that candidate with its provenance in a numbered milestone. Do not replace an accepted arrangement with a later experiment just because it is newer. Reuse valid existing physics evidence; run only missing checks or checks affected by a meaningful change. Do not start another mesh/parameter sweep, settling run, or image batch solely to improve wrinkle appearance or image similarity. Reopen appearance only for a new user request or an observed material regression.
+
+This is a lower **appearance** standard, not permission to freeze cloth or invent a physics pass. Included blankets still need real gravity-driven deformation and support. Fix persistent floating, loss of support, broad disruptive penetration, or solver instability; tolerate small local overlaps and bounded residual motion under the criteria below. Unperformed interaction, reset, or delivery checks remain pending independently of an accepted appearance.
+
+Retain unmodified RGB/SAM measurements and annotate accepted bedding differences separately. Cloth-only mismatch must not restart cosmetic repair, and approximate appearance acceptance must not be reported as passing the numerical image thresholds or whole-scene SimReady. Save the accepted result and proceed with the remaining scene work.
+
+### Physical behavior
+
 For ordinary room reconstruction, accept small, bounded residual motion, transient particle-speed peaks, and minor localized cloth interpenetration when all applicable conditions hold:
 
 - **Appearance:** the cloth deforms and drapes naturally, with no distracting persistent vibration at the intended viewing distance and playback rate. Review a short rendered sequence; a still image cannot establish absence of jitter.
@@ -45,7 +57,7 @@ Continue repairing broad or visually disruptive intersections, cloth passing thr
 
 Use a declared duration, sample interval, and tolerances appropriate to object scale and intended use. The scene-0000 diagnostic below used two 60-second trials, a final 5-second measurement window, 0.1-second sampling, displacement limits of 2 mm at the 95th percentile and 5 mm maximum, and a 3 mm contact tolerance. These are a documented example, not mandatory values for every textile. Its earlier 0.05 m/s maximum-speed cutoff was a project heuristic and is no longer an automatic failure criterion for room cloth.
 
-When a user accepts a revised criterion, record that decision separately and retain the original measurements and historical test outcomes. Do not rewrite an old failed gate as a preregistered pass. Apply a user-authorized criterion change through a new documented assessment, retaining measured residuals and the previous outcome. Separate acceptance of residual motion or minor interpenetration from unperformed rendering, interaction, or delivery checks. This cloth-specific criterion does not relax RGB/SAM gates, rigid-body checks, or asset provenance requirements.
+When a user accepts a revised criterion, record that decision separately and retain the original measurements and historical test outcomes. Do not rewrite an old failed gate as a preregistered pass. Apply a user-authorized criterion change through a new documented assessment, retaining measured residuals and the previous outcome. Separate acceptance of appearance, residual motion, or minor interpenetration from unperformed rendering, interaction, or delivery checks. Keep numerical RGB/SAM results, rigid-body checks, and asset provenance intact; the blanket appearance stopping rule determines whether remaining visual differences warrant more work.
 
 ## Observed scene-0000 example
 
