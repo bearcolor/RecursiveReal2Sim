@@ -32,6 +32,8 @@ Use **5 seconds of actual simulation** as the default preparation interval, foll
 
 Preserve rigid poses and velocities, articulation state, included cloth/soft-body state and their real attachments. Saving only rendered transforms while losing joint or deformable state on reload is incomplete. A one-time native state restoration during initialization is permitted for a fingerprinted saved checkpoint; it must restore measured simulation results, preserve physical parameters, and be explicitly distinguished from playback. Do not repeatedly reset poses, zero velocities, relax the deformable rest state or use per-frame state setters to hold a picture still.
 
+Compare the loader's state and display bindings with every active native cloth/FEM body in the USD. A legacy loader may bind a repaired blanket while omitting existing pillows or cushions. Successful restoration of its partial list is not complete scene restoration; reject the checkpoint until all included deformables are covered.
+
 Reload the saved version in a fresh process, verify its first presented physical state matches the saved settled result, and continue stepping to check support and stability. Record settling duration, the stability observation window and criteria, saved-state hashes, reload error and subsequent motion. Elapsed time alone is not a settling pass. Preserve failed or still-moving objects as unresolved; do not publish them as final simply because simulation ran.
 
 Use `ply-scene live-physics-scene` in the Isaac Sim Python environment to capture actual physics and check solver-to-render consistency:

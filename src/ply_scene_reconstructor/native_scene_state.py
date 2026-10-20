@@ -9,6 +9,16 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def require_soft_coverage(authored_paths, bound_paths):
+    """Do not silently omit a native body because a legacy loader omitted it."""
+    missing = sorted(set(authored_paths) - set(bound_paths))
+    extra = sorted(set(bound_paths) - set(authored_paths))
+    if missing or extra or len(bound_paths) != len(set(bound_paths)):
+        raise ValueError({"reason": "Incomplete native deformable state/display coverage",
+                          "missing_physical_paths": missing,
+                          "unexpected_binding_paths": extra})
+
+
 class NativeSceneState:
     def __init__(self, room, guard, scene_file):
         from pxr import UsdPhysics
@@ -16,6 +26,27 @@ class NativeSceneState:
         self.scene_sha256 = digest(scene_file)
         self.restored = False
         self.articulations = {}
+        # Some legacy loaders only bind the most recently repaired blanket,
+        # although other pillows or cushions still have active FEM bodies.
+        # Native physics inventory, not the loader's short list, is authoritative.
+        descriptions = {}
+        job = Path(scene_file).parent / "runtime/job_template.json"
+        if job.is_file():
+            descriptions.update({e["id"]: e["path"] for e in json.loads(job.read_text()).get("soft", [])})
+        manifest = getattr(room, "m", {})
+        for field in ("runtime_bindings", "runtime_volume_bindings"):
+            descriptions.update({e["id"]: e["simulation_mesh"] for e in manifest.get(field, [])})
+        bound_paths = [descriptions[oid] for oid in room.views]
+        authored_paths = []
+        for prim in room.stage.Traverse():
+            schemas = prim.GetAppliedSchemas()
+            if ("PhysxParticleClothAPI" in schemas
+                and prim.GetAttribute("physxParticle:particleEnabled").Get() is not False):
+                authored_paths.append(str(prim.GetPath()))
+            elif ("PhysxDeformableBodyAPI" in schemas
+                  and prim.GetAttribute("physxDeformable:deformableEnabled").Get() is not False):
+                authored_paths.append(str(prim.GetPath()))
+        require_soft_coverage(authored_paths, bound_paths)
         roots = [p for p in room.stage.Traverse()
                  if p.HasAPI(UsdPhysics.ArticulationRootAPI)
                  and p.GetAttribute("physxArticulation:articulationEnabled").Get() is not False]
@@ -42,6 +73,7 @@ class NativeSceneState:
         self.layout = {
             "rigid_paths": list(guard.paths),
             "soft_modes": {oid: kind for oid, (kind, _) in room.views.items()},
+            "soft_paths": {oid: descriptions[oid] for oid in room.views},
             "cooked_rest_and_topology": cooked,
             "articulations": {
                 key: {"paths": list(view.prim_paths),
