@@ -19,6 +19,22 @@ def require_soft_coverage(authored_paths, bound_paths):
                           "unexpected_binding_paths": extra})
 
 
+def checkpoint_readback_errors(saved, actual, independent, articulated):
+    """Check canonical state; report redundant link-velocity caches separately.
+
+    Articulation root and generalized velocities are authoritative. PhysX's
+    update_articulations_kinematic refreshes link transforms, but cached link
+    velocities can still describe the state before generalized initialization.
+    """
+    errors = {}
+    for key, value in saved.items():
+        rows = independent if key == "rigid_velocities" else slice(None)
+        errors[key] = float(np.max(np.abs(actual[key][rows] - value[rows]), initial=0))
+    derived = float(np.max(np.abs(actual["rigid_velocities"][articulated]
+                                 - saved["rigid_velocities"][articulated]), initial=0))
+    return errors, derived
+
+
 class NativeSceneState:
     def __init__(self, room, guard, scene_file):
         from pxr import UsdPhysics
@@ -151,8 +167,15 @@ class NativeSceneState:
                  for row in item["link_paths"] for p in row}
         independent = [i for i, p in enumerate(self.guard.paths) if p not in links]
         if independent:
-            self.guard.view.set_transforms(tensor(saved["rigid_transforms"]), indices(independent))
-            self.guard.view.set_velocities(tensor(saved["rigid_velocities"]), indices(independent))
+            # A mixed rigid-body view includes non-root articulation links,
+            # which PhysX prohibits setting directly. Use an independent view.
+            view = self.room.tensor.create_rigid_body_view([self.guard.paths[i] for i in independent])
+            order = [self.guard.paths.index(p) for p in view.prim_paths]
+            if set(order) != set(independent):
+                raise ValueError("Independent rigid restoration coverage mismatch")
+            ids = indices(list(range(len(order))))
+            view.set_transforms(tensor(saved["rigid_transforms"][order]), ids)
+            view.set_velocities(tensor(saved["rigid_velocities"][order]), ids)
         for key, view in self.articulations.items():
             ids = indices([0])
             fields = ["root_transforms", "root_velocities"]
@@ -180,14 +203,18 @@ class NativeSceneState:
                 # reconstruction may canonicalize the quaternion sign.
                 flip = (actual[key][..., 3:] * saved[key][..., 3:]).sum(-1) < 0
                 actual[key][flip, 3:] *= -1
-        errors = {key: float(np.max(np.abs(actual[key] - value), initial=0))
-                  for key, value in saved.items()}
+        articulated = [i for i, p in enumerate(self.guard.paths) if p in links]
+        errors, derived_link_velocity_error = checkpoint_readback_errors(
+            saved, actual, independent, articulated)
         # The exact archive remains authoritative; larger readback differences
         # stop initialization rather than being silently repaired every frame.
         if any(error > 1e-4 for error in errors.values()):
             raise RuntimeError(("Saved-state readback mismatch", errors))
         return {"state_sha256": meta["state_sha256"], "source_simulated_seconds": meta["simulated_seconds"],
                 "initialization_restores": 1, "per_frame_state_setters": False,
+                "canonical_velocity_readback": "Independent rigid velocities, articulation root velocities and generalized joint velocities",
+                "derived_link_velocity_cache_max_error": derived_link_velocity_error,
+                "derived_link_velocity_cache_is_independent_state": False,
                 "maximum_readback_errors": errors, "restoration_readback_pass": True}
 
     def close(self):
