@@ -32,4 +32,4 @@ where = ["src"]
 version = {attr = "ply_scene_reconstructor.__version__"}
 
 [tool.setuptools.package-data]
-ply_scene_reconstructor = ["data/*.json", "data/*.html", "data/*.py"]
+ply_scene_reconstructor = ["data/*.json", "data/*.html", "data/*.py", "data/live_physics/*.py"]

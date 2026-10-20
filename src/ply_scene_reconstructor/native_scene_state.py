@@ -1,0 +1,162 @@
+"""Save measured native state; restore it once, before live playback starts."""
+from pathlib import Path
+import hashlib
+import json
+import numpy as np
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+class NativeSceneState:
+    def __init__(self, room, guard, scene_file):
+        from pxr import UsdPhysics
+        self.room, self.guard = room, guard
+        self.scene_sha256 = digest(scene_file)
+        self.restored = False
+        self.articulations = {}
+        roots = [p for p in room.stage.Traverse()
+                 if p.HasAPI(UsdPhysics.ArticulationRootAPI)
+                 and p.GetAttribute("physxArticulation:articulationEnabled").Get() is not False]
+        for i, root in enumerate(roots):
+            # Keep different asset mechanisms in separate views. PhysX 5.1's
+            # path metadata accessors crash for heterogeneous articulation sets.
+            view = room.tensor.create_articulation_view(str(root.GetPath()))
+            if view.count != 1:
+                raise RuntimeError(("Native articulation coverage mismatch", str(root.GetPath())))
+            self.articulations[f"articulation_{i:04d}"] = view
+        cooked = {}
+        for prim in room.stage.Traverse():
+            for name in ("physxParticle:restPoints", "physxParticle:weldedVerticesRemapToWeld",
+                         "physxParticle:weldedVerticesRemapToOrig",
+                         "physxDeformable:simulationRestPoints", "physxDeformable:simulationIndices",
+                         "physxDeformable:collisionRestPoints", "physxDeformable:collisionIndices"):
+                attr = prim.GetAttribute(name)
+                if attr and attr.Get() is not None:
+                    array = np.asarray(attr.Get())
+                    cooked[str(prim.GetPath()) + "." + name] = {
+                        "shape": list(array.shape), "dtype": str(array.dtype),
+                        "sha256": hashlib.sha256(array.tobytes()).hexdigest(),
+                    }
+        self.layout = {
+            "rigid_paths": list(guard.paths),
+            "soft_modes": {oid: kind for oid, (kind, _) in room.views.items()},
+            "cooked_rest_and_topology": cooked,
+            "articulations": {
+                key: {"paths": list(view.prim_paths),
+                      "link_paths": view.link_paths,
+                      "dof_names": list(view.get_metatype(0).dof_names),
+                      "dof_count": view.max_dofs}
+                for key, view in self.articulations.items()
+            },
+        }
+
+    @staticmethod
+    def array(value):
+        return value.detach().cpu().numpy().copy()
+
+    def read(self):
+        state = self.guard.state()
+        values = {"rigid_transforms": state["transforms"], "rigid_velocities": state["velocities"]}
+        for oid, (kind, view) in self.room.views.items():
+            if kind == "cloth":
+                values[oid + "__positions"] = self.array(view.get_positions())
+                values[oid + "__velocities"] = self.array(view.get_velocities())
+                values[oid + "__masses"] = self.array(view.get_masses())
+            else:
+                values[oid + "__positions"] = self.array(view.get_sim_nodal_positions())
+                values[oid + "__velocities"] = self.array(view.get_sim_nodal_velocities())
+        for key, view in self.articulations.items():
+            fields = ["root_transforms", "root_velocities"]
+            if view.max_dofs:
+                fields += ["dof_positions", "dof_velocities", "dof_position_targets", "dof_velocity_targets"]
+            for field in fields:
+                values[key + "__" + field] = self.array(getattr(view, "get_" + field)())
+        if any(not np.isfinite(value).all() for value in values.values()):
+            raise RuntimeError("Cannot save a nonfinite physical state")
+        return values
+
+    def save(self, directory, *, simulated_seconds, physics_steps):
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=False)
+        arrays = directory / "state.npz"
+        np.savez_compressed(arrays, **self.read())
+        metadata = {
+            "schema_version": 1, "scene_sha256": self.scene_sha256,
+            "state_sha256": digest(arrays), "layout": self.layout,
+            "simulated_seconds": simulated_seconds, "physics_steps": physics_steps,
+            "status": "measured_state_pending_support_stability_and_reload_acceptance",
+            "rest_configuration_unchanged": True,
+            "settled_delivery_pass": False,
+        }
+        (directory / "checkpoint.json").write_text(json.dumps(metadata, indent=2) + "\n")
+        return metadata
+
+    def restore_once(self, directory):
+        """Initialization only. No callbacks or playback-time corrections."""
+        import torch
+        if self.restored:
+            raise RuntimeError("A saved state may be restored only once per fresh initialization")
+        directory = Path(directory)
+        meta = json.loads((directory / "checkpoint.json").read_text())
+        if meta["scene_sha256"] != self.scene_sha256 or meta["layout"] != self.layout:
+            raise ValueError("Checkpoint physics source, native body order or cooked topology changed")
+        if digest(directory / "state.npz") != meta["state_sha256"]:
+            raise ValueError("Checkpoint array fingerprint mismatch")
+        with np.load(directory / "state.npz", allow_pickle=False) as archive:
+            saved = {key: archive[key] for key in archive.files}
+        current = self.read()
+        if set(saved) != set(current) or any(saved[k].shape != current[k].shape for k in saved):
+            raise ValueError("Checkpoint state coverage or tensor dimensions changed")
+        if any(not np.isfinite(v).all() for v in saved.values()):
+            raise ValueError("Nonfinite checkpoint")
+        device = self.guard.view.get_transforms().device
+        tensor = lambda value: torch.as_tensor(value, dtype=torch.float32, device=device)
+        indices = lambda values: torch.as_tensor(values, dtype=torch.int32, device=device)
+        # Articulated links are initialized through generalized coordinates.
+        links = {p for item in self.layout["articulations"].values()
+                 for row in item["link_paths"] for p in row}
+        independent = [i for i, p in enumerate(self.guard.paths) if p not in links]
+        if independent:
+            self.guard.view.set_transforms(tensor(saved["rigid_transforms"]), indices(independent))
+            self.guard.view.set_velocities(tensor(saved["rigid_velocities"]), indices(independent))
+        for key, view in self.articulations.items():
+            ids = indices([0])
+            fields = ["root_transforms", "root_velocities"]
+            if view.max_dofs:
+                fields += ["dof_positions", "dof_velocities", "dof_position_targets", "dof_velocity_targets"]
+            for field in fields:
+                getattr(view, "set_" + field)(tensor(saved[key + "__" + field]), ids)
+        if self.articulations:
+            self.room.tensor.update_articulations_kinematic()
+        for oid, (kind, view) in self.room.views.items():
+            ids = indices([0])
+            if kind == "cloth":
+                if not np.array_equal(current[oid + "__masses"], saved[oid + "__masses"]):
+                    raise ValueError("Cloth masses differ; do not alter physics to restore a pose")
+                view.set_positions(tensor(saved[oid + "__positions"]), ids)
+                view.set_velocities(tensor(saved[oid + "__velocities"]), ids)
+            else:
+                view.set_sim_nodal_positions(tensor(saved[oid + "__positions"]), ids)
+                view.set_sim_nodal_velocities(tensor(saved[oid + "__velocities"]), ids)
+        self.restored = True
+        actual = self.read()
+        for key in saved:
+            if key.endswith("transforms"):
+                # q and -q describe the same orientation. Native kinematic
+                # reconstruction may canonicalize the quaternion sign.
+                flip = (actual[key][..., 3:] * saved[key][..., 3:]).sum(-1) < 0
+                actual[key][flip, 3:] *= -1
+        errors = {key: float(np.max(np.abs(actual[key] - value), initial=0))
+                  for key, value in saved.items()}
+        # The exact archive remains authoritative; larger readback differences
+        # stop initialization rather than being silently repaired every frame.
+        if any(error > 1e-4 for error in errors.values()):
+            raise RuntimeError(("Saved-state readback mismatch", errors))
+        return {"state_sha256": meta["state_sha256"], "source_simulated_seconds": meta["simulated_seconds"],
+                "initialization_restores": 1, "per_frame_state_setters": False,
+                "maximum_readback_errors": errors, "restoration_readback_pass": True}
+
+    def close(self):
+        self.articulations.clear()

@@ -22,6 +22,7 @@ COMMANDS = {
     "import-obj-blender": "Import editable geometry inside Blender",
     "inspect-articulation": "Inspect USD joint structure",
     "inspect-object-geometry": "Measure saved depth and masks",
+    "live-physics-scene": "Open or capture standalone scenes with real physics and verified live display",
     "make-review-pairs": "Build lossless same-camera review images",
     "og-scene-service": "Serve or request the resident OmniGibson runtime",
     "plan-object-views": "Plan and validate diagnostic cameras",

@@ -34,6 +34,17 @@ Preserve rigid poses and velocities, articulation state, included cloth/soft-bod
 
 Reload the saved version in a fresh process, verify its first presented physical state matches the saved settled result, and continue stepping to check support and stability. Record settling duration, the stability observation window and criteria, saved-state hashes, reload error and subsequent motion. Elapsed time alone is not a settling pass. Preserve failed or still-moving objects as unresolved; do not publish them as final simply because simulation ran.
 
+Use `ply-scene live-physics-scene` in the Isaac Sim Python environment to capture actual physics and check solver-to-render consistency:
+
+```bash
+ply-scene live-physics-scene --package PACKAGE --cameras CAMERAS --output PREPARE \
+  --headless --seconds 5 --support-audit
+ply-scene live-physics-scene --package PACKAGE --cameras CAMERAS --output RELOAD \
+  --initial-state PREPARE/native_state --headless --seconds 5 --support-audit
+```
+
+Outputs must be new directories. Inspect `report.json`, `state_restoration.json`, display checks, actual contact coverage, and the saved state; an exit code alone does not establish success. The native checkpoint records measured state and initially has `settled_delivery_pass: false`. `bundle_live_runtime` creates a portable launcher for a new package without replacing its original loader. Its normal entry requires fingerprinted settled-state acceptance with support, stability, and fresh-reload evidence; `--diagnostic-unsettled` is only for explicitly unfinished diagnostics. Freeze runtime source files during validation so later edits cannot change the code loaded by an in-progress run.
+
 Official scene launchers must then start real physics automatically from that verified state. Delivered videos must advance real physics between frames, including rigid bodies, articulations and included deformables. Do not conceal unsupported placement by stopping the timeline, disabling gravity, making loose props kinematic, replaying authored poses, or rendering a frozen reconstruction. Genuine architectural and mounting constraints remain in place and require the [support audit](placement_physics.md#whole-scene-support-and-mounting-audit).
 
 Zero-time [Replicator subframes](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/replicator_tutorials/tutorial_replicator_getting_started.html) may converge a render of the current physical state. They do not advance simulation and cannot replace physics steps between video frames. For a video, record physics frequency, actual completed steps, simulation time, camera-frame mapping, capture frequency and any playback speed change. Use cumulative step targets to avoid rounding drift. Clearly label deliberately frozen diagnostic or historical replay captures; these are not the default live scene or dynamic acceptance evidence.
