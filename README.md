@@ -2,13 +2,27 @@
 
 https://github.com/user-attachments/assets/22864275-10de-452b-a0a4-fb6a019af546
 
-Rebuild PLY / 3D Gaussian room captures into editable Isaac Sim scenes, using OmniGibson assets and recursive self-improvement.
+An agent-guided workflow for rebuilding PLY / 3D Gaussian room captures as editable environments for robot simulation.
+Build with OmniGibson assets, compare against the original capture, and export to standalone Isaac Sim.
 
 **[Download reconstructed scenes](https://huggingface.co/datasets/xuao575/RSI-Renovator-Scenes)**
 
-## Quick start
+## What it does
 
-Requires Linux, an NVIDIA GPU, Python 3.10+, and local BEHAVIOR assets. Follow the [runtime setup guide](skills/reconstruct-ply-scene/references/program.md) first.
+- **Room reconstruction:** establish the room shell, finishes, and lighting, then place and refine objects from measured references and native assets.
+- **Visual verification:** compare reference and reconstruction from identical cameras, with independent SAM 3 instance evaluation.
+- **Physical validation:** check support, collisions, and interactions such as opening doors and drawers in the simulator.
+- **Editable delivery:** export USD scenes for standalone Isaac Sim, with asset manifests and saved checkpoints.
+
+## How RSI works
+
+**Recursive self-improvement (RSI)** improves the skills and tools used during reconstruction. A review module queues checks every N rounds (default **10**) or on tool request.
+The agent diagnoses recurring problems, makes reusable improvements when needed, validates them, and retains successful remedies for later work. Model weights can stay fixed.
+
+## Get started
+
+Reconstruction requires Linux, an NVIDIA GPU, Python 3.10+, and local BEHAVIOR assets with an access key.
+See [runtime setup](skills/reconstruct-ply-scene/references/program.md) and [SAM 3 setup](skills/reconstruct-ply-scene/references/segmentation.md) for GPU dependencies. Install the CLI in a separate CPU environment:
 
 ```bash
 GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/xuao575/RSI-Renovator.git
@@ -19,10 +33,33 @@ python -m pip install -e '.[geometry,recording,usd]'
 ply-scene --help
 ```
 
-For agent-driven reconstruction, follow the [Codex skill guide](skills/reconstruct-ply-scene/SKILL.md).
+This installs the CLI and CPU tools. Simulator, rendering, and segmentation dependencies stay in their own environments.
 
-[RSI workflow](skills/reconstruct-ply-scene/references/rsi_review.md) · [Isaac Sim](skills/reconstruct-ply-scene/references/isaac_runtime.md) · [Architecture](docs/architecture.md)
+### Run with Codex
+
+Register the skill once from the repository root; skip this if it is already installed:
+
+```bash
+mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
+ln -s "$PWD/skills/reconstruct-ply-scene" "${CODEX_HOME:-$HOME/.codex}/skills/reconstruct-ply-scene"
+```
+
+Open the repository in Codex with **GPT-6 Astra** and **high reasoning or above**, as required by the skill. Provide your input, workspace, and asset paths:
+
+```text
+Use $reconstruct-ply-scene to rebuild /absolute/path/room.ply.
+Save outputs in /absolute/path/room-project.
+Use BEHAVIOR assets at /absolute/path/behavior-1k-assets and my configured runtimes.
+Export a standalone Isaac Sim scene with paired-view and physics validation.
+```
+
+## Outputs and documentation
+
+Each scene workspace keeps the scene assets, object manifests, numbered milestones, paired renders, build logs, and validation reports.
+Reports distinguish visual quality, rigid-object readiness, and whole-scene acceptance.
+
+[Reconstruction workflow](skills/reconstruct-ply-scene/SKILL.md) · [RSI reviews](skills/reconstruct-ply-scene/references/rsi_review.md) · [Isaac Sim delivery](skills/reconstruct-ply-scene/references/isaac_runtime.md) · [Architecture](docs/architecture.md)
 
 ## License
 
-[0BSD](LICENSE). Third-party assets and weights retain their [own licenses](THIRD_PARTY_NOTICES.md).
+[0BSD](LICENSE). Third-party assets, datasets, and model weights retain their [own licenses](THIRD_PARTY_NOTICES.md).
