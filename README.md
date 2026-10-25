@@ -1,6 +1,6 @@
 # RSI-Renovator
 
-https://github.com/user-attachments/assets/a2a9e6d5-ab53-4209-b8fe-d8170e2980d3
+https://github.com/user-attachments/assets/22864275-10de-452b-a0a4-fb6a019af546
 
 Rebuild PLY / 3D Gaussian room captures into editable Isaac Sim scenes, using OmniGibson assets and recursive self-improvement.
 
