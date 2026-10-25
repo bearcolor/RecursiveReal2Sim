@@ -1,13 +1,11 @@
 # RSI-Renovator
 
-[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-yellow.svg)](https://huggingface.co/datasets/xuao575/RSI-Renovator-Scenes)
-
 https://github.com/user-attachments/assets/22864275-10de-452b-a0a4-fb6a019af546
 
 An agent-guided workflow for rebuilding PLY / 3D Gaussian room captures as editable environments for robot simulation.
 Build with OmniGibson assets, compare against the original capture, and export to standalone Isaac Sim.
 
-**[Download reconstructed scenes](https://huggingface.co/datasets/xuao575/RSI-Renovator-Scenes)**
+[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-yellow.svg)](https://huggingface.co/datasets/xuao575/RSI-Renovator-Scenes)
 
 ## What it does
 
