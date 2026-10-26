@@ -1,9 +1,11 @@
-# RSI-Renovator
+# RecursiveReal2Sim
+
+**Recursive Self-Improvement for Real-to-Sim Scene Reconstruction**
 
 https://github.com/user-attachments/assets/22864275-10de-452b-a0a4-fb6a019af546
 
-An agent-guided workflow for rebuilding PLY / 3D Gaussian room captures as editable environments for robot simulation.
-Build with OmniGibson assets, compare against the original capture, and export to standalone Isaac Sim.
+RecursiveReal2Sim is an agent-guided real-to-sim workflow that reconstructs PLY / 3D Gaussian room captures as editable scenes for robot simulation.
+It combines OmniGibson asset construction, comparison against the captured reference, and physical checks, with export to standalone Isaac Sim.
 
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-yellow.svg)](https://huggingface.co/datasets/xuao575/RSI-Renovator-Scenes)
 
@@ -16,7 +18,7 @@ Build with OmniGibson assets, compare against the original capture, and export t
 
 ## How RSI works
 
-**Recursive self-improvement (RSI)** improves the skills and tools used during reconstruction. A review module queues checks every N rounds (default **10**) or on tool request.
+**Recursive self-improvement (RSI)** reviews and revises the instructions, tools, and procedures used during reconstruction. A review module queues checks every N rounds (default **10**) or on tool request.
 The agent diagnoses recurring problems, makes reusable improvements when needed, validates them, and retains successful remedies for later work. Model weights can stay fixed.
 
 ## Get started
@@ -25,8 +27,8 @@ Reconstruction requires Linux, an NVIDIA GPU, Python 3.10+, and local BEHAVIOR a
 See [runtime setup](skills/reconstruct-ply-scene/references/program.md) and [SAM 3 setup](skills/reconstruct-ply-scene/references/segmentation.md) for GPU dependencies. Install the CLI in a separate CPU environment:
 
 ```bash
-GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/xuao575/RSI-Renovator.git
-cd RSI-Renovator
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/xuao575/RecursiveReal2Sim.git
+cd RecursiveReal2Sim
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[geometry,recording,usd]'
