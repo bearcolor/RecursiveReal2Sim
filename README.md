@@ -2,7 +2,7 @@
 
 **Recursive Self-Improvement for Real-to-Sim Scene Reconstruction**
 
-https://github.com/user-attachments/assets/e1891af7-c1e3-4577-a501-eccf9a53b7fd
+https://github.com/user-attachments/assets/ff0e9aed-fa11-4dca-a00c-7818bbf11bdc
 
 RecursiveReal2Sim is an agent-guided real-to-sim workflow that reconstructs PLY / 3D Gaussian room captures as editable scenes for robot simulation.
 It combines OmniGibson asset construction, comparison against the captured reference, and physical checks, with export to standalone Isaac Sim.
