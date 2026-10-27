@@ -19,7 +19,7 @@ It combines OmniGibson asset construction, comparison against the captured refer
 ## How RSI works
 
 **Recursive self-improvement (RSI)** reviews and revises the instructions, tools, and procedures used during reconstruction. A review module queues checks every N rounds (default **10**) or on tool request.
-The agent diagnoses recurring problems, makes reusable improvements when needed, validates them, and retains successful remedies for later work. Model weights can stay fixed.
+The agent diagnoses recurring problems, makes reusable improvements when needed, validates them, and retains successful remedies for later work.
 
 ## Get started
 
