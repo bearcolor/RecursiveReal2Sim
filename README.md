@@ -1,6 +1,4 @@
-# RecursiveReal2Sim
-
-**Recursive Self-Improvement for Real-to-Sim Scene Reconstruction**
+# Recursive Self-Improvement for Real-to-Sim Scene Reconstruction
 
 https://github.com/user-attachments/assets/ff0e9aed-fa11-4dca-a00c-7818bbf11bdc
 
