@@ -15,7 +15,7 @@ def run(request, python, output, timeout=600):
     request_path = output / "request.json"
     request_path.write_text(json.dumps(request, indent=2) + "\n")
     response_path = output / "result.json"
-    worker = Path(__file__).with_name("_simready_official_worker.py")
+    worker = Path(__file__).with_name("_official_worker.py")
     command = [str(python), "-I", str(worker), str(request_path), str(response_path)]
     env = os.environ.copy()
     for key in ("PYTHONPATH", "PYTHONHOME"):
@@ -24,7 +24,9 @@ def run(request, python, output, timeout=600):
     with (output / "worker.log").open("w") as log:
         subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, check=True)
     result = json.loads(response_path.read_text())
-    result.update(schema_version=1, command=command, exit_code=0, started_utc=started,
+    # A completed worker can report a failed validation; record the public CLI's exit code.
+    exit_code = 0 if result["status"] in {"ready", "recorded", "passed"} else 1
+    result.update(schema_version=1, command=command, exit_code=exit_code, started_utc=started,
                   completed_utc=datetime.now(timezone.utc).isoformat())
     response_path.write_text(json.dumps(result, indent=2) + "\n")
     return result
@@ -57,7 +59,7 @@ def main():
             request[key] = str(value.resolve())
     result = run(request, args.python, args.output, args.timeout)
     print(json.dumps({"status": result["status"], "report": str(args.output.resolve() / "result.json")}))
-    return 0 if result["status"] in {"ready", "recorded", "passed"} else 1
+    return result["exit_code"]
 
 
 if __name__ == "__main__":

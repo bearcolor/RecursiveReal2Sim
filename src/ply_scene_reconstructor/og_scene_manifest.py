@@ -9,7 +9,7 @@ import numpy as np
 
 
 def read_manifest(path):
-    from .admit_scene import preflight
+    from .simready.admission import preflight
 
     path = Path(path).resolve()
     manifest = json.loads(path.read_text())

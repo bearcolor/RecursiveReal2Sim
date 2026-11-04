@@ -53,7 +53,7 @@ def update_scene(env, scene_dir):
     return report
 ```
 
-This helper retains `admit_scene.preflight` for formal assets; visual prototypes must explicitly declare `simready_status: pending`. Position/orientation/joint-state changes update directly. Model, scale, and physics changes reload only affected objects. Unchanged instances persist, with other object states restored after structural initialization. Formal dimensions come from checked USD files; prototypes allow positive uniform scale only. Write assets and dependencies to new immutable version paths; never overwrite files already referenced by the USD layer cache.
+This helper retains `ply_scene_reconstructor.simready.admission.preflight` for formal assets; visual prototypes must explicitly declare `simready_status: pending`. Position/orientation/joint-state changes update directly. Model, scale, and physics changes reload only affected objects. Unchanged instances persist, with other object states restored after structural initialization. Formal dimensions come from checked USD files; prototypes allow positive uniform scale only. Write assets and dependencies to new immutable version paths; never overwrite files already referenced by the USD layer cache.
 
 Submit material changes through the manifest's `material_overrides` file. Additions and value changes apply directly; deleted parameters reload only affected objects to restore native values. This keeps restart and resident-update configurations identical instead of creating hidden in-process patches. Coordinate-system, global physics, scene-type, or service-code changes require explicit restart; adding objects should not restart the whole scene.
 

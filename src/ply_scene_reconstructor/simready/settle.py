@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .check_scene_placement import capture_collision_snapshot, check_snapshot
+from .placement import capture_collision_snapshot, check_snapshot
 
 
 DEFAULTS = {"max_seconds": 3., "stable_seconds": .4, "min_seconds": .5, "linear_speed_m_s": .01,
@@ -155,7 +155,7 @@ def settle(env, query, output, source):
                any(abs(v - restored[name]["joints"][key]) > 1e-5 for key, v in before[name]["joints"].items()) for name in before):
             raise RuntimeError("Settling preview failed to restore scene poses/joints; stop using this worker")
     report["tool_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    report["collision_tool_sha256"] = hashlib.sha256(Path(__file__).with_name("check_scene_placement.py").read_bytes()).hexdigest()
+    report["collision_tool_sha256"] = hashlib.sha256(Path(__file__).with_name("placement.py").read_bytes()).hexdigest()
     report["query_sha256"] = hashlib.sha256((output / "query.json").read_bytes()).hexdigest()
     report["evidence_sha256"] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in output.glob("*.json")}
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -170,7 +170,7 @@ def main():
     args = parser.parse_args()
     query = json.loads(args.query.read_text())
     validate_query(query)
-    from .og_scene_service import request
+    from ..og_scene_service import request
     result = request(args.socket, {"command": "settle_preview", "query": query, "output": str(args.output.resolve())})
     print(json.dumps({"settling_pass": result["settling_pass"], "scene_restored": result["scene_restored"],
                       "report": str(args.output / "report.json")}))

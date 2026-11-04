@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 import sys
 
-from .simready_scene import KINDS, check_official_asset, digest, json_digest, verify_artifact
+from .scene import KINDS, check_official_asset, digest, json_digest, verify_artifact
 
 
 POLICY = "scene-simready-rate-v1"

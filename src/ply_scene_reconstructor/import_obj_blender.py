@@ -30,7 +30,7 @@ def main():
             obj.data.materials.clear()
     bpy.ops.wm.save_as_mainfile(filepath=str(args.output/"editable.blend"))
     bpy.ops.wm.usd_export(filepath=str(args.output/"geometry.usd"), export_materials=False)
-    print(f"Imported geometry to {args.output}; bind native materials and run simready.py before insertion")
+    print(f"Imported geometry to {args.output}; bind native materials and run ply-scene simready before insertion")
 
 
 if __name__ == "__main__":

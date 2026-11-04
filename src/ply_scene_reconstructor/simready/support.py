@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import linprog
 from scipy.spatial import ConvexHull, QhullError
-from .check_scene_placement import convex, convex_contact
+from .placement import convex, convex_contact
 
 
 def directional_gap(a, b, normal):

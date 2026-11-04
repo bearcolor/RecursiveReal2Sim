@@ -97,7 +97,7 @@ Verify seam contrast, pattern scale, and glaze in actual same-camera runtime pai
 
 ## Place assets
 
-Prefer the asset's original category and materials; record category/model/scale. Formal physics admission must load the checked USD returned by `admit_scene.preflight`, not validate a converted copy and substitute the original through `DatasetObject`. Object origins often differ from bounding-box centers. Compute the rotated origin offset using `bbox_center_local` from the inspection report, or use an asset API that explicitly supports bounding-box-center placement. Do not pass a measured box center directly to a base-pose interface.
+Prefer the asset's original category and materials; record category/model/scale. Formal physics admission must load the checked USD returned by `ply_scene_reconstructor.simready.admission.preflight`, not validate a converted copy and substitute the original through `DatasetObject`. Object origins often differ from bounding-box centers. Compute the rotated origin offset using `bbox_center_local` from the inspection report, or use an asset API that explicitly supports bounding-box-center placement. Do not pass a measured box center directly to a base-pose interface.
 
 OmniGibson configuration and rotation quaternions usually use xyzw, while USD joint local rotations usually use wxyz; verify against the installed source. In stage 1, remeasure world bounds after loading to confirm target height, orientation, and placement. Fully validate ground contact, collisions, and passage clearance in stage 4. Visual dimension retrieval does not replace final physics checks.
 

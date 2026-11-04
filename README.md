@@ -59,6 +59,26 @@ Keep this repository a small collection of research scripts: direct code, one im
 
 The tools live in `src/ply_scene_reconstructor/`. Run them with `ply-scene COMMAND` or `python -m ply_scene_reconstructor COMMAND`; Python callers import the package directly. The CLI loads each tool's dependencies only when needed. Default profiles and templates are available through `ply-scene resource NAME`.
 
+SimReady validation and settling tools are grouped in one package:
+
+```text
+src/ply_scene_reconstructor/
+├── cli.py
+├── simready/
+│   ├── asset.py            # Asset checks and conversion
+│   ├── admission.py        # Formal scene admission
+│   ├── official.py         # NVIDIA validator client
+│   ├── _official_worker.py # Official validator environment
+│   ├── rate.py             # Per-object readiness assessment
+│   ├── scene.py            # Whole-scene evidence assessment
+│   ├── placement.py        # Placement checks
+│   ├── support.py          # Support checks
+│   └── settle.py           # Physics settling
+└── ...                     # Reconstruction, rendering, and recording tools
+```
+
+CLI names stay the same, for example `ply-scene simready`, `ply-scene simready-rate`, and `ply-scene settle-scene`. Python imports use the subpackage, for example `from ply_scene_reconstructor.simready.admission import preflight`.
+
 - **Program:** measurement, asset preparation, evaluation, physics checks, and recording.
 - **Resident runtime:** `og-scene-service` holds OmniGibson state and loads the scene workspace's builder. Clients send update, capture, export, and physics requests over a Unix socket.
 - **Skill:** reconstruction priorities and evidence requirements, with detailed procedures in references.

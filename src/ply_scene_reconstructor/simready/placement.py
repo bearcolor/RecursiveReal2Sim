@@ -220,7 +220,7 @@ def main():
     args = parser.parse_args()
     settings = {"tolerance": args.tolerance_m, "exclusions": json.loads(args.exclusions.read_text()) if args.exclusions else []}
     if args.socket:
-        from .og_scene_service import request
+        from ..og_scene_service import request
         report = request(args.socket, {"command": "check_placement", "output": str(args.output.resolve()), "settings": settings})
     else:
         report = check_snapshot(json.loads(args.snapshot.read_text()), **settings)

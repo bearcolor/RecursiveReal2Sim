@@ -88,7 +88,7 @@ Contract fields:
 
 Always declare `inventory_and_structure`, `independent_load`, `navigation`, `physical_structure`, `support_and_penetration`, `scan_fidelity`. Add `gravity_and_stability` for non-architecture, `joint_motion` for articulated, and `deformables` for cloth/soft bodies, plus declared extra checks. Do not put `official_assets` in this map; those receipts come from each target's `official` field and use the existing NVIDIA adapter format. Paths in contracts, inventory entries, reports and evidence are relative to the contract directory unless absolute.
 
-Compute the frozen digest with `ply_scene_reconstructor.simready_rate.requirements_digest(contract)` after setting all requirements. Only `reports` locations are excluded so completed reports can be attached incrementally. Missing tools/tests stay pending; do not fabricate producer rows to finish a contract.
+Compute the frozen digest with `ply_scene_reconstructor.simready.rate.requirements_digest(contract)` after setting all requirements. Only `reports` locations are excluded so completed reports can be attached incrementally. Missing tools/tests stay pending; do not fabricate producer rows to finish a contract.
 
 ## Producer report interface
 

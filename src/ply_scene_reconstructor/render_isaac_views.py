@@ -46,7 +46,7 @@ def main():
 
     admission = None
     if args.require_admission:
-        from .admit_scene import preflight
+        from .simready.admission import preflight
 
         admitted = preflight(args.manifest)
         layer = Sdf.Layer.FindOrOpen(str(scene_path))

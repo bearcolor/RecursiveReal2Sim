@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .simready import require_ready
+from .asset import require_ready
 
 
 def preflight(manifest_path):
