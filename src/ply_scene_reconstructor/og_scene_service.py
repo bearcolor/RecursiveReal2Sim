@@ -48,9 +48,8 @@ def serve_requests(socket_path, handle, ready, owner_uid=None):
                     try:
                         connection.sendall(json.dumps(response).encode() + b"\n")
                     except (BrokenPipeError, ConnectionResetError):
-                        # The command succeeded; a cancelled client must not discard the resident scene or replay the edit.
-                        print(json.dumps({"command_completed": payload["command"], "reply_delivered": False,
-                                          "reason": "client_disconnected"}), flush=True)
+                        # Keep the completed edit when a client cancels; do not replay it.
+                        print(f"Completed {payload['command']}; client disconnected before reply", flush=True)
                 if payload["command"] == "shutdown":
                     break
         finally:
@@ -103,10 +102,11 @@ class SceneWorker:
             og.sim.update_handles()
             output = Path(payload["output"])
             report = export_scene(self.env, output)
-            (output / "resident_source.json").write_text(json.dumps(self.status(), indent=2) + "\n")
-            (output / "delivery_status.json").write_text(json.dumps({**self.status(), "acceptance_pass": False,
+            status = self.status()
+            (output / "resident_source.json").write_text(json.dumps(status, indent=2) + "\n")
+            (output / "delivery_status.json").write_text(json.dumps({**status, "acceptance_pass": False,
                                                                     "full_scene_physics_pass": False}, indent=2) + "\n")
-            return {**self.status(), "output": str(output), "exported_objects": len(report["objects"])}
+            return {**status, "output": str(output), "exported_objects": len(report["objects"])}
         raise ValueError(f"Unknown worker command: {command}")
 
 

@@ -52,16 +52,14 @@ The unit of adjustment is **a material slot on a specific instance**; another be
 
 ## Apply in an OmniGibson scene
 
-Start `og.Environment` before importing the tool (`pxr` may be unavailable before Isaac Sim starts). Call after object initialization and retain the configuration for every reload:
+Install the package in the runtime as described in [program setup](program.md). Start `og.Environment` before importing the tool (`pxr` may be unavailable before Isaac Sim starts). Call after object initialization and retain the configuration for every reload:
 
 ```python
 import json
-import sys
 from pathlib import Path
 import omnigibson as og
 
 # env was created by the current project's scene entry point.
-sys.path.insert(0, str(Path(skill_dir) / "scripts"))
 from ply_scene_reconstructor.tune_materials import apply_omnigibson, inspect_materials
 
 objects = {obj.name: obj.prim_path for obj in env.scene.objects}

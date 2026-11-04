@@ -82,8 +82,3 @@ Output contains `schema_version`, `round_id`, `objects`, `issues`, `unresolved`,
 
 Inputs must be complete JSON reports from the [two-sided SAM evaluator](segmentation_evaluation.md); one-sided `objects.json` is not two-sided failure evidence. Mappings and manual reviews are explicit caller assertions. File hashes establish provenance, not correctness of judgment. Resolving one SAM diagnostic does not establish color, material, joint, scene-coverage, or SimReady success. Continue the original fresh random 10-view batches, RGB/segmentation scoring, and paired review.
 
-Minimal CLI smoke test:
-
-```bash
-python3 -m unittest discover -s tests -p 'test_object_issues_smoke.py' -v
-```

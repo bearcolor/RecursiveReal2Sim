@@ -103,11 +103,6 @@ def execute(request, output):
 
 if __name__ == "__main__":
     request_path, response_path = map(Path, sys.argv[1:])
-    try:
-        result = execute(json.loads(request_path.read_text()), response_path.parent)
-    except Exception as exc:
-        import traceback
-        traceback.print_exc()
-        result = {"status": "error", "error": f"{type(exc).__name__}: {exc}"}
+    result = execute(json.loads(request_path.read_text()), response_path.parent)
     response_path.write_text(json.dumps(result, indent=2, default=str) + "\n")
-    sys.exit(0 if result["status"] in {"ready", "recorded", "passed"} else 1)
+    # A completed report is a successful worker run; the CLI maps validation status to its exit code.

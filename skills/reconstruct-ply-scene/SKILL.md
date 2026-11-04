@@ -46,7 +46,7 @@ Temporarily skip other hanging or draped textiles: towels/clothes on hooks or do
 
 This skill is the operating guide for **RSI-Renovator**. The installed package retains the name `ply-scene-reconstructor` and owns tool implementations, configuration, and replay templates; do not copy code from the skill directory. Confirm the entry point with `python -m ply_scene_reconstructor --help` in the current environment; commands are equivalent to `ply-scene`. See [program environments](references/program.md) for installation and interpreter selection.
 
-The repository distributes the Python package, CLI, skill, tests, and related dependencies. Scene-specific modeling scripts, layouts, assets, checkpoints, paired views, and runtime reports belong in local project workspaces, not the program repository. Local `examples/`, `scenes/`, `outputs/`, and `artifacts/` are ignored. Retain verified general tools and rules through the RSI protocol; inspect staged changes before committing to exclude project artifacts.
+The repository distributes one Python package, its CLI, and the reconstruction guide. Use `ply-scene <command>` or `python -m ply_scene_reconstructor.<module>`; legacy skill-local script wrappers are not included. Scene-specific modeling scripts, layouts, assets, checkpoints, paired views, and runtime reports belong in local project workspaces, not the program repository. Local `examples/`, `scenes/`, `outputs/`, and `artifacts/` are ignored. Retain verified general tools and rules through the RSI protocol; inspect staged changes before committing to exclude project artifacts.
 
 ## Construction tools and delivery runtime
 

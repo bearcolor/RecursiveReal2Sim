@@ -65,130 +65,102 @@ def main(argv=None):
     sys.path.insert(0, str(package / "runtime"))
     sys.path.insert(0, str(package / "runtime_support"))
     loader = package / "run_scene.py"
-    if loader.exists():
-        source = loader.read_text()
-        delimiter = "\nroom=Room()\n"
-        if source.count(delimiter) != 1:
-            raise ValueError("Unsupported package loader structure; preserve it for review")
-        prefix = source.split(delimiter)[0]
-        prefix = prefix.replace("P/'runtime/cameras.json'", f"Path({str(a.cameras.resolve())!r})")
-        sys.argv = [str(loader), "--headless", "--seconds", str(a.seconds),
-                    "--output", str(output / "package_loader")]
-        if not a.headless:
-            sys.argv.remove("--headless")
-        g = {"__file__": str(loader), "__name__": "__live_physics_package__"}
-        (output / "executed_loader_prefix.py").write_text(prefix)
-        exec(compile(prefix, str(loader), "exec"), g)
-        room = g["Room"]()
-        app, np = g["app"], g["np"]
-    else:
-        from .native_live_room import create_room
-        room, app, np = create_room(package, a.cameras.resolve(), output, a.headless)
-    from rigid_render_guard import RigidRenderGuard
-    from rigid_visual_binding import RigidVisualBinding
-    # Independently verify visual state even for older package loaders without guards.
-    guard = RigidRenderGuard(room.stage, room.tensor)
-    assert guard.paths == list(guard.view.prim_paths), "Rigid body order does not match native view"
-    display = RigidVisualBinding(room.stage, guard)
-    from .native_scene_state import NativeSceneState
-    native_state = None
+    app = room = guard = display = native_state = support = None
     try:
+        if loader.exists():
+            source = loader.read_text()
+            delimiter = "\nroom=Room()\n"
+            if source.count(delimiter) != 1:
+                raise ValueError("Unsupported package loader structure; preserve it for review")
+            prefix = source.split(delimiter)[0]
+            prefix = prefix.replace("P/'runtime/cameras.json'", f"Path({str(a.cameras.resolve())!r})")
+            sys.argv = [str(loader), "--headless", "--seconds", str(a.seconds),
+                        "--output", str(output / "package_loader")]
+            if not a.headless:
+                sys.argv.remove("--headless")
+            g = {"__file__": str(loader), "__name__": "__live_physics_package__"}
+            (output / "executed_loader_prefix.py").write_text(prefix)
+            exec(compile(prefix, str(loader), "exec"), g)
+            app, np = g["app"], g["np"]
+            room = g["Room"]()
+        else:
+            from .native_live_room import create_room
+            room, app, np = create_room(package, a.cameras.resolve(), output, a.headless)
+        from rigid_render_guard import RigidRenderGuard
+        from rigid_visual_binding import RigidVisualBinding
+        # Independently verify visual state even for older package loaders without guards.
+        guard = RigidRenderGuard(room.stage, room.tensor)
+        assert guard.paths == list(guard.view.prim_paths), "Rigid body order does not match native view"
+        display = RigidVisualBinding(room.stage, guard)
+        from .native_scene_state import NativeSceneState
         native_state = NativeSceneState(room, guard, package / "scene.usdc")
         if a.initial_state:
             put(output / "state_restoration.json", native_state.restore_once(a.initial_state))
             room.update_visuals()
             display.sync()
-    except Exception:
-        import traceback
-        import omni.kit.app
-        (output / "state_initialization_failure.txt").write_text(traceback.format_exc())
-        omni.kit.app.get_app().post_quit(1)
-        display.close()
-        if native_state:
-            native_state.close()
-        guard.close()
-        room.close()
-        app.close()
-        raise
-    initial = guard.state()
-    put(output / "rigid_paths.json", guard.paths)
-    authored_initial = initial["transforms"].copy()
-    states, times, speeds, checks, forces = [], [], [], [], []
-    support = None
-    try:
+        initial = guard.state()
+        put(output / "rigid_paths.json", guard.paths)
+        authored_initial = initial["transforms"].copy()
+        states, times, speeds, checks, forces = [], [], [], [], []
         if a.support_audit:
             from .native_support_snapshot import NativeSupportSnapshot
             metadata = json.loads((package / "scene_package.json").read_text())
             support = NativeSupportSnapshot(room.stage, room.tensor, guard.paths, metadata["objects"])
             put(output / "collision_initial.json", support.capture(initial["transforms"],
                 {"scene_sha256": source_sha, "physics_steps": room.steps[0]}))
-    except Exception:
-        import traceback
-        import omni.kit.app
-        (output / "support_initialization_failure.txt").write_text(traceback.format_exc())
-        omni.kit.app.get_app().post_quit(1)
-        if support:
-            support.close()
-        display.close()
-        native_state.close()
-        guard.close()
-        room.close()
-        app.close()
-        raise
-    print("LIVE_READY", len(guard.paths), "bodies", flush=True)
+        print("LIVE_READY", len(guard.paths), "bodies", flush=True)
 
-    def soft_state():
-        result = {}
-        for oid, (kind, view) in room.views.items():
-            getter = view.get_positions if kind == "cloth" else view.get_sim_nodal_positions
-            result[oid] = getter().detach().cpu().numpy().copy()
-            if kind == "cloth":
-                result[oid + "__masses"] = view.get_masses().detach().cpu().numpy().copy()
-        return result
+        def soft_state():
+            result = {}
+            for oid, (kind, view) in room.views.items():
+                getter = view.get_positions if kind == "cloth" else view.get_sim_nodal_positions
+                result[oid] = getter().detach().cpu().numpy().copy()
+                if kind == "cloth":
+                    result[oid + "__masses"] = view.get_masses().detach().cpu().numpy().copy()
+            return result
 
-    initial_soft = soft_state()
+        initial_soft = soft_state()
 
-    def observe(capture=False, initial_capture=False):
-        room.update_visuals()
-        before = guard.state()
-        soft_before = soft_state()
-        for key, value in soft_before.items():
-            assert np.isfinite(value).all(), ("Nonfinite native deformable state", key)
-            if key.endswith("__masses"):
-                assert np.array_equal(value, initial_soft[key]), ("Physics reset cloth masses", key)
-        display.sync()
-        if capture:
-            room.render.capture(output / ("initial" if initial_capture else "frames"),
-                                room.time, room.steps, readback=False, warmup=8)
-        after = guard.state()
-        soft_after = soft_state()
-        assert all(np.array_equal(v, soft_after[k]) for k, v in soft_before.items()), "Rendering changed native deformable state or mass"
-        delta = guard.compare(before, after)
-        assert max(delta.values()) == 0, ("Rendering changed solver state", delta)
-        check = guard.audit()
-        assert check["pass"], ("Display does not match physics", check)
-        states.append(after["transforms"])
-        speeds.append(after["velocities"])
-        times.append(room.time)
-        checks.append({"seconds": room.time, "physics_steps": room.steps[0],
-                       "render_state_unchanged": True,
-                       "max_position_error_m": check["max_position_error_m"],
-                       "max_rotation_error_deg": check["max_rotation_error_deg"]})
-        if support:
-            forces.append(support.contact_forces(room.dt))
-        # An interrupted process must retain its measured states, not only images.
-        # Replace atomically so a reboot cannot turn the previous sample into a
-        # partially written archive. This is evidence, not a scene-pose override.
-        temporary = output / "observed_partial.tmp.npz"
-        np.savez_compressed(temporary, times=np.array(times),
-            transforms=np.array(states), velocities=np.array(speeds),
-            initial=authored_initial, final=after["transforms"])
-        temporary.replace(output / "observed_partial.npz")
-        if capture:
-            print("LIVE_CAPTURE", round(room.time, 4), "steps", room.steps[0], flush=True)
-        return after
+        def observe(capture=False, initial_capture=False):
+            room.update_visuals()
+            before = guard.state()
+            soft_before = soft_state()
+            for key, value in soft_before.items():
+                assert np.isfinite(value).all(), ("Nonfinite native deformable state", key)
+                if key.endswith("__masses"):
+                    assert np.array_equal(value, initial_soft[key]), ("Physics reset cloth masses", key)
+            display.sync()
+            if capture:
+                room.render.capture(output / ("initial" if initial_capture else "frames"),
+                                    room.time, room.steps, readback=False, warmup=8)
+            after = guard.state()
+            soft_after = soft_state()
+            assert all(np.array_equal(v, soft_after[k]) for k, v in soft_before.items()), "Rendering changed native deformable state or mass"
+            delta = guard.compare(before, after)
+            assert max(delta.values()) == 0, ("Rendering changed solver state", delta)
+            check = guard.audit()
+            assert check["pass"], ("Display does not match physics", check)
+            states.append(after["transforms"])
+            speeds.append(after["velocities"])
+            times.append(room.time)
+            checks.append({"seconds": room.time, "physics_steps": room.steps[0],
+                           "render_state_unchanged": True,
+                           "max_position_error_m": check["max_position_error_m"],
+                           "max_rotation_error_deg": check["max_rotation_error_deg"]})
+            if support:
+                forces.append(support.contact_forces(room.dt))
+            # An interrupted process must retain its measured states, not only images.
+            # Replace atomically so a reboot cannot turn the previous sample into a
+            # partially written archive. This is evidence, not a scene-pose override.
+            temporary = output / "observed_partial.tmp.npz"
+            np.savez_compressed(temporary, times=np.array(times),
+                transforms=np.array(states), velocities=np.array(speeds),
+                initial=authored_initial, final=after["transforms"])
+            temporary.replace(output / "observed_partial.npz")
+            if capture:
+                print("LIVE_CAPTURE", round(room.time, 4), "steps", room.steps[0], flush=True)
+            return after
 
-    try:
         observe(True, initial_capture=True)
         hz = round(1 / room.dt)
         start_steps, start_time = room.steps[0], room.time
@@ -247,7 +219,6 @@ def main(argv=None):
             **{k + "__initial": v for k, v in initial_soft.items()},
             **{k + "__final": v for k, v in final_soft.items()})
         if a.support_audit:
-            from pxr import UsdGeom
             visible = {}
             if hasattr(room, "references"):
                 for oid, ref in room.references.items():
@@ -278,20 +249,18 @@ def main(argv=None):
             "full_scene_simready_pass": False,
         })
         assert sha(package / "scene.usdc") == source_sha
-    except Exception:
-        import traceback
-        import omni.kit.app
-        (output / "failure.txt").write_text(traceback.format_exc())
-        omni.kit.app.get_app().post_quit(1)
-        raise
     finally:
-        if support:
-            support.close()
-        display.close()
-        native_state.close()
-        guard.close()
-        room.close()
-        app.close()
+        try:
+            for resource in (support, display, native_state, guard, room):
+                if resource is not None:
+                    resource.close()
+        finally:
+            if app is not None:
+                # Kit shutdown can exit Python before an active exception reaches the caller.
+                if sys.exc_info()[0] is not None:
+                    sys.excepthook(*sys.exc_info())
+                    app.app.post_quit(1)
+                app.close()
 
 
 if __name__ == "__main__":

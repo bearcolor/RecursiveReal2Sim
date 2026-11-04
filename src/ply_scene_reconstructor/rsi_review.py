@@ -259,15 +259,12 @@ def main():
     event = commands.add_parser("submit", help="Submit a JSON round/request/decide/resolve event")
     event.add_argument("--event", type=Path, required=True)
     args = parser.parse_args()
-    try:
-        if args.command == "status":
-            result = status(args.workspace)
-        else:
-            value = ({"action": "configure", "interval": args.interval} if args.command == "configure"
-                     else json.loads(args.event.read_text()))
-            result = submit_event(args.workspace, value)
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        parser.exit(2, f"RSI review error: {error}\n")
+    if args.command == "status":
+        result = status(args.workspace)
+    else:
+        value = ({"action": "configure", "interval": args.interval} if args.command == "configure"
+                 else json.loads(args.event.read_text()))
+        result = submit_event(args.workspace, value)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

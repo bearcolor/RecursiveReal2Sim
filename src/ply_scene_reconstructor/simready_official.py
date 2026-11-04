@@ -22,17 +22,9 @@ def run(request, python, output, timeout=600):
         env.pop(key, None)
     started = datetime.now(timezone.utc).isoformat()
     with (output / "worker.log").open("w") as log:
-        try:
-            proc = subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
-            code = proc.returncode
-            result = json.loads(response_path.read_text()) if response_path.exists() else {
-                "status": "error", "error": "Worker exited without a result"}
-        except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
-            code = -1
-            result = {"status": "error", "error": str(exc)}
-    if code != 0 and result.get("status") in {"passed", "ready", "recorded"}:
-        result.update(status="error", error="Worker did not complete successfully")
-    result.update(schema_version=1, command=command, exit_code=code, started_utc=started,
+        subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, check=True)
+    result = json.loads(response_path.read_text())
+    result.update(schema_version=1, command=command, exit_code=0, started_utc=started,
                   completed_utc=datetime.now(timezone.utc).isoformat())
     response_path.write_text(json.dumps(result, indent=2) + "\n")
     return result

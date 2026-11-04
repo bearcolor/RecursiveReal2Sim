@@ -53,12 +53,27 @@ Use BEHAVIOR assets at /absolute/path/behavior-1k-assets and my configured runti
 Export a standalone Isaac Sim scene with paired-view and physics validation.
 ```
 
+## Code and runtime
+
+Keep this repository a small collection of research scripts: direct code, one implementation per tool, and errors that fail visibly. See [coding conventions](AGENTS.md).
+
+The tools live in `src/ply_scene_reconstructor/`. Run them with `ply-scene COMMAND` or `python -m ply_scene_reconstructor COMMAND`; Python callers import the package directly. The CLI loads each tool's dependencies only when needed. Default profiles and templates are available through `ply-scene resource NAME`.
+
+- **Program:** measurement, asset preparation, evaluation, physics checks, and recording.
+- **Resident runtime:** `og-scene-service` holds OmniGibson state and loads the scene workspace's builder. Clients send update, capture, export, and physics requests over a Unix socket.
+- **Skill:** reconstruction priorities and evidence requirements, with detailed procedures in references.
+- **Scene workspace:** inputs, versioned manifests, modeling code, assets, images, reports, and checkpoints stored outside this repository.
+
+The program runs independently of Codex and the skill. Keep simulator, Blender, SAM 3, and rendering dependencies in their own environments; see [program setup](skills/reconstruct-ply-scene/references/program.md). The [scene recorder](skills/reconstruct-ply-scene/references/scene_recording.md) uses the existing runtime and saved logs; offline replay needs no simulator.
+
 ## Outputs and documentation
 
 Each scene workspace keeps the scene assets, object manifests, numbered milestones, paired renders, build logs, and validation reports.
 Reports distinguish visual quality, rigid-object readiness, and whole-scene acceptance.
 
-[Reconstruction workflow](skills/reconstruct-ply-scene/SKILL.md) · [RSI reviews](skills/reconstruct-ply-scene/references/rsi_review.md) · [Isaac Sim delivery](skills/reconstruct-ply-scene/references/isaac_runtime.md) · [Architecture](docs/architecture.md)
+Scene acceptance depends on measured runtime evidence. [SimReady Rate](skills/reconstruct-ply-scene/references/simready_rate.md) audits supplied, version-bound evidence; it does not run physics. Its staged release result is separate from full-scene acceptance. The skill's [rigid readiness ledger](skills/reconstruct-ply-scene/references/rigid_readiness_ledger.md) keeps the rigid/articulated summary separate from deformable and whole-scene results.
+
+[Reconstruction workflow](skills/reconstruct-ply-scene/SKILL.md) · [RSI reviews](skills/reconstruct-ply-scene/references/rsi_review.md) · [Isaac Sim delivery](skills/reconstruct-ply-scene/references/isaac_runtime.md)
 
 ## License
 

@@ -88,8 +88,6 @@ python -m ply_scene_reconstructor settle-scene --socket /work/runtime/og.sock \
 
 After verifying a pass, write proposed poses into a new manifest, load it through resident `update`, and recheck. The tool never automatically overwrites the original layout. Prototype interfaces expecting box centers must convert root poses using asset center offsets instead of copying fields. Recapture affected regions as same-camera PLY / reconstruction pairs, retaining the iteration's 10 fresh random views and RGB/SAM evaluation. If settled poses break the reference layout, correct initial placement or collision proxies rather than assuming physics will fix placement errors.
 
-## Validation and API references
-
-Run ordinary tests with `python -m unittest discover -s tests -p 'test_scene_placement.py' -v`. Explicitly run `python tests/placement_runtime_smoke.py /work/new_smoke_output` inside an existing OmniGibson / Isaac Sim environment to test collision snapshots, real gravity drops, restoration, initial-penetration rejection, and fixed-object rejection. This synthetic fixture is not a scene's SimReady admission report.
+## API reference
 
 The implementation uses installed OmniGibson live rigid-body interfaces and the [PhysX cooking / scene-query API](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/107.3/extensions/runtime/source/omni.physx/docs/api/python.html). Ordinary `overlap_mesh` uses a convex approximation of the input mesh, so its results alone are not definitive penetration evidence inside concave cavities.

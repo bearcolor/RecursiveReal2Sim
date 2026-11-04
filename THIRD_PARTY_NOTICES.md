@@ -4,7 +4,7 @@ The root [0BSD license](LICENSE) covers original project code, documentation, te
 
 ## SAM 3 weights
 
-The unmodified SAM 3 checkpoint shards in `models/sam3/sam3.pt.part-*` are copyright Meta Platforms, Inc. and affiliates and remain under the [SAM License](https://github.com/xuao575/RSI-Renovator/blob/main/models/sam3/LICENSE). The repository retains that license at `models/sam3/LICENSE`, with provenance and hashes in `models/sam3/README.md` and `models/sam3/manifest.json`. The weight files are stored with Git LFS and are not included in the Python wheel or source distribution.
+The unmodified SAM 3 checkpoint shards in `models/sam3/sam3.pt.part-*` are copyright Meta Platforms, Inc. and affiliates and remain under the [SAM License](models/sam3/LICENSE). The repository retains that license at `models/sam3/LICENSE`, with provenance and hashes in `models/sam3/README.md` and `models/sam3/manifest.json`. The weight files are stored with Git LFS and are not included in the Python wheel or source distribution.
 
 ## External software and assets
 

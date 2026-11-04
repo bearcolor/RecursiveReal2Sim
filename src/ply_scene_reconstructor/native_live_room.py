@@ -183,12 +183,7 @@ def create_room(package, cameras, output, headless):
                     prim = ref["simulation_mesh"].GetPrim()
                     r = np.asarray(prim.GetAttribute("physxDeformable:simulationRestPoints").Get(), float)
                     world = (np.c_[r, np.ones(len(r))] @ ref["transform"])[:, :3]
-                    try:
-                        ids, weights, inverse_edges, offsets, report = bind_native_skin(world, tets, ref["world"])
-                    except ValueError:
-                        np.savez_compressed(output / (oid + "_embedding_failure.npz"),
-                            simulation_rest_world=world, tetrahedra=tets, visible_world=ref["world"])
-                        raise
+                    ids, weights, inverse_edges, offsets, report = bind_native_skin(world, tets, ref["world"])
                     ref.update(tets=tets, tet_ids=ids, weights=weights,
                                inverse_edges=inverse_edges, render_offsets=offsets)
                     self.binding_reports[oid] = report
@@ -250,12 +245,13 @@ def create_room(package, cameras, output, headless):
             self.render.product.destroy()
             omni.usd.get_context().close_stage()
 
+    room = None
     try:
-        return Room(), app, np
-    except Exception:
-        import traceback
-        import omni.kit.app
-        (output / "initialization_failure.txt").write_text(traceback.format_exc())
-        omni.kit.app.get_app().post_quit(1)
-        app.close()
-        raise
+        room = Room()
+    finally:
+        if room is None:
+            # Kit shutdown can exit Python before the initialization error propagates.
+            sys.excepthook(*sys.exc_info())
+            app.app.post_quit(1)
+            app.close()
+    return room, app, np

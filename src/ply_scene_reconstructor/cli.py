@@ -31,6 +31,7 @@ COMMANDS = {
     "render-isaac-views": "Validate and render a standalone Isaac Sim scene",
     "render-og-views": "Capture the reconstruction from shared cameras",
     "render-ply-views": "Render the original Gaussian reference",
+    "resource": "Print a bundled profile or template path",
     "rsi-review": "Schedule periodic or tool-requested skill reviews and record validated decisions",
     "sample-views": "Sample reproducible random camera batches",
     "scene-recorder": "Record build steps and export a timelapse",
@@ -50,10 +51,9 @@ DATA = Path(__file__).with_name("data")
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("command", choices=[*COMMANDS, "resource"], help="Tool to run; use COMMAND --help for its options")
+    parser.add_argument("command", choices=COMMANDS, help="Tool to run; use COMMAND --help for its options")
     parser.add_argument("args", nargs=argparse.REMAINDER)
     parser.epilog = "Commands:\n" + "\n".join(f"  {name:26} {description}" for name, description in COMMANDS.items())
-    parser.epilog += "\n  resource                   Print a bundled profile or template path"
     args = parser.parse_args(argv)
     if args.command == "resource":
         resource = argparse.ArgumentParser(prog="ply-scene resource", description="Print the installed resource's absolute path")

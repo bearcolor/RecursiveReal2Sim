@@ -52,7 +52,7 @@ Consult each tool's `--help` and reference for exact arguments. The socket proto
 
 ## Migrating existing projects
 
-Legacy `scripts/<tool>.py` paths temporarily remain as thin forwarding entries. The base package must be installed in their interpreter or importable through `PYTHONPATH`. Legacy projects adding scripts to `sys.path` also import the same package. New scripts should import `ply_scene_reconstructor` directly, without copying or modifying compatibility shims.
+Replace old skill-script invocations with `ply-scene COMMAND` or `python -m ply_scene_reconstructor COMMAND`. For example, run `ply-scene render-ply-views` instead of invoking a skill-local Python file. Install the package in the selected interpreter or expose its `src` directory through `PYTHONPATH`; Python callers use package-qualified imports as above.
 
 Legacy PEP 723 dependency auto-installation is no longer used: install the package and the command's dependencies before invoking the CLI. Copying the skill alone does not install the program. On a development machine, inspect differences before linking the installed skill to `skills/reconstruct-ply-scene` in the repository, and use an editable installation to share code. Retain the replaced directory as a migration backup.
 
