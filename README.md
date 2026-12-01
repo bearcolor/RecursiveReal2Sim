@@ -53,39 +53,6 @@ Use BEHAVIOR assets at /absolute/path/behavior-1k-assets and my configured runti
 Export a standalone Isaac Sim scene with paired-view and physics validation.
 ```
 
-## Code and runtime
-
-Keep this repository a small collection of research scripts: direct code, one implementation per tool, and errors that fail visibly. See [coding conventions](AGENTS.md).
-
-The tools live in `src/ply_scene_reconstructor/`. Run them with `ply-scene COMMAND` or `python -m ply_scene_reconstructor COMMAND`; Python callers import the package directly. The CLI loads each tool's dependencies only when needed. Default profiles and templates are available through `ply-scene resource NAME`.
-
-SimReady validation and settling tools are grouped in one package:
-
-```text
-src/ply_scene_reconstructor/
-├── cli.py
-├── simready/
-│   ├── asset.py            # Asset checks and conversion
-│   ├── admission.py        # Formal scene admission
-│   ├── official.py         # NVIDIA validator client
-│   ├── _official_worker.py # Official validator environment
-│   ├── rate.py             # Per-object readiness assessment
-│   ├── scene.py            # Whole-scene evidence assessment
-│   ├── placement.py        # Placement checks
-│   ├── support.py          # Support checks
-│   └── settle.py           # Physics settling
-└── ...                     # Reconstruction, rendering, and recording tools
-```
-
-CLI names stay the same, for example `ply-scene simready`, `ply-scene simready-rate`, and `ply-scene settle-scene`. Python imports use the subpackage, for example `from ply_scene_reconstructor.simready.admission import preflight`.
-
-- **Program:** measurement, asset preparation, evaluation, physics checks, and recording.
-- **Resident runtime:** `og-scene-service` holds OmniGibson state and loads the scene workspace's builder. Clients send update, capture, export, and physics requests over a Unix socket.
-- **Skill:** reconstruction priorities and evidence requirements, with detailed procedures in references.
-- **Scene workspace:** inputs, versioned manifests, modeling code, assets, images, reports, and checkpoints stored outside this repository.
-
-The program runs independently of Codex and the skill. Keep simulator, Blender, SAM 3, and rendering dependencies in their own environments; see [program setup](skills/reconstruct-ply-scene/references/program.md). The [scene recorder](skills/reconstruct-ply-scene/references/scene_recording.md) uses the existing runtime and saved logs; offline replay needs no simulator.
-
 ## Outputs and documentation
 
 Each scene workspace keeps the scene assets, object manifests, numbered milestones, paired renders, build logs, and validation reports.
